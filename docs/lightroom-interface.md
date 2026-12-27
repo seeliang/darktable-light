@@ -110,18 +110,13 @@ Compared with Lightroom:
 | Ctrl+Shift+I | import | darktable default |
 | \ | before / after | compares with the last snapshot (see auto_snapshot) |
 | Tab | hide panels | darktable default |
+| Ctrl+U | Auto Tone: basic+'s *auto* (whites / blacks of the active tone mapper) | Develop. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
+| Ctrl+Shift+R | Reset: clear the edit history | Develop: the history module's reset; Library: history stack's *discard history*. Both ask first (`ask_before_discard`), and Ctrl+Z undoes it. Not `views/thumbtable/discard history`, which discards without asking |
+| F6 / F7 / F8 | hide filmstrip / left panel / right panel | Lightroom's keys. darktable's right-panel toggle moved here from Ctrl+Shift+R; Ctrl+Shift+L / B / T still work |
+| Ctrl+[ / Ctrl+] | rotate 90° left / right | Develop: orientation module; Library: the selected photos |
+| Y | before / after | same as `\` |
 
-**More Lightroom keys (documented, not applied).** Checked against your `shortcutsrc`; each line is ready to add to `config/shortcuts-lightroom.txt`:
-
-| Lightroom key | Lightroom action | darktable binding | Note |
-|---|---|---|---|
-| Ctrl+U | Auto Tone | a Lua shortcut for basic+ *auto* (`lua/...`) | needs the panel to register a shortcut event |
-| Ctrl+Shift+R | Reset | `r;shift;ctrl=views/thumbtable/discard history` | asks first (`ask_before_discard=true`). Ctrl+Shift+R is darktable's right-panel toggle, which would move to F8 |
-| F7 / F8 | hide left / right panel | `F7=global/panels/left`, `F8=global/panels/right` | both keys are free |
-| Ctrl+[ / Ctrl+] | rotate left / right | `bracketleft;ctrl=lib/image/rotate selected images 90 degrees CCW`, `bracketright;ctrl=…CW` | both keys are free |
-| Y | before / after | `y=lib/snapshots/toggle last snapshot` | same as `\`; Y is free |
-| W | white balance picker | — | W is darktable's full preview; not mapped |
-| P / U | pick / unflag | — | darktable has no pick flags (it uses stars and reject) |
+**Not mapped:** W (Lightroom's white balance picker) stays darktable's full preview; P / U (pick / unflag) have no darktable counterpart, since darktable uses stars and reject. All the action paths above were checked in a test darktable (Ctrl+U and rotate triggered; none logged as "not found").
 
 **No mouse copy / paste:** a Ctrl- or Shift-right-click on a thumbnail can't be a shortcut. darktable only treats a mouse click as a shortcut while a normal (non-modifier) key is held down, e.g. hold C and right-click (`dt_shortcut_dispatcher` in `src/gui/accelerators.c`). Every other click goes to the thumbnail. darktable has no right-click menu on thumbnails, and Lua can't see clicks there, so the keyboard shortcuts above are the way.
 
@@ -136,16 +131,40 @@ darktable plugins are Lua scripts. About 80 come with the install in `I:\darktab
 | Plugin | Why |
 |---|---|
 | auto_snapshot | Takes a snapshot whenever a photo opens in darkroom, so `\` works as before/after. |
-| apply_camera_style | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. **Caution:** the bundled camera styles switch filmic on but predate AgX, so with the AgX workflow every photo ends up with two tone mappers (found 2026-12-27: 249 of 252 photos). Use basic+'s tone mapper switch to keep one |
+| apply_camera_style (**off** since 2026-12-27) | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. Switched off because the bundled camera styles switch filmic on but predate AgX, so with the AgX workflow every photo ends up with two tone mappers (found 2026-12-27: 249 of 252 photos). Use basic+'s tone mapper switch to keep one |
 | OpenInExplorer | "Show in Explorer". |
 | ext_editor | "Edit in…" for Photoshop, GIMP and others. Set the editor paths in its panel. |
-| lightroom basic+ (this repo, `config/panel.conf`) | Lightroom's Basic, Tone Curve, HSL and Color Grading in one foldable panel in darkroom's right column. See [basic-plus.md](basic-plus.md). |
+| lightroom basic+ (this repo, `config/panel.conf`) | Lightroom's Basic (with a tone mapper switch), Tone Curve, HSL / Color, Color Grading, Detail, Lens Corrections, Effects and Calibration in one foldable panel in darkroom's right column. See [basic-plus.md](basic-plus.md). |
 
 Also worth a look:
 
 - **autostyle:** applies a style automatically on import, like Lightroom's import presets.
 - **image_path_in_ui:** shows the file path.
 - **harmonic_armature_guide:** extra crop guides.
+
+## Lightroom names (`config/names.conf`, `config/lightroom-names.txt`)
+
+darktable's labels come from language files. `scripts/lightroom-names.py` builds an extra English variant, **en@lightroom**: darktable's own `en@truecase` (sentence case, like Lightroom: *Exposure*, not *exposure*) plus these renames:
+
+| darktable | en@lightroom |
+|---|---|
+| lighttable / darkroom (views) | **Library / Develop** |
+| haze removal | Dehaze |
+| color equalizer | HSL / color |
+| color balance rgb | Color grading |
+| rotate and perspective | Transform |
+| lens correction | Lens corrections |
+| denoise (profiled) | Noise reduction |
+| rgb primaries | Calibration |
+| retouch | Spot removal (the deprecated old *spot removal* becomes *Spot removal (old)*) |
+| sharpen | Sharpening |
+| fall-off start / fall-off radius (vignetting) | Midpoint / Feather |
+
+**Only safe renames:** a string is renamed only if it means the same thing everywhere darktable uses it (checked in the 5.8 source). `vignetting` stays, because the lens correction module uses the same string for its vignetting slider. `coarseness` stays (grain and local contrast), and so do common words like brightness, strength and amount.
+
+**Nothing breaks:** shortcuts, action paths, presets, the module-group preset and the basic+ panel all use darktable's untranslated names. Checked: all 82 panel paths resolve under en@lightroom.
+
+**Install / switch:** `apply.py --only names` builds the file into `I:\darktable\share\locale\en@lightroom\` and selects it. darktable 5.8 stores the interface language in **`darktablerc-common`**, not `darktablerc`. To go back: Preferences → general → interface language → the default, or *en@truecase* for sentence case without renames. A darktable update can replace `share/locale`, so run `--only names` again afterwards.
 
 ## Theme / 4K
 

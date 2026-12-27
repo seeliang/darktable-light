@@ -9,7 +9,8 @@ A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one plac
 - the module switches work;
 - the tone mapper switch: AgX → filmic → (AgX switched on outside the panel: ⚠ pick one) → AgX;
 - reset panel returns to Lightroom's neutral;
-- the panel appears in the right column.
+- the panel appears in the right column;
+- under the `en@lightroom` language all paths still resolve (`PROBE_RC_COMMON=$'ui_last/gui_language=en@lightroom'`).
 
 You've confirmed v1 shows in the right column. v2 is installed and takes effect the next time darktable starts.
 
@@ -57,6 +58,7 @@ After that it appears in the script manager under the folder **lightroom**, wher
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
 - **auto:** runs the active tone mapper's *auto tune levels* (AgX or filmic), which sets Whites and Blacks from the photo. No AI and no internet. It switches the picker on, waits 2.5 s, then switches it off.
 - **tone mapper** (top of basic): darktable's counterpart to Lightroom's *Profile*. A tone mapper fits the scene's brightness range into what the screen can show. **Exactly one should be on**: two squeeze the range twice, which gives a flat, greyish photo with muddy highlights. Picking **AgX** or **filmic** switches that one on and the other off, along with sigmoid and base curve. A toast lists what was switched off, and Ctrl+Z undoes it. Contrast, Whites, Blacks and auto drive whichever is active. The switch shows **⚠ pick one** when a photo has none or several on, and a toast says so when such a photo opens. Filmic keeps the photo's own filmic settings (for your Sony photos, the camera style's), so Whites / Blacks may not start at 0 there.
+- **Labels** are shown in sentence case (*Exposure*, *Tone curve*), matching darktable's sentence-case languages (`en@truecase`, `en@lightroom`; see [lightroom-interface.md](lightroom-interface.md)). darktable translates Lua labels that match its own strings, so without this some labels came out capitalized and others not.
 - **Following darktable:** the panel re-reads darktable after every edit, so darktable's own sliders, Ctrl+Z and styles show up in the panel. A panel slider you're still dragging isn't overwritten.
 - **reset panel**, or the ↺ in the panel header: sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
 - **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 15: basic alone). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Smaller sections can share the space, e.g. tone curve + color grading, or effects + calibration. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
@@ -144,7 +146,7 @@ The script copies the photo and the panel into `%TEMP%\dtl-test` and starts a se
 - moves 8 panel sliders and checks the darktable values;
 - writes `probe.txt`.
 
-The runner then takes a window screenshot (`screen.png`) and closes that darktable. To test other settings, pass extra `darktablerc` lines, e.g. `PROBE_RC=$'lua/lightroom_basic_plus/placement=left\nlua/lightroom_basic_plus/solo_off=TRUE' tests/run-probe.sh …`. Run it again after a darktable update. A changed slider name shows up as `invalid` in the `paths` line.
+The runner then takes a window screenshot (`screen.png`) and closes that darktable. To test other settings, pass extra `darktablerc` lines, e.g. `PROBE_RC=$'lua/lightroom_basic_plus/placement=left\nlua/lightroom_basic_plus/solo_off=TRUE' tests/run-probe.sh …`. Keys that darktable 5.8 keeps in `darktablerc-common` (such as the interface language) go in `PROBE_RC_COMMON` instead. Run it again after a darktable update. A changed slider name shows up as `invalid` in the `paths` line.
 
 ## Findings
 

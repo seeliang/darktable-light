@@ -1,0 +1,31 @@
+# Lightroom names for darktable's own labels: the "en@lightroom" interface
+# language, built by scripts/lightroom-names.py from darktable's en@truecase
+# (sentence case) plus these renames.  Format:  darktable string = new label
+#
+# Only strings that mean the same thing everywhere they're used (checked in the
+# 5.8 source). Not renamed, because the same string is used elsewhere:
+#   vignetting  (also the lens correction module's vignetting slider)
+#   coarseness  (grain and local contrast)
+#   brightness, strength, amount, threshold, saturation (many modules)
+# Action paths, shortcuts, presets and the basic+ panel use darktable's
+# untranslated names, so they keep working whichever language is picked.
+
+# views: Lightroom's module picker
+lighttable = Library
+darkroom = Develop
+
+# modules
+haze removal = Dehaze
+color equalizer = HSL / color
+color balance rgb = Color grading
+rotate and perspective = Transform
+lens correction = Lens corrections
+denoise (profiled) = Noise reduction
+rgb primaries = Calibration
+retouch = Spot removal
+spot removal = Spot removal (old)
+sharpen = Sharpening
+
+# vignetting sliders
+fall-off start = Midpoint
+fall-off radius = Feather

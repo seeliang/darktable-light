@@ -49,12 +49,14 @@ python3 scripts/apply.py <config> --only lightroom,plugins
 python3 scripts/apply.py <config> --only panel   # the lightroom basic+ Lua panel
 ```
 
-Parts: `lightroom` (module groups, quick panel, shortcuts), `plugins` (four bundled Lua scripts), `panel` (lightroom basic+), `gpu` (OpenCL on the RX 9060 XT).
+Parts: `lightroom` (module groups, quick panel, shortcuts), `plugins` (bundled Lua scripts), `panel` (lightroom basic+), `gpu` (OpenCL on the RX 9060 XT), `names` (Lightroom names: the en@lightroom interface language).
+
+Separate tool: `scripts/fix-tone-mappers.py <config> [--test|--dry-run]` leaves one tone mapper (AgX) in photos that have two or more on, by having darktable apply a small style to each. `--test` runs on a copy of the library.
 
 The script:
 
 - refuses to run while darktable's lock files exist;
-- backs up `darktablerc`, `shortcutsrc` and `data.db` to `backup-<timestamp>/` inside the config folder;
+- backs up `darktablerc`, `darktablerc-common`, `shortcutsrc` and `data.db` to `backup-<timestamp>/` inside the config folder;
 - is safe to run again.
 
 ## Undo
@@ -82,6 +84,10 @@ Things that were not obvious and cost time:
 - **Lua panels can't go in the right column's middle slot.** darktable moves any plugin placed there over to the left in darkroom (`dt_lib_get_container`), which is why every Lua plugin sits on the left. The right column's top slot works: the basic+ panel sits under the histogram and module tabs.
 - **Preferences "missing".** The ⚙ is in the toolbar row of the top panel. When the top panel is collapsed (only a ▾ arrow at the top centre), it's hidden. Use **Ctrl+,** or click the arrow.
 - **AI denoise/upscale will probably run on the CPU.** darktable 5.8's GPU runtime list for its AI features (`share/darktable/ort_gpu.json`) covers NVIDIA and Intel on Windows, not AMD.
+- **Two config files.** darktable 5.8 keeps some settings in `darktablerc-common` (interface language, theme, font size); a key there overrides the same key in `darktablerc`.
+- **Double tone mapping from camera styles.** darktable's bundled camera styles switch filmic on but predate AgX, so the apply_camera_style plugin plus the AgX workflow tone-mapped photos twice. The plugin is now off.
+- **Lua's history-changed event only fires when leaving a photo.** Use `pixelpipe-processing-complete` to follow edits.
+- **darktable translates Lua widget labels** that match its own strings, so a Lua panel follows the interface language for those words.
 
 ## Log
 
@@ -113,6 +119,9 @@ Things that were not obvious and cost time:
 - Double tone mapping, library-wide: a read-only check of a library copy showed 249 of 252 photos with AgX and filmic both on. Every history has the same steps 11–16 (basecurve off, bilat, colorbalancergb, exposure, filmic on, sigmoid off): the bundled *Sony ILCE-7* camera style, applied by the apply_camera_style plugin enabled earlier. The style predates AgX, so it never switches AgX off. `_DSC9540` predates the AgX switch: filmic + sigmoid, no AgX. Nothing changed in the library yet.
 - Basic+: tone mapper switch (AgX / filmic) at the top of basic. It switches the others off, including sigmoid and base curve, warns when a photo has none or several on, and contrast / whites / blacks / auto follow it. Also fixed: the panel didn't follow edits made outside it while a photo was open, because darktable's history-changed event only fires when leaving a photo. It now syncs after every preview refresh. Probe: 82/82 paths, AgX → filmic → both on (⚠) → AgX all correct. Cap default 15 (basic got one row). Installed by copying the Lua file.
 - Shortcut ideas documented, not applied (you asked to document them and focus on the GUI).
+- Library fix approved ("yes reset"). `scripts/fix-tone-mappers.py`: a dry run on the live library found 243 photos with AgX + filmic, `_DSC9540` with filmic + sigmoid, 4 filmic-only (2 of them switched to filmic by you minutes earlier with the new switch), 2 AgX-only and 2 JPEGs. Only photos with two or more tone mappers are fixed, so your filmic choices stay. darktable applies a one-module style per group (filmic off; for `_DSC9540` also sigmoid off and AgX on), and each module keeps its own parameters. Test on a copy (sidecars off): 244 applied; after: AgX 246, filmic 4, none 2; styles cleaned up; darktable quit cleanly once the test copy's first-run welcome dialog was closed. The real run, plus switching apply_camera_style off, waits for you to close darktable (library.db and data.db backed up first).
+- Lightroom names (design decision 6): `en@lightroom` = darktable's `en@truecase` + 15 renames that mean the same everywhere in the 5.8 source (Library / Develop, Dehaze, HSL / color, Color grading, Transform, Lens corrections, Noise reduction, Calibration, Spot removal, Sharpening, Midpoint, Feather). First probe showed no change: the language lives in `darktablerc-common`, so the probe got a `PROBE_RC_COMMON` option. With it: Library | Develop in the top bar and 82/82 panel paths still valid. The basic+ panel now shows its labels in sentence case, so it matches. `apply.py` has a new `names` part; it runs with the library fix when darktable closes.
+- "finish the Lightroom-like features": the parked keys are now bound (Ctrl+U = basic+ auto via a new Lua shortcut action, Ctrl+Shift+R = reset that asks first, F6/F7/F8, Ctrl+[ / ], Y). Found that `views/thumbtable/discard history` discards **without** asking, unlike the history modules' buttons, so Ctrl+Shift+R uses those instead. The probe confirmed the Lua and rotate actions exist (darktable's log: triggered, no "not found"). Queued with the library fix.
 - You confirmed: the basic+ panel shows in the right column, the histogram looks like Lightroom's, and crop works. You couldn't find Preferences: the top panel (logo, view switcher and the toolbar row with ⚙) was collapsed, leaving only the ▾ arrow at the top centre. **Ctrl+,** opens Preferences anyway; it's darktable's default `comma;ctrl=global/preferences`, the same key as Lightroom.
 
 ## Progress
@@ -135,16 +144,16 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 |---|---|---|---|
 | 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ✅ installed | done |
 | 2 | Basic+ panel: on the right, fold the section opened longest ago once the open rows go over 14, so the module list stays on screen | ✅ installed | done |
-| 3 | Double tone mapping: 249 of 252 photos have AgX **and** filmic on (the apply_camera_style plugin's Sony style adds filmic); `_DSC9540` has filmic + sigmoid. basic+ now has a tone mapper switch to fix any photo in one click. Still to decide: switch all photos to AgX only and turn the plugin off | ⏳ your call | ~15 min |
+| 3 | Double tone mapping: 243 photos with AgX + filmic and `_DSC9540` (filmic + sigmoid) → AgX only, camera-style plugin off. Tested on a copy of the library (0 double-mapped left; your 4 filmic-only photos untouched) | 🔄 runs when you close darktable | ~3 min |
 | 4 | Commit the repo | ✅ `5183c88` (yours) and the tone mapper commit | done |
 | 5 | Basic+ v2: four more sections: detail, lens corrections, effects, calibration. Reset now returns to Lightroom's neutral | ✅ installed; try it after restarting darktable | done |
 | 6 | Mouse copy / paste isn't possible in darktable (see lightroom-interface.md). Instead, Lightroom's keys: Ctrl+Shift+V pastes straight away, and the dialog paste moves to Ctrl+Alt+V | 🔄 applies when you next close darktable | done |
+| 7 | Lightroom names (decision 6): en@lightroom language, Library / Develop, Dehaze, HSL / color, Color grading, Transform… and a sentence-case basic+ panel | 🔄 switched on when you close darktable | done |
+| 8 | More Lightroom keys: Ctrl+U Auto, Ctrl+Shift+R Reset (asks first), F6/F7/F8 panels, Ctrl+[ / ] rotate, Y before/after | 🔄 applied when you close darktable | done |
 
 ### Later
 
-- ☐ More Lightroom keys (Ctrl+U auto, Ctrl+Shift+R reset, F7/F8 panels, Ctrl+[ ] rotate, Y before/after): documented in [docs/lightroom-interface.md](docs/lightroom-interface.md), not applied. You're focusing on the GUI first.
 - ⏳ Move photos off `G:\My Drive` (streamed, slow) to a local folder and back them up to Drive. You need to choose the folder first. See [docs/backup-google-drive.md](docs/backup-google-drive.md).
-- ☐ Rename darktable's own labels to Lightroom names with a custom English language file (design decision 6, undecided).
 - ☐ Plugin plan phase 0: Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
 - ☐ Plugin plan phases 2–3: MCP auto-edit, AI masks. See [docs/plugins-plan.md](docs/plugins-plan.md).
 - ⏳ Lavish design review session for the panel: reopen or end it.
@@ -160,3 +169,4 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 - ✅ "lightroom basic+" panel v1 built, tested and installed (right column).
 - ✅ basic+ v2: detail, lens corrections, effects and calibration sections.
 - ✅ basic+ tone mapper switch, and the panel follows outside edits.
+- ✅ en@lightroom language built and installed (selected when darktable next closes).

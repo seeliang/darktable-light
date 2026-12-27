@@ -7,6 +7,7 @@
 # library, OpenCL off), so a darktable you have open is not touched.
 # Output: probe.txt and screen.png in %TEMP%\dtl-test, printed at the end.
 # Extra darktablerc lines: PROBE_RC=$'key=value\nkey=value' tests/run-probe.sh ...
+# (darktablerc-common: PROBE_RC_COMMON, same format)
 set -euo pipefail
 
 IMAGE_WIN=${1:?usage: run-probe.sh <windows path of a raw file> [darktable.exe]}
@@ -36,6 +37,16 @@ ui_last/window_h=2000
 EOF
 # extra darktablerc lines, e.g. PROBE_RC=$'lua/lightroom_basic_plus/placement=left'
 if [ -n "${PROBE_RC:-}" ]; then printf '%s\n' "$PROBE_RC" >> "$T/config/darktablerc"; fi
+# extra darktablerc-common lines (5.8 keeps some keys there, e.g. the interface
+# language): PROBE_RC_COMMON=$'ui_last/gui_language=en@lightroom'; a key given
+# here replaces the copied one
+if [ -n "${PROBE_RC_COMMON:-}" ]; then
+  while IFS= read -r line; do
+    key=${line%%=*}
+    sed -i "/^${key//\//\\/}=/d" "$T/config/darktablerc-common" 2>/dev/null
+    printf '%s\n' "$line" >> "$T/config/darktablerc-common"
+  done <<< "$PROBE_RC_COMMON"
+fi
 
 IMG_NAME=$(basename "${IMAGE_WIN//\\//}")
 cmd.exe /c copy /y "$IMAGE_WIN" "$T_WIN\\img\\" >/dev/null

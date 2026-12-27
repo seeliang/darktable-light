@@ -42,6 +42,7 @@ local LABEL = "lightroom basic+"
 local POLL_MS = 150          -- how often the open section is checked in darkroom
 local IDLE_MS = 1000         -- how often the job wakes up outside darkroom
 local SYNC_DELAY_MS = 250    -- debounce for darktable -> panel sync
+local AUTO_SHORTCUT = "lightroom basic+ auto"   -- action path lua/<this>
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- script manager integration
@@ -90,6 +91,15 @@ dt.preferences.register(MODULE, "max_rows", "integer",
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local LR = { -100, 100 }
+
+-- labels are shown in sentence case, like Lightroom and darktable's sentence-case
+-- languages (en@truecase, en@lightroom); tables and tests keep lowercase names.
+-- (darktable translates a Lua label that matches one of its own strings, so
+-- without this some labels came out capitalized and others not)
+local SHOWN = { ["hsl / color"] = "HSL / color", ["temp (K)"] = "Temp (K)" }
+local function cap(s)
+  return SHOWN[s] or (s:gsub("^%l", string.upper))
+end
 
 -- tone mappers the "tone mapper" switch offers (Lightroom's Profile spot). Exactly
 -- one should be on: picking one switches it on and every other tone mapper off.
@@ -330,7 +340,7 @@ local function make_slider(c)
   local soft = c.soft or LR
   local hard = c.hard or soft
   c.widget = dt.new_widget("slider"){
-    label = c.label,
+    label = cap(c.label),
     soft_min = soft[1], soft_max = soft[2],
     hard_min = hard[1], hard_max = hard[2],
     step = c.step or 1,
@@ -346,7 +356,7 @@ end
 -- Setting .value from sync also "clicks" it; set_module then finds nothing to do.
 local function make_toggle(c)
   c.widget = dt.new_widget("check_button"){
-    label = c.label,
+    label = cap(c.label),
     value = false,
     clicked_callback = function(self)
       if in_darkroom() then set_module(c.module, self.value) end
@@ -636,7 +646,7 @@ end
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local solo = dt.new_widget("check_button"){
-  label = "one section at a time",
+  label = cap("one section at a time"),
   value = not dt.preferences.read(MODULE, "solo_off", "bool"),
   tooltip = "opening a section folds the others, like Lightroom's solo mode",
   clicked_callback = function(self)
@@ -645,7 +655,7 @@ local solo = dt.new_widget("check_button"){
 }
 
 local function apply_fold(s)
-  s.header.label = (s.open and "▾  " or "▸  ") .. s.title
+  s.header.label = (s.open and "▾  " or "▸  ") .. cap(s.title)
   s.stack.active = s.open and 2 or 1
 end
 
@@ -718,7 +728,7 @@ local function add_section(name, title, controls, extra_top)
     body,                                               -- page 2: open
   }
   s.header = dt.new_widget("button"){
-    label = "▸  " .. title,
+    label = "▸  " .. cap(title),
     halign = "start",
     tooltip = "click to fold / unfold",
     clicked_callback = function() set_open(s, not s.open) end,
@@ -728,10 +738,10 @@ local function add_section(name, title, controls, extra_top)
 end
 
 local tm_entries = {}
-for _, tm in ipairs(TONE_MAPPERS) do tm_entries[#tm_entries + 1] = tm.name end
+for _, tm in ipairs(TONE_MAPPERS) do tm_entries[#tm_entries + 1] = cap(tm.name) end
 tm_entries[#tm_entries + 1] = "⚠ pick one (none or two on)"
 tm_switch = dt.new_widget("combobox"){
-  label = "tone mapper",
+  label = cap("tone mapper"),
   tooltip = "darktable's counterpart to Lightroom's profile: the module that fits the\n" ..
             "scene into the screen's range. exactly one should be on; picking one\n" ..
             "switches the others (and sigmoid / base curve) off. contrast, whites,\n" ..
@@ -751,7 +761,7 @@ tm_switch = dt.new_widget("combobox"){
 }
 
 local hsl_combo = dt.new_widget("combobox"){
-  label = "adjust",
+  label = cap("adjust"),
   tooltip = "which HSL page the 8 colour sliders change",
   selected = 1,
   changed_callback = function(self)
@@ -760,11 +770,11 @@ local hsl_combo = dt.new_widget("combobox"){
     mark_stale(hsl_controls)
     request_sync()
   end,
-  "hue", "saturation", "luminance",
+  cap("hue"), cap("saturation"), cap("luminance"),
 }
 
 local grade_combo = dt.new_widget("combobox"){
-  label = "range",
+  label = cap("range"),
   tooltip = "which colour wheel the hue / saturation / luminance sliders change",
   selected = 1,
   changed_callback = function(self)
@@ -773,7 +783,7 @@ local grade_combo = dt.new_widget("combobox"){
     mark_stale(grade_controls)
     request_sync()
   end,
-  "shadows", "midtones", "highlights", "global",
+  cap("shadows"), cap("midtones"), cap("highlights"), cap("global"),
 }
 
 -- the grading section shows range + 3 shared sliders + blending / balance
@@ -814,12 +824,12 @@ restore_open()
 local buttons = dt.new_widget("box"){
   orientation = "horizontal",
   dt.new_widget("button"){
-    label = "auto",
+    label = cap("auto"),
     tooltip = "auto tune levels of the active tone mapper (AgX or filmic):\nsets whites and blacks from the image",
     clicked_callback = function() auto() end,
   },
   dt.new_widget("button"){
-    label = "reset panel",
+    label = cap("reset panel"),
     tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
     clicked_callback = function() reset_panel() end,
   },
@@ -885,6 +895,10 @@ local function start()
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
   -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
   dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
+  -- shortcut action "lua/lightroom basic+ auto": Ctrl+U, Lightroom's Auto Tone
+  -- (bound in config/shortcuts-lightroom.txt)
+  dt.register_event(MODULE .. "_auto", "shortcut",
+    function() if in_darkroom() then dt.control.dispatch(auto) end end, AUTO_SHORTCUT)
   dt.control.dispatch(poll_loop)
 end
 start()
@@ -899,6 +913,7 @@ local function destroy()
   dt.destroy_event(MODULE, "darkroom-image-loaded")
   dt.destroy_event(MODULE, "darkroom-image-history-changed")
   dt.destroy_event(MODULE, "pixelpipe-processing-complete")
+  dt.destroy_event(MODULE .. "_auto", "shortcut")
 end
 
 local function restart()

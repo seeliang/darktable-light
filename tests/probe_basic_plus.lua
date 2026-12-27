@@ -138,6 +138,15 @@ local function probe()
   sd.panel.tm_switch.selected = 1; dt.control.sleep(2500)
   tm_state("tm-agx")
 
+  -- shortcut actions used by config/shortcuts-lightroom.txt (NaN = path not found)
+  log("action", "lua/lightroom basic+ auto", dt.gui.action("lua/lightroom basic+ auto", "", "", 1))
+  dt.control.sleep(3500)
+  log("action", "iop/flip/rotate 90 degrees CCW", dt.gui.action("iop/flip/rotate 90 degrees CCW", "", "", 1))
+  dt.control.sleep(1500)
+  log("action", "iop/flip/rotate 90 degrees CW", dt.gui.action("iop/flip/rotate 90 degrees CW", "", "", 1))
+  dt.control.sleep(1500)
+  log("action", "flip enabled", dt.gui.action("iop/flip", "enable", "", ""))
+
   -- module switch: setting the check button clicks it -> callback switches the module
   local tg = find("lens", "enable profile corrections")
   log("toggle-before", "lens", dt.gui.action("iop/lens", "enable", "", ""), "button", tg.widget.value)

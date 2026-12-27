@@ -23,7 +23,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
-| Profile (Adobe Color, Camera Matching, creative) | `apply_camera_style` plugin with the bundled camera styles; LUT 3D; styles | partial | Camera-matching looks exist only for supported cameras |
+| Profile (Adobe Color, Camera Matching, creative) | basic+ **tone mapper** switch (AgX / filmic) at the top of Basic; LUT 3D and styles for creative looks. The `apply_camera_style` plugin is off: its camera styles added filmic on top of AgX | partial | Camera-matching looks exist only for supported cameras, and they use filmic |
 | White balance: As Shot / Auto / presets / eyedropper | white balance; color calibration (auto-detect from surfaces or edges, picker) | yes | In the scene-referred workflow, colour calibration does the real white balance |
 | Temp / Tint | white balance: temperature, tint | yes | |
 | Exposure | exposure | yes | |
@@ -120,7 +120,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
-| Before / After (`\`, Y) | snapshots, including side-by-side | partial | `\` with the `auto_snapshot` plugin |
+| Before / After (`\`, Y) | snapshots, including side-by-side; `\` and `Y` toggle the last snapshot (`auto_snapshot` plugin) | partial | Compares with the snapshot taken when the photo opened, not the import state |
 | Reference view | snapshot of another photo | partial | |
 | Presets | styles, plus presets for each module | yes | |
 | Sync / Auto Sync | copy / paste history (Ctrl+C/V, Ctrl+Shift+C/V); darkroom *synchronize selection* (Ctrl+X) | yes | |

@@ -5,7 +5,7 @@ darktable rewrites darktablerc and shortcutsrc when it exits, so run this only
 while darktable is CLOSED. Every run backs up the files it touches first.
 
 Usage:
-  python3 scripts/apply.py [CONFIG_DIR] [--only lightroom,plugins,panel,gpu] [--force]
+  python3 scripts/apply.py [CONFIG_DIR] [--only lightroom,plugins,panel,gpu,names] [--force]
 
 CONFIG_DIR defaults to %LOCALAPPDATA%\\darktable on Windows. From WSL pass it
 explicitly, e.g. /mnt/c/Users/<you>/AppData/Local/darktable.
@@ -16,6 +16,9 @@ Components:
   plugins    start four bundled Lua scripts                -> docs/lightroom-interface.md
   panel      "lightroom basic+" Lua panel (lua/lightroom/) -> docs/basic-plus.md
   gpu        OpenCL on the RX 9060 XT only                 -> docs/gpu-amd.md
+  names      Lightroom names for darktable's labels: builds the en@lightroom
+             language into darktable's share/locale and selects it
+             (darktablerc-common)                          -> docs/lightroom-interface.md
 """
 import argparse, os, shutil, sqlite3, sys, tempfile, time
 from pathlib import Path
@@ -83,8 +86,8 @@ def read_conf(path):
     return out
 
 
-def set_rc(cfg, values):
-    rc = cfg / "darktablerc"
+def set_rc(cfg, values, name="darktablerc"):
+    rc = cfg / name
     lines = rc.read_text(encoding="utf-8").splitlines() if rc.exists() else []
     seen = set()
     for i, line in enumerate(lines):
@@ -94,7 +97,16 @@ def set_rc(cfg, values):
             seen.add(k)
     lines += [f"{k}={v}" for k, v in values.items() if k not in seen]
     rc.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    print(f"  darktablerc: {len(values)} keys set")
+    print(f"  {name}: {len(values)} keys set")
+
+
+def install_names():
+    """build the en@lightroom language into darktable's share/locale"""
+    import subprocess
+    subprocess.run([sys.executable, str(REPO / "scripts" / "lightroom-names.py")], check=True,
+                   stdout=subprocess.DEVNULL)
+    print("  en@lightroom language built (scripts/lightroom-names.py)")
+    return read_conf(CONF / "names.conf")
 
 
 def add_preset(cfg):
@@ -151,7 +163,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     default = Path(os.environ["LOCALAPPDATA"]) / "darktable" if os.name == "nt" else None
     ap.add_argument("config_dir", nargs="?", type=Path, default=default)
-    ap.add_argument("--only", default="lightroom,plugins,panel,gpu")
+    ap.add_argument("--only", default="lightroom,plugins,panel,gpu,names")
     ap.add_argument("--force", action="store_true", help="ignore darktable lock files")
     a = ap.parse_args()
     if a.config_dir is None:
@@ -170,7 +182,7 @@ def main():
     while bak.exists():
         bak, n = cfg / f"backup-{stamp}-{n}", n + 1
     bak.mkdir()
-    for f in ("darktablerc", "shortcutsrc", "data.db"):
+    for f in ("darktablerc", "darktablerc-common", "shortcutsrc", "data.db"):
         if (cfg / f).exists():
             shutil.copy2(cfg / f, bak / f)
     print(f"backup: {bak}")
@@ -188,6 +200,8 @@ def main():
         rc.update(read_conf(CONF / "gpu-9060xt.conf"))
     if rc:
         set_rc(cfg, rc)
+    if "names" in parts:
+        set_rc(cfg, install_names(), "darktablerc-common")
     print("done. Start darktable to use it.")
 
 

@@ -59,3 +59,23 @@
 +v;shift;ctrl=lib/copy_history/paste
 +v;ctrl;alt=views/thumbtable/paste history parts
 +v;ctrl;alt=lib/copy_history/selective paste...
+# Ctrl+U Auto Tone: the basic+ panel's auto (a Lua shortcut action)
++u;ctrl=lua/lightroom basic+ auto
+# Ctrl+Shift+R Reset: both ask first (ask_before_discard). Develop: the history
+# module's reset; Library: the history stack module's "discard history".
+# (Not views/thumbtable/discard history: that one discards without asking.)
+# darktable's right-panel toggle moves from Ctrl+Shift+R to F8 (Lightroom's key)
+-r;shift;ctrl=global/panels/right
++r;shift;ctrl=lib/history;reset
++r;shift;ctrl=lib/copy_history/discard history
+# F6 filmstrip / F7 left panel / F8 right panel, like Lightroom
++F6=global/panels/filmstrip and timeline
++F7=global/panels/left
++F8=global/panels/right
+# Ctrl+[ / Ctrl+] rotate left / right: Develop (orientation module) and Library
++bracketleft;ctrl=iop/flip/rotate 90 degrees CCW
++bracketright;ctrl=iop/flip/rotate 90 degrees CW
++bracketleft;ctrl=lib/image/rotate selected images 90 degrees CCW
++bracketright;ctrl=lib/image/rotate selected images 90 degrees CW
+# Y before / after (same as \)
++y=lib/snapshots/toggle last snapshot
