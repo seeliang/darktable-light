@@ -84,7 +84,7 @@ This is the only way to add real new image processing, such as a parametric curv
 
 ### Phase 1: "Lightroom Basic+" Lua panel
 
-**Status: v1 built** as `lua/lightroom/basic_plus.lua`. It has basic, tone curve, HSL and color grading sections, plus auto and reset. It's in the right column, and the sections fold, with one open at a time. Tested in a throwaway darktable instance. See [basic-plus.md](basic-plus.md). The design review is in `.lavish/basic-plus-design.html`. **v2:** Effects (vignette, grain) and Calibration (shadows tint), and more auto tools. The original plan follows.
+**Status: v1 built** as `lua/lightroom/basic_plus.lua`. It has basic, tone curve, HSL and color grading sections, plus auto and reset. It's in the right column, and the sections fold, with one open at a time. Tested in a throwaway darktable instance. See [basic-plus.md](basic-plus.md). The design review is in `.lavish/basic-plus-design.html`. **v2 done:** detail, lens corrections, effects and calibration sections. **Next:** more auto tools. The original plan follows.
 
 A darkroom panel (`lua/lightroom_basic_plus.lua` in this repo):
 

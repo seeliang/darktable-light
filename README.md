@@ -80,6 +80,7 @@ Things that were not obvious and cost time:
 - **Two tone mappers can end up on at once.** The first raw's history shows filmic switched on, sigmoid switched off, then sigmoid switched back on (probably by the old sigmoid Contrast slider in the quick panel). The quick panel must only hold widgets of the workflow's own tone mapper. In the library, check with `select operation, enabled from history where imgid=… order by num` (the last entry per module, up to `history_end`, wins).
 - **Lua sliders don't report changes.** In darktable 5.8 only Lua buttons, combo boxes, check buttons, entries and file choosers have callbacks. The basic+ panel therefore polls its open section about 6 times a second. See [docs/basic-plus.md](docs/basic-plus.md#findings).
 - **Lua panels can't go in the right column's middle slot.** darktable moves any plugin placed there over to the left in darkroom (`dt_lib_get_container`), which is why every Lua plugin sits on the left. The right column's top slot works: the basic+ panel sits under the histogram and module tabs.
+- **Preferences "missing".** The ⚙ is in the toolbar row of the top panel. When the top panel is collapsed (only a ▾ arrow at the top centre), it's hidden. Use **Ctrl+,** or click the arrow.
 - **AI denoise/upscale will probably run on the CPU.** darktable 5.8's GPU runtime list for its AI features (`share/darktable/ort_gpu.json`) covers NVIDIA and Intel on Windows, not AMD.
 
 ## Log
@@ -105,6 +106,10 @@ Things that were not obvious and cost time:
 - 15:07: moved the basic+ panel to the left panel with every section open (`config/panel.conf`), because the right column's top slot doesn't scroll. Tested in the throwaway instance first. Backup: `backup-20261227-150719`.
 - 15:30: back to the right column at the user's request, which is also the script's default. Several sections can be open, starting with basic only. Backup: `backup-20261227-153052`.
 - Added the Progress section below so open work and quick wins are tracked in one place.
+- Basic+ v2: added detail (sharpening, radius, masking, noise reduction), lens corrections (profile and chromatic aberration switches, rotate, vertical, horizontal), effects (vignette amount / midpoint / roundness / feather, grain amount / size) and calibration (red / green / blue primary hue and saturation). Reset panel now sets Lightroom's neutral rather than darktable's module defaults, and vignette amount also sets the vignette's saturation to 0. Probe: 79/79 paths, 16 push tests, module switch and reset all correct. Installed the Lua file while darktable was open (no settings changed); v1 kept as `backup-20261227-basic_plus-v1.lua.txt` in the config folder.
+- Basic+: Exposure now shows 0 at darktable's starting exposure, like Lightroom. Tint stays absolute, as in Lightroom, which shows the camera's as-shot tint as a value. On the right, a row cap (default 14, Preferences → lua options) folds the section opened longest ago. The probe screenshot with basic + tone curve open (19 rows) left only 2 module rows visible, so 20 was too many. Installed by copying the Lua file.
+- Mouse copy/paste: not possible. darktable's shortcut dispatcher only treats a click as a shortcut while a normal key is held, and has no right-click menu on thumbnails. Instead, Ctrl+Shift+V now pastes straight away (Lightroom's Paste Settings) and the dialog paste moves to Ctrl+Alt+V, in both the thumbnails and the lighttable history module. This waits for darktable to close (it rewrites shortcutsrc on exit).
+- You confirmed: the basic+ panel shows in the right column, the histogram looks like Lightroom's, and crop works. You couldn't find Preferences: the top panel (logo, view switcher and the toolbar row with ⚙) was collapsed, leaving only the ▾ arrow at the top centre. **Ctrl+,** opens Preferences anyway; it's darktable's default `comma;ctrl=global/preferences`, the same key as Lightroom.
 
 ## Progress
 
@@ -114,21 +119,22 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 - ⏳ The Lightroom-style module tabs and quick panel show in darkroom.
 - ⏳ Whites and Blacks sliders appear in the quick panel (IDs fixed and applied 14:57).
-- ⏳ Enter applies a crop.
-- ⏳ The "lightroom basic+" panel in the right column: move a few sliders in each section, try auto and reset panel. Say which sliders feel too strong or too weak.
-- ⏳ OpenCL is active (Preferences → processing shows the GPU).
-- ⏳ The histogram looks like Lightroom's.
+- ✅ Crop works (confirmed by you).
+- ✅ The "lightroom basic+" panel shows in the right column (confirmed by you).
+- ⏳ basic+ sliders: move a few in each section, try auto and reset panel. Say which feel too strong or too weak.
+- ⏳ OpenCL is active: Ctrl+, opens Preferences, then check the processing tab for the GPU.
+- ✅ The histogram looks like Lightroom's (confirmed by you).
 
 ### Next: quick wins
 
 | # | Item | Status | Effort |
 |---|---|---|---|
-| 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ☐ | ~5 min |
-| 2 | Basic+ panel: on the right, fold the oldest open section once 2–3 are open, so the module list never gets pushed off screen | ☐ | ~10 min |
+| 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ✅ installed | done |
+| 2 | Basic+ panel: on the right, fold the section opened longest ago once the open rows go over 14, so the module list stays on screen | ✅ installed | done |
 | 3 | `_DSC9540.ARW` has filmic **and** sigmoid on (tone-mapped twice): switch both off, keep AgX. Changes that photo's history, so it needs your OK | ⏳ | ~5 min |
-| 4 | Commit the repo (panel, tests, docs, apply fixes are uncommitted) | ☐ | 1 min |
-| 5 | Basic+ v2: Effects (vignette amount / midpoint / roundness / feather, grain amount / size) and Calibration (shadows tint) | ☐ | ~30 min |
-| 6 | Mouse shortcuts to copy / paste a photo's edit (e.g. Ctrl+right-click / Shift+right-click) | ☐ | ~10 min |
+| 4 | Commit the repo. v1 was committed (`d34732e`); v2, the exposure / row-cap change and the paste shortcuts aren't yet | ☐ | 1 min |
+| 5 | Basic+ v2: four more sections: detail, lens corrections, effects, calibration. Reset now returns to Lightroom's neutral | ✅ installed; try it after restarting darktable | done |
+| 6 | Mouse copy / paste isn't possible in darktable (see lightroom-interface.md). Instead, Lightroom's keys: Ctrl+Shift+V pastes straight away, and the dialog paste moves to Ctrl+Alt+V | 🔄 applies when you next close darktable | done |
 
 ### Later
 
@@ -147,3 +153,4 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 - ✅ AgX workflow with Whites/Blacks; the quick panel's IDs are fixed.
 - ✅ Docs: gaps, controls, plugins plan, GPU, backup.
 - ✅ "lightroom basic+" panel v1 built, tested and installed (right column).
+- ✅ basic+ v2: detail, lens corrections, effects and calibration sections.

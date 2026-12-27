@@ -11,6 +11,12 @@
     hsl / color    hue / saturation / luminance x 8 colours (color equalizer)
     color grading  shadows / midtones / highlights / global, blending, balance
                    (color balance rgb)
+    detail         sharpening, radius, masking, noise reduction
+    lens corr.     enable profile corrections, remove chromatic aberration,
+                   rotate, vertical, horizontal (lens correction, chromatic
+                   aberrations, rotate and perspective)
+    effects        vignette amount / midpoint / roundness / feather, grain
+    calibration    red / green / blue primary hue and saturation (rgb primaries)
 
   How it works
     Every slider moves a real darktable module through dt.gui.action(), so a
@@ -61,6 +67,14 @@ dt.preferences.register(MODULE, "placement", "enum",
   "left: in the left panel, like other Lua plugins.\nrestart darktable after changing.",
   "right", "right", "left")
 
+dt.preferences.register(MODULE, "max_rows", "integer",
+  "lightroom basic+: most slider rows open at once (right side)",
+  "the right column's top part doesn't scroll, so too many open sections push the\n" ..
+  "module list off screen. opening a section past this folds the one opened longest ago.\n" ..
+  "a section counts its sliders + 1 (basic = 14). 14 leaves room for about six module\n" ..
+  "rows on a 2160 px screen. 0 = no limit. not used on the left side.",
+  14, 0, 200)
+
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- control definitions
 --
@@ -80,8 +94,10 @@ local BASIC = {
     soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50 },
   { label = "tint", paths = { "iop/temperature/tint" }, kind = "log2", base = 1.0, k = -1 / 150,
     soft = { -150, 150 } },
-  { label = "exposure (EV)", paths = { "iop/exposure/exposure" }, kind = "native",
-    soft = { -3, 4 }, hard = { -18, 18 }, digits = 2, step = 0.05 },
+  -- 0 = darktable's starting exposure (+0.7 EV for raws), like Lightroom's 0
+  { label = "exposure", paths = { "iop/exposure/exposure" }, kind = "linear",
+    base = "capture", fallback = 0.7, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
+    digits = 2, step = 0.05 },
   { label = "contrast", paths = { "iop/agx/curve/contrast" }, kind = "log2",
     base = "capture", fallback = 3.0, k = 1 / 100 },
   { label = "highlights", paths = { "iop/contrastntexture/highlights" }, kind = "linear",
@@ -143,6 +159,59 @@ local GRADE_FIXED = {
     base = 0.1845, k = -1 / 50, module = "colorbalancergb" },
 }
 
+-- detail: sharpen + denoise (profiled)
+local DETAIL = {
+  { label = "sharpening", paths = { "iop/sharpen/amount" }, kind = "linear",
+    base = 0, k = 1 / 100, soft = { 0, 150 }, module = "sharpen" },
+  { label = "radius", paths = { "iop/sharpen/radius" }, kind = "native",
+    soft = { 0.5, 6 }, hard = { 0, 99 }, digits = 1, step = 0.1 },
+  { label = "masking", paths = { "iop/sharpen/threshold" }, kind = "linear",
+    base = 0, k = 0.1, soft = { 0, 100 }, module = "sharpen" },
+  { label = "noise reduction", paths = { "iop/denoiseprofile/strength" }, kind = "linear",
+    base = 0, k = 1 / 50, soft = { 0, 100 }, hard = { 0, 200 }, module = "denoiseprofile" },
+}
+
+-- lens corrections + transform: two module switches, then rotate and perspective
+local LENS = {
+  { label = "enable profile corrections", kind = "toggle", module = "lens" },
+  { label = "remove chromatic aberration", kind = "toggle", module = "cacorrectrgb" },
+  { label = "rotate", paths = { "iop/ashift/rotation" }, kind = "linear",
+    base = 0, k = -1, soft = { -10, 10 }, hard = { -45, 45 }, digits = 1, step = 0.1,
+    module = "ashift" },  -- k = -1: darktable shows rotation with factor -1
+  { label = "vertical", paths = { "iop/ashift/lens shift (vertical)" }, kind = "linear",
+    base = 0, k = 1 / 100, module = "ashift" },
+  { label = "horizontal", paths = { "iop/ashift/lens shift (horizontal)" }, kind = "linear",
+    base = 0, k = 1 / 100, module = "ashift" },
+}
+
+-- effects: post-crop vignette (vignetting) and grain
+local GRAIN_SCALE_FACTOR = 213.2   -- src/iop/grain.c: coarseness is stored as ISO / 213.2
+local EFFECTS = {
+  { label = "vignette amount", paths = { "iop/vignette/brightness" }, kind = "linear",
+    base = 0, k = 1 / 100, module = "vignette",
+    also = { ["iop/vignette/saturation"] = 0 } },  -- Lightroom's vignette doesn't desaturate
+  { label = "midpoint", paths = { "iop/vignette/fall-off start" }, kind = "linear",
+    base = 0, k = 1.6, soft = { 0, 100 }, off_value = 50, module = "vignette" },
+  { label = "roundness", paths = { "iop/vignette/shape" }, kind = "log2",
+    base = 1, k = -1 / 100, module = "vignette" },
+  { label = "feather", paths = { "iop/vignette/fall-off radius" }, kind = "linear",
+    base = 0, k = 1, soft = { 0, 100 }, off_value = 50, module = "vignette" },
+  { label = "grain amount", paths = { "iop/grain/strength" }, kind = "linear",
+    base = 0, k = 1, soft = { 0, 100 }, module = "grain" },
+  { label = "grain size", paths = { "iop/grain/coarseness" }, kind = "log2",
+    base = 100 / GRAIN_SCALE_FACTOR, k = 6 / 100, soft = { 0, 100 }, no_reset = true },
+}
+
+-- calibration: rgb primaries (hue +-100 -> +-20 degrees, saturation +-100 -> purity x0.5..x1.5)
+local DEG20 = 20 * math.pi / 180
+local CALIB = {}
+for _, col in ipairs({ "red", "green", "blue" }) do
+  CALIB[#CALIB + 1] = { label = col .. " hue", paths = { "iop/primaries/" .. col .. " hue" },
+    kind = "linear", base = 0, k = DEG20 / 100, module = "primaries" }
+  CALIB[#CALIB + 1] = { label = col .. " saturation", paths = { "iop/primaries/" .. col .. " purity" },
+    kind = "linear", base = 1, k = 0.5 / 100, module = "primaries" }
+end
+
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- state
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -152,6 +221,7 @@ local syncing = false
 local sync_gen = 0
 local sync_pending = false
 local sections = {}          -- ordered list of section tables
+local open_counter = 0       -- order in which sections were opened (for the row cap)
 local hsl_page = 1
 local grade_range = 1
 
@@ -215,6 +285,18 @@ local function push(c, lr)
   for _, path in ipairs(c.paths) do
     dt.gui.action(path, "value", "set", v)
   end
+  for path, fixed in pairs(c.also or {}) do
+    local cur = read_value(path)
+    if not is_nan(cur) and math.abs(cur - fixed) > 1e-6 then
+      dt.gui.action(path, "value", "set", fixed)
+    end
+  end
+end
+
+local function set_module(module, on)
+  if module_on(module) ~= on then
+    dt.gui.action("iop/" .. module, "enable", on and "on" or "off", 1)
+  end
 end
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -237,15 +319,37 @@ local function make_slider(c)
   return c.widget
 end
 
+-- module switch: a check button has a click callback, so no polling needed.
+-- Setting .value from sync also "clicks" it; set_module then finds nothing to do.
+local function make_toggle(c)
+  c.widget = dt.new_widget("check_button"){
+    label = c.label,
+    value = false,
+    clicked_callback = function(self)
+      if in_darkroom() then set_module(c.module, self.value) end
+    end,
+  }
+  return c.widget
+end
+
 local function set_widget(c, lr)
   c.widget.value = lr
   c.last = c.widget.value  -- what the slider really holds after rounding
   c.stale = false
 end
 
+-- half the last shown digit: smaller differences are rounding, not edits
+local function tol_of(c)
+  return (10 ^ -(c.digits or 0)) / 2
+end
+
 -- read darktable -> panel for one control; on = per-sync cache of module state
 local function sync_control(c, on)
   if c.module and on[c.module] == nil then on[c.module] = module_on(c.module) end
+  if c.kind == "toggle" then
+    if c.widget.value ~= on[c.module] then c.widget.value = on[c.module] end
+    return
+  end
   local lr
   if c.module and not on[c.module] then
     lr = c.off_value or 0
@@ -256,8 +360,7 @@ local function sync_control(c, on)
   end
   local hard = c.hard or c.soft or LR
   lr = clamp(lr, hard[1], hard[2])
-  local tol = (c.kind == "native") and (10 ^ -(c.digits or 0)) / 2 or 0.5
-  if c.stale or math.abs(lr - c.last) > tol then set_widget(c, lr) end
+  if c.stale or math.abs(lr - c.last) > tol_of(c) then set_widget(c, lr) end
 end
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -339,7 +442,7 @@ local function poll_once()
     if s.open then
       for _, c in ipairs(s.controls) do
         if syncing then return end
-        if c.stale then goto next_control end
+        if c.stale or c.kind == "toggle" then goto next_control end
         local gen = sync_gen
         local v = c.widget.value
         if syncing or gen ~= sync_gen then return end
@@ -380,36 +483,47 @@ local function auto()
   request_sync()
 end
 
-local function all_paths()
-  local list, seen = {}, {}
-  local function add(path, module)
-    if not seen[path] then seen[path] = true; list[#list + 1] = { path, module } end
-  end
-  for _, c in ipairs(BASIC) do for _, p in ipairs(c.paths) do add(p, c.module) end end
-  for _, c in ipairs(TONE) do for _, p in ipairs(c.paths) do add(p, c.module) end end
-  for _, pg in ipairs(HSL_PAGES) do
-    for _, col in ipairs(HSL_COLOURS) do add("iop/colorequal/" .. pg.page .. "/" .. col[2], "colorequal") end
-  end
-  for _, r in ipairs(GRADE_RANGES) do
-    for _, w in ipairs({ "hue", "chroma", "luminance" }) do add(CB .. r.sect .. "/" .. w, "colorbalancergb") end
-  end
-  for _, c in ipairs(GRADE_FIXED) do for _, p in ipairs(c.paths) do add(p, c.module) end end
-  return list
-end
+local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS, CALIB }
 
+-- reset = Lightroom's neutral, not darktable's module default (vignette -50 %,
+-- grain 25 %, dehaze 0.2 and sharpen 0.5 are darktable defaults with a visible effect)
 local function reset_panel()
   if not in_darkroom() then return end
-  local on = {}
-  local n = 0
-  for _, item in ipairs(all_paths()) do
-    local path, module = item[1], item[2]
-    if module and on[module] == nil then on[module] = module_on(module) end
-    if (not module or on[module]) and not at_default(path) then
-      dt.gui.action(path, "value", "reset", 1)
-      n = n + 1
+  local on, n = {}, 0
+  local function is_on(module)
+    if not module then return true end
+    if on[module] == nil then on[module] = module_on(module) end
+    return on[module]
+  end
+  for _, tbl in ipairs(FIXED_TABLES) do
+    for _, c in ipairs(tbl) do
+      if c.kind ~= "toggle" and not c.no_reset and is_on(c.module) then
+        if c.kind == "native" then
+          for _, path in ipairs(c.paths) do
+            if not at_default(path) then dt.gui.action(path, "value", "reset", 1); n = n + 1 end
+          end
+        else
+          local neutral = c.off_value or 0
+          local v = read_value(c.paths[1])
+          if not is_nan(v) and math.abs(to_lr(c, v) - neutral) > tol_of(c) then push(c, neutral); n = n + 1 end
+        end
+      end
     end
   end
-  dt.print("lightroom basic+: reset " .. n .. " slider(s); ctrl+z undoes it")
+  -- HSL and colour grading: darktable's defaults are neutral, reset every page / wheel
+  local shared = {}
+  for _, pg in ipairs(HSL_PAGES) do
+    for _, col in ipairs(HSL_COLOURS) do shared[#shared + 1] = { "iop/colorequal/" .. pg.page .. "/" .. col[2], "colorequal" } end
+  end
+  for _, r in ipairs(GRADE_RANGES) do
+    for _, w in ipairs({ "hue", "chroma", "luminance" }) do shared[#shared + 1] = { CB .. r.sect .. "/" .. w, "colorbalancergb" } end
+  end
+  for _, item in ipairs(shared) do
+    if is_on(item[2]) and not at_default(item[1]) then
+      dt.gui.action(item[1], "value", "reset", 1); n = n + 1
+    end
+  end
+  dt.print("lightroom basic+: reset " .. n .. " control(s); ctrl+z undoes it")
   forget_captured()
   request_sync()
 end
@@ -438,6 +552,33 @@ local function save_open()
   dt.preferences.write(MODULE, "open_sections", "string", table.concat(names, ","))
 end
 
+local ON_RIGHT = dt.preferences.read(MODULE, "placement", "enum") ~= "left"
+
+local function rows_of(s)
+  return #s.controls + (s.extra_top and 1 or 0) + 1   -- + 1 for the header
+end
+
+-- fold the sections opened longest ago until the open rows fit the cap; keep
+-- `keep` open. returns the titles folded.
+local function enforce_cap(keep)
+  local cap = ON_RIGHT and dt.preferences.read(MODULE, "max_rows", "integer") or 0
+  local folded = {}
+  if cap <= 0 then return folded end
+  while true do
+    local rows, oldest = 0, nil
+    for _, o in ipairs(sections) do
+      if o.open then
+        rows = rows + rows_of(o)
+        if o ~= keep and (oldest == nil or o.opened_at < oldest.opened_at) then oldest = o end
+      end
+    end
+    if rows <= cap or oldest == nil then return folded end
+    oldest.open = false
+    apply_fold(oldest)
+    folded[#folded + 1] = oldest.title
+  end
+end
+
 local function set_open(s, open)
   if open and solo.value then
     for _, o in ipairs(sections) do
@@ -445,16 +586,28 @@ local function set_open(s, open)
     end
   end
   s.open = open
+  if open then
+    open_counter = open_counter + 1
+    s.opened_at = open_counter
+    local folded = enforce_cap(s)
+    if #folded > 0 then
+      dt.print("lightroom basic+: folded " .. table.concat(folded, ", ") ..
+               " so the module list stays on screen (limit: preferences > lua options)")
+    end
+  end
   apply_fold(s)
   save_open()
   if open then request_sync() end
 end
 
 local function add_section(name, title, controls, extra_top)
-  local s = { name = name, title = title, controls = controls, open = false }
+  local s = { name = name, title = title, controls = controls, open = false,
+              extra_top = extra_top, opened_at = 0 }
   local body = dt.new_widget("box"){ orientation = "vertical" }
   if extra_top then body[#body + 1] = extra_top end
-  for _, c in ipairs(controls) do body[#body + 1] = make_slider(c) end
+  for _, c in ipairs(controls) do
+    body[#body + 1] = (c.kind == "toggle") and make_toggle(c) or make_slider(c)
+  end
   s.stack = dt.new_widget("stack"){
     h_size_fixed = false,
     v_size_fixed = false,
@@ -506,12 +659,28 @@ add_section("basic", "basic", BASIC)
 add_section("tone", "tone curve", TONE)
 add_section("hsl", "hsl / color", hsl_controls, hsl_combo)
 add_section("grade", "color grading", grade_all, grade_combo)
+add_section("detail", "detail", DETAIL)
+add_section("lens", "lens corrections", LENS)
+add_section("effects", "effects", EFFECTS)
+add_section("calib", "calibration", CALIB)
 
 local function restore_open()
   local saved = dt.preferences.read(MODULE, "open_sections", "string")
   if saved == nil or saved == "" then saved = "basic" end
   for _, s in ipairs(sections) do
     s.open = string.find("," .. saved .. ",", "," .. s.name .. ",", 1, true) ~= nil
+    if s.open then open_counter = open_counter + 1; s.opened_at = open_counter end
+  end
+  -- a saved set can be over the cap (limit lowered, or saved on the left side):
+  -- keep the top sections, fold from the bottom
+  local cap = ON_RIGHT and dt.preferences.read(MODULE, "max_rows", "integer") or 0
+  if cap > 0 then
+    local rows = 0
+    for _, s in ipairs(sections) do
+      if s.open then
+        if rows > 0 and rows + rows_of(s) > cap then s.open = false else rows = rows + rows_of(s) end
+      end
+    end
   end
 end
 restore_open()
@@ -525,7 +694,7 @@ local buttons = dt.new_widget("box"){
   },
   dt.new_widget("button"){
     label = "reset panel",
-    tooltip = "reset every slider this panel controls (not crop, lens, denoise...).\nctrl+z undoes it",
+    tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
     clicked_callback = function() reset_panel() end,
   },
 }

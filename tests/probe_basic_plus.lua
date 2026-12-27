@@ -72,6 +72,12 @@ local function probe()
     "iop/colorbalancergb/offset/hue", "iop/colorbalancergb/offset/chroma", "iop/colorbalancergb/offset/luminance",
     "iop/colorbalancergb/shadows fall-off", "iop/colorbalancergb/highlights fall-off",
     "iop/colorbalancergb/mask middle-gray fulcrum",
+    "iop/sharpen/amount", "iop/sharpen/radius", "iop/sharpen/threshold", "iop/denoiseprofile/strength",
+    "iop/ashift/rotation", "iop/ashift/lens shift (vertical)", "iop/ashift/lens shift (horizontal)",
+    "iop/vignette/brightness", "iop/vignette/saturation", "iop/vignette/fall-off start",
+    "iop/vignette/fall-off radius", "iop/vignette/shape", "iop/grain/strength", "iop/grain/coarseness",
+    "iop/primaries/red hue", "iop/primaries/red purity", "iop/primaries/green hue",
+    "iop/primaries/green purity", "iop/primaries/blue hue", "iop/primaries/blue purity",
   }
   for _, page in ipairs({ "hue", "saturation", "brightness" }) do
     for _, col in ipairs({ "red", "orange", "yellow", "green", "cyan", "blue", "lavender", "magenta" }) do
@@ -88,11 +94,12 @@ local function probe()
   log("path", "iop/agx/exposure range/auto tune levels", dt.gui.action("iop/agx/exposure range/auto tune levels", "", "", ""))
 
   for _, m in ipairs({ "temperature", "exposure", "agx", "contrastntexture", "hazeremoval",
-                       "colorbalancergb", "toneequal", "colorequal" }) do
+                       "colorbalancergb", "toneequal", "colorequal", "sharpen", "denoiseprofile",
+                       "lens", "cacorrectrgb", "ashift", "vignette", "grain", "primaries" }) do
     log("enabled", m, dt.gui.action("iop/" .. m, "enable", "", ""))
   end
 
-  push_test("basic", "exposure (EV)", 1.25, "iop/exposure/exposure")
+  push_test("basic", "exposure", 0.5, "iop/exposure/exposure")
   push_test("basic", "contrast", 50, "iop/agx/curve/contrast")
   push_test("basic", "whites", 40, "iop/agx/white relative exposure")
   push_test("basic", "dehaze", 30, "iop/hazeremoval/strength")
@@ -100,15 +107,48 @@ local function probe()
   push_test("tone", "shadows", 50, "iop/toneequal/simple/-5 EV")
   push_test("hsl", "blue", 40, "iop/colorequal/hue/blue")
   push_test("grade", "saturation", 30, "iop/colorbalancergb/lift/chroma")
+  push_test("detail", "sharpening", 40, "iop/sharpen/amount")
+  push_test("detail", "noise reduction", 25, "iop/denoiseprofile/strength")
+  push_test("lens", "rotate", 2.5, "iop/ashift/rotation")
+  push_test("lens", "vertical", 20, "iop/ashift/lens shift (vertical)")
+  push_test("effects", "vignette amount", -30, "iop/vignette/brightness")
+  log("also", "iop/vignette/saturation", read("iop/vignette/saturation"))
+  push_test("effects", "grain amount", 20, "iop/grain/strength")
+  push_test("calib", "red hue", 50, "iop/primaries/red hue")
 
-  for _, m in ipairs({ "hazeremoval", "colorbalancergb", "toneequal", "colorequal" }) do
+  -- module switch: setting the check button clicks it -> callback switches the module
+  local tg = find("lens", "enable profile corrections")
+  log("toggle-before", "lens", dt.gui.action("iop/lens", "enable", "", ""), "button", tg.widget.value)
+  tg.widget.value = not tg.widget.value
+  dt.control.sleep(1500)
+  log("toggle-after", "lens", dt.gui.action("iop/lens", "enable", "", ""), "button", tg.widget.value)
+
+  -- reset to Lightroom neutral
+  sd.panel.reset()
+  dt.control.sleep(2000)
+  for _, p in ipairs({ "iop/exposure/exposure", "iop/agx/curve/contrast", "iop/hazeremoval/strength",
+                       "iop/vignette/brightness", "iop/sharpen/amount", "iop/primaries/red hue" }) do
+    log("after-reset", p, read(p))
+  end
+
+  for _, m in ipairs({ "hazeremoval", "colorbalancergb", "toneequal", "colorequal", "sharpen",
+                       "denoiseprofile", "ashift", "vignette", "grain", "primaries", "lens" }) do
     log("enabled-after", m, dt.gui.action("iop/" .. m, "enable", "", ""))
   end
 
-  -- leave basic open for the screenshot
+  -- leave basic open for the screenshot; with "one section at a time" off
+  -- (PROBE_RC) also tone curve: with the row cap's default (14) basic folds again
   local basic = sd.panel.sections[1]
   sd.panel.set_open(basic, true)
+  if dt.preferences.read("lightroom_basic_plus", "solo_off", "bool") then
+    sd.panel.set_open(sd.panel.sections[2], true)
+  end
   dt.control.sleep(1500)
+  local open = {}
+  for _, s in ipairs(sd.panel.sections) do if s.open then open[#open + 1] = s.name end end
+  -- after reset, exposure shows 0 at darktable's starting value (basic is open now)
+  log("exposure-widget", find("basic", "exposure").widget.value, "dt", read("iop/exposure/exposure"))
+  log("open-at-end", table.concat(open, ","), "max_rows", dt.preferences.read("lightroom_basic_plus", "max_rows", "integer"))
   log("DONE")
   out:close()
 end

@@ -2,13 +2,15 @@
 
 A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one place, with Lightroom's names and order. Script: [`lua/lightroom/basic_plus.lua`](../lua/lightroom/basic_plus.lua). The design was reviewed beforehand in Lavish ([`.lavish/basic-plus-design.html`](../.lavish/basic-plus-design.html)).
 
-**Status:** v1. Tested in a separate darktable 5.8.0 instance with `tests/run-probe.sh`:
-- every action path resolves (59 of 59);
-- sliders push to darktable;
+**Status:** v2, with 8 sections: basic, tone curve, hsl / color, color grading, detail, lens corrections, effects, calibration. Tested in a separate darktable 5.8.0 instance with `tests/run-probe.sh`:
+- every action path resolves (79 of 79);
+- 16 sliders push the right values to darktable;
 - modules that were off switch on;
+- the module switches work;
+- reset panel returns to Lightroom's neutral;
 - the panel appears in the right column.
 
-It hasn't been used yet in the real darktable setup.
+You've confirmed v1 shows in the right column. v2 is installed and takes effect the next time darktable starts.
 
 ## Where it is
 
@@ -32,7 +34,7 @@ darkroom, **right column**: under the histogram, the module tabs and the module 
 
 **Right is the default**, in the script and in this setup (`config/panel.conf`). *One section at a time* is off, so several sections can be open, but the right column's top slot doesn't scroll. With all four open, the module list disappears and the panel's bottom gets cut off, so keep one to three open there. The setup starts with only basic open.
 
-**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *image information*. To switch sides: Preferences (⚙ at the right end of the toolbar above the photo) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
+**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *image information*. To switch sides: Preferences (**Ctrl+,**, or the ⚙ at the right end of the toolbar above the photo; if the top bars are collapsed, click the ▾ arrow at the top centre first) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
 
 ## Install
 
@@ -53,7 +55,9 @@ After that it appears in the script manager under the folder **lightroom**, wher
 - **Folding:** click a section header (▸/▾). With *one section at a time* ticked (the script's default), opening a section folds the others, like Lightroom's solo mode. This setup unticks it, so sections open and close independently. The open sections are remembered.
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
 - **auto:** runs AgX's *auto tune levels*, which sets Whites and Blacks from the photo. No AI and no internet. It switches the picker on, waits 2.5 s, then switches it off.
-- **reset panel**, or the ↺ in the panel header: resets every slider this panel controls back to darktable's default. It doesn't touch crop, lens, denoise or anything else. Ctrl+Z undoes it.
+- **reset panel**, or the ↺ in the panel header: sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
+- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 14: basic alone). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Smaller sections can share the space, e.g. tone curve + color grading, or effects + calibration. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
+- **Module switches** (lens corrections): plain checkboxes that switch the *lens correction* and *chromatic aberrations* modules on or off, like Lightroom's checkboxes.
 - **History, undo, copy/paste:** each slider moves a real darktable module, so the change is in the history stack, Ctrl+Z undoes it, and Ctrl+C / Ctrl+V and styles copy it.
 - **Two-way:** the panel reads darktable's values when an image opens and after every history change. So it follows when you edit the module directly, undo, or paste.
 
@@ -63,7 +67,7 @@ After that it appears in the script manager under the folder **lightroom**, wher
 |---|---|---|---|
 | basic | Temp | `iop/temperature/temperature` | K, as in darktable |
 | | Tint | `iop/temperature/tint` | tint = 2^(−lr/150); + = magenta |
-| | Exposure | `iop/exposure/exposure` | EV, as in darktable (the scene-referred default +0.7 EV shows as 0.70) |
+| | Exposure | `iop/exposure/exposure` | EV, relative: 0 = darktable's starting exposure for the photo (+0.7 EV for raws), like Lightroom's 0 |
 | | Contrast | `iop/agx/curve/contrast` | contrast = base × 2^(lr/100) |
 | | Highlights | `iop/contrastntexture/highlights` | lr / 100 |
 | | Shadows | `iop/contrastntexture/shadows` | lr / 100 |
@@ -86,6 +90,22 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | | Luminance | `…/luminance` | ±100 = ±50 / 25 / 50 / 5 % |
 | | Blending | `shadows fall-off` and `highlights fall-off` | fall-off = lr / 50 (50 = darktable's default 1.0) |
 | | Balance | `mask middle-gray fulcrum` | fulcrum = 18.45 % × 2^(−lr/50) |
+| detail | Sharpening (amount) | `iop/sharpen/amount` | lr / 100 (Lightroom's default 40 → 0.40) |
+| | Radius | `iop/sharpen/radius` | px, as in darktable |
+| | Masking | `iop/sharpen/threshold` | lr / 10 |
+| | Noise reduction (luminance) | `iop/denoiseprofile/strength` | lr / 50 (50 = darktable's default 1.0) |
+| lens corrections | Enable profile corrections | *lens correction* module on/off | checkbox |
+| | Remove chromatic aberration | *chromatic aberrations* (`cacorrectrgb`) on/off | checkbox |
+| | Rotate | `iop/ashift/rotation` | degrees, same sign as darktable shows (stored with factor −1) |
+| | Vertical / Horizontal | `iop/ashift/lens shift (vertical)` / `(horizontal)` | ±100 → ±1.0, darktable's own slider range |
+| effects | Vignette amount | `iop/vignette/brightness` | lr / 100 (− = darker); also sets the vignette's saturation to 0 |
+| | Midpoint | `iop/vignette/fall-off start` | 1.6 × lr % (50 → darktable's default 80 %) |
+| | Roundness | `iop/vignette/shape` | shape = 2^(−lr/100) (− = squarer); approximate |
+| | Feather | `iop/vignette/fall-off radius` | lr % (50 = darktable's default) |
+| | Grain amount | `iop/grain/strength` | lr % |
+| | Grain size | `iop/grain/coarseness` | 100 × 2^(6·lr/100) ISO (0 → 100, 100 → 6400) |
+| calibration | Red / Green / Blue hue | `iop/primaries/<colour> hue` | ±100 → ±20°, darktable's own slider range |
+| | Red / Green / Blue saturation | `iop/primaries/<colour> purity` | ×(1 + 0.5·lr/100) |
 
 A few notes on the table:
 - **Colour names:** Lightroom's aqua and purple are darktable's cyan and lavender.
@@ -93,7 +113,7 @@ A few notes on the table:
 - **`base` (contrast, whites, blacks):** the slider's value when the photo was opened, if it was still at its default. If you had already changed it, the base is darktable's usual default (3.0, 6.5 EV, −10 EV). So 0 in the panel means "what darktable started with", not Lightroom's 0.
 - **Modules that are off:** if the module behind a slider is off, the slider shows 0 (blending shows 50). Moving it switches the module on, just like moving the module's own slider.
 
-**Tuning:** every scale is in the tables at the top of the script (`BASIC`, `TONE`, `HSL_PAGES`, `GRADE_RANGES`, `GRADE_FIXED`). Change `k` to make a slider stronger or weaker, then run `apply.py --only panel` again.
+**Tuning:** every scale is in the tables at the top of the script (`BASIC`, `TONE`, `HSL_PAGES`, `GRADE_RANGES`, `GRADE_FIXED`, `DETAIL`, `LENS`, `EFFECTS`, `CALIB`). Change `k` to make a slider stronger or weaker, then run `apply.py --only panel` again.
 
 ## Limits
 
@@ -102,7 +122,12 @@ A few notes on the table:
 - **The tone curve moves exposure zones, not a curve.** The tone equalizer brightens or darkens luminance zones. It's close to Lightroom's parametric curve, but it doesn't change contrast within a zone the same way. The tone equalizer's mask is used as darktable sets it by default.
 - **Temp/Tint use the white balance module**, as darktable's own quick panel does. With the modern chromatic adaptation default, that's the module darktable sets to "camera reference". Big changes there can show darktable's "white balance applied twice" warning.
 - **Applies to the photo open in darkroom only.** For batches, copy and paste the history, or save a style.
-- **Not in v1:** Effects (vignette, grain) and Calibration (shadows tint). They're planned for v2 in [plugins-plan.md](plugins-plan.md).
+- **Not included:**
+  - Lightroom's *Shadows* tint in Calibration. The closest control is color balance rgb's shadows lift, which the color grading section already uses.
+  - Grain *Roughness*, Detail's colour noise slider and sharpening *Detail*. darktable has no matching slider.
+  - Transform's Aspect / Scale / Offset, and Upright. Use darktable's *rotate and perspective* module.
+- **Grain size and module state:** moving grain size switches grain on at darktable's default amount (25 %). Set grain amount first.
+- **Vertical / Horizontal direction:** may be reversed compared with Lightroom. They follow darktable's lens shift sign.
 
 ## Testing
 

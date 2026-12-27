@@ -48,3 +48,14 @@
 +e;shift;ctrl=lib/export/start export
 # \ before/after (compares with the last snapshot; see auto_snapshot plugin)
 +backslash=lib/snapshots/toggle last snapshot
+# Ctrl+Shift+V pastes straight away, like Lightroom's Paste Settings
+# (Ctrl+Shift+C still opens the "which modules" dialog, like Lightroom's Copy
+# Settings). darktable's "paste parts" dialog moves to Ctrl+Alt+V.
+# Mouse copy/paste isn't possible: darktable only treats a click as a shortcut
+# while a normal key is held, and has no right-click menu on thumbnails.
+-v;shift;ctrl=views/thumbtable/paste history parts
+-v;shift;ctrl=lib/copy_history/selective paste...
++v;shift;ctrl=views/thumbtable/paste history
++v;shift;ctrl=lib/copy_history/paste
++v;ctrl;alt=views/thumbtable/paste history parts
++v;ctrl;alt=lib/copy_history/selective paste...

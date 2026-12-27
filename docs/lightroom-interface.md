@@ -102,12 +102,16 @@ Compared with Lightroom:
 | Z | toggle 1:1 zoom | |
 | Ctrl+Z / Ctrl+Shift+Z | undo / redo | Ctrl+Y also redoes |
 | Ctrl+C / Ctrl+V | copy / paste all edits | darktable default |
-| Ctrl+Shift+C / Ctrl+Shift+V | selective copy / paste | darktable default |
+| Ctrl+Shift+C | copy settings: dialog to pick which modules | darktable default; same as Lightroom's Copy Settings |
+| Ctrl+Shift+V | paste settings straight away | like Lightroom's Paste Settings. darktable had the "paste parts" dialog here |
+| Ctrl+Alt+V | paste with a dialog to pick which modules | moved from Ctrl+Shift+V. Lightroom uses this key for *paste from previous*, which darktable doesn't have |
 | Ctrl+' | virtual copy (duplicate) | Ctrl+D also works |
 | Ctrl+Shift+E | export | Ctrl+E also works |
 | Ctrl+Shift+I | import | darktable default |
 | \ | before / after | compares with the last snapshot (see auto_snapshot) |
 | Tab | hide panels | darktable default |
+
+**No mouse copy / paste:** a Ctrl- or Shift-right-click on a thumbnail can't be a shortcut. darktable only treats a mouse click as a shortcut while a normal (non-modifier) key is held down, e.g. hold C and right-click (`dt_shortcut_dispatcher` in `src/gui/accelerators.c`). Every other click goes to the thumbnail. darktable has no right-click menu on thumbnails, and Lua can't see clicks there, so the keyboard shortcuts above are the way.
 
 **Removing defaults:** darktable re-adds any default binding that's simply missing from `shortcutsrc`. A removed default has to be written as `key=disabled;action`, which `apply.py` does for each `-` line.
 
