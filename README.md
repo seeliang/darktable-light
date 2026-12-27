@@ -122,6 +122,7 @@ Things that were not obvious and cost time:
 - Library fix approved ("yes reset"). `scripts/fix-tone-mappers.py`: a dry run on the live library found 243 photos with AgX + filmic, `_DSC9540` with filmic + sigmoid, 4 filmic-only (2 of them switched to filmic by you minutes earlier with the new switch), 2 AgX-only and 2 JPEGs. Only photos with two or more tone mappers are fixed, so your filmic choices stay. darktable applies a one-module style per group (filmic off; for `_DSC9540` also sigmoid off and AgX on), and each module keeps its own parameters. Test on a copy (sidecars off): 244 applied; after: AgX 246, filmic 4, none 2; styles cleaned up; darktable quit cleanly once the test copy's first-run welcome dialog was closed. The real run, plus switching apply_camera_style off, waits for you to close darktable (library.db and data.db backed up first).
 - Lightroom names (design decision 6): `en@lightroom` = darktable's `en@truecase` + 15 renames that mean the same everywhere in the 5.8 source (Library / Develop, Dehaze, HSL / color, Color grading, Transform, Lens corrections, Noise reduction, Calibration, Spot removal, Sharpening, Midpoint, Feather). First probe showed no change: the language lives in `darktablerc-common`, so the probe got a `PROBE_RC_COMMON` option. With it: Library | Develop in the top bar and 82/82 panel paths still valid. The basic+ panel now shows its labels in sentence case, so it matches. `apply.py` has a new `names` part; it runs with the library fix when darktable closes.
 - "finish the Lightroom-like features": the parked keys are now bound (Ctrl+U = basic+ auto via a new Lua shortcut action, Ctrl+Shift+R = reset that asks first, F6/F7/F8, Ctrl+[ / ], Y). Found that `views/thumbtable/discard history` discards **without** asking, unlike the history modules' buttons, so Ctrl+Shift+R uses those instead. The probe confirmed the Lua and rotate actions exist (darktable's log: triggered, no "not found"). Queued with the library fix.
+- 19:23 you closed darktable and the queued run went through. `apply.py --only lightroom,plugins,names` (backup `backup-20261227-192317`), then `fix-tone-mappers.py` (backup `backup-20261227-192318-tonemap` with library.db and data.db). Before: AgX + filmic 242, filmic only 5 (one more of your picks), AgX only 2, filmic + sigmoid 1, none 2. darktable applied 243 and closed by itself. After: **AgX 245, filmic 5, none 2, no photo with two tone mappers**. XMP sidecars were rewritten by darktable (e.g. `_DSC9369.ARW.xmp` 19:23:28). After darktable rewrote shortcutsrc on exit, all new keys were still there (Ctrl+Shift+V / Ctrl+Alt+V paste, Ctrl+U, Ctrl+Shift+R, F6–F8, Ctrl+[ / ], Y), along with `apply_camera_style=FALSE` and `ui_last/gui_language=en@lightroom` (darktablerc-common). No lock files left.
 - You confirmed: the basic+ panel shows in the right column, the histogram looks like Lightroom's, and crop works. You couldn't find Preferences: the top panel (logo, view switcher and the toolbar row with ⚙) was collapsed, leaving only the ▾ arrow at the top centre. **Ctrl+,** opens Preferences anyway; it's darktable's default `comma;ctrl=global/preferences`, the same key as Lightroom.
 
 ## Progress
@@ -144,12 +145,12 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 |---|---|---|---|
 | 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ✅ installed | done |
 | 2 | Basic+ panel: on the right, fold the section opened longest ago once the open rows go over 14, so the module list stays on screen | ✅ installed | done |
-| 3 | Double tone mapping: 243 photos with AgX + filmic and `_DSC9540` (filmic + sigmoid) → AgX only, camera-style plugin off. Tested on a copy of the library (0 double-mapped left; your 4 filmic-only photos untouched) | 🔄 runs when you close darktable | ~3 min |
+| 3 | Double tone mapping fixed: 243 photos → AgX only (242 AgX + filmic, plus `_DSC9540`); your 5 filmic-only photos untouched; camera-style plugin off | ✅ 19:23 | done |
 | 4 | Commit the repo | ✅ `5183c88` (yours) and the tone mapper commit | done |
 | 5 | Basic+ v2: four more sections: detail, lens corrections, effects, calibration. Reset now returns to Lightroom's neutral | ✅ installed; try it after restarting darktable | done |
-| 6 | Mouse copy / paste isn't possible in darktable (see lightroom-interface.md). Instead, Lightroom's keys: Ctrl+Shift+V pastes straight away, and the dialog paste moves to Ctrl+Alt+V | 🔄 applies when you next close darktable | done |
-| 7 | Lightroom names (decision 6): en@lightroom language, Library / Develop, Dehaze, HSL / color, Color grading, Transform… and a sentence-case basic+ panel | 🔄 switched on when you close darktable | done |
-| 8 | More Lightroom keys: Ctrl+U Auto, Ctrl+Shift+R Reset (asks first), F6/F7/F8 panels, Ctrl+[ / ] rotate, Y before/after | 🔄 applied when you close darktable | done |
+| 6 | Mouse copy / paste isn't possible in darktable (see lightroom-interface.md). Instead, Lightroom's keys: Ctrl+Shift+V pastes straight away, and the dialog paste moves to Ctrl+Alt+V | ✅ 19:23 | done |
+| 7 | Lightroom names (decision 6): en@lightroom language, Library / Develop, Dehaze, HSL / color, Color grading, Transform… and a sentence-case basic+ panel | ✅ selected 19:23 | done |
+| 8 | More Lightroom keys: Ctrl+U Auto, Ctrl+Shift+R Reset (asks first), F6/F7/F8 panels, Ctrl+[ / ] rotate, Y before/after | ✅ 19:23 | done |
 
 ### Later
 
@@ -169,4 +170,6 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 - ✅ "lightroom basic+" panel v1 built, tested and installed (right column).
 - ✅ basic+ v2: detail, lens corrections, effects and calibration sections.
 - ✅ basic+ tone mapper switch, and the panel follows outside edits.
-- ✅ en@lightroom language built and installed (selected when darktable next closes).
+- ✅ en@lightroom language built, installed and selected.
+- ✅ Library fixed: one tone mapper per photo; camera-style plugin off.
+- ✅ Lightroom keys: Ctrl+Shift+V paste, Ctrl+U, Ctrl+Shift+R, F6–F8, Ctrl+[ / ], Y.
