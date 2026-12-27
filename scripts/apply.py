@@ -25,11 +25,17 @@ PRESET = "lightroom-like"
 SEP = chr(0xAB39)  # "ꬹ", the separator darktable uses inside module-group presets
 
 # ---- module groups: Lightroom Develop panels ------------------------------------
-# quick access panel ~ Lightroom "Basic" panel, in Lightroom's order ("module/slider")
+# quick access panel ~ Lightroom "Basic" panel, in Lightroom's order
+# ("module/[section/]widget", as darktable's own built-in presets name them).
+# Tone mapper is AgX (config/lightroom.conf sets the AgX workflow): never put
+# sigmoid/filmic widgets here, touching one would enable a second tone mapper.
 QAP = [
     "temperature/temperature", "temperature/tint",
-    "exposure/exposure", "sigmoid/contrast",
+    "exposure/exposure", "agx/curve/contrast",
     "contrastntexture/highlights", "contrastntexture/shadows",
+    "agx/exposure range/white relative exposure",  # ~ Whites
+    "agx/exposure range/black relative exposure",  # ~ Blacks
+    "agx/exposure range/auto tune levels",         # ~ Auto for whites/blacks
     "contrastntexture/fine details",    # ~ Texture
     "contrastntexture/medium details",  # ~ Clarity
     "hazeremoval/strength",             # ~ Dehaze
@@ -39,10 +45,11 @@ QAP = [
 # (tab name, icon, modules). Icons darktable knows: active basic color correct
 # effect favorites grading technical tone
 GROUPS = [
-    ("basic", "basic", ["temperature", "channelmixerrgb", "exposure", "sigmoid", "agx",
-                        "filmicrgb", "highlights", "toneequal", "contrastntexture",
-                        "hazeremoval", "colorbalancergb"]),
-    ("tone curve", "tone", ["rgbcurve", "tonecurve", "rgblevels", "levels", "toneequal"]),
+    ("basic", "basic", ["temperature", "channelmixerrgb", "exposure", "agx", "highlights",
+                        "toneequal", "contrastntexture", "hazeremoval", "colorbalancergb"]),
+    # other tone mappers stay reachable here, for photos edited before the AgX switch
+    ("tone curve", "tone", ["rgbcurve", "tonecurve", "rgblevels", "levels", "toneequal",
+                            "sigmoid", "filmicrgb"]),
     ("color mixer (HSL)", "color", ["colorequal", "colorzones", "channelmixerrgb", "monochrome",
                                     "colorharmonizer", "primaries", "satcurvergb"]),
     ("color grading", "grading", ["colorbalancergb", "splittoning", "colorize", "lut3d"]),

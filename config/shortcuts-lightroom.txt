@@ -29,6 +29,10 @@
 # R crop / Q spot removal
 +r=iop/crop
 +q=iop/retouch
+# Enter applies the crop: darktable commits a crop when the crop module loses
+# focus, so Enter turns the crop module's focus off (does nothing otherwise)
++Return=iop/crop;focus;off
++KP_Enter=iop/crop;focus;off
 # J clipping warning (moved from O) / O crop guide overlay (moved from G)
 +j=views/darkroom/overexposed/toggle
 +o=views/darkroom/guide lines/toggle

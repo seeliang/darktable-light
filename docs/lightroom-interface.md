@@ -21,8 +21,11 @@ What differs is how the modules are organised, the keyboard shortcuts, and a few
 |---|---|
 | Temp / Tint | white balance: temperature, tint |
 | Exposure | exposure |
-| Contrast | sigmoid: contrast |
+| Contrast | AgX: contrast |
 | Highlights / Shadows | contrast & texture: highlights, shadows |
+| Whites | AgX: white relative exposure |
+| Blacks | AgX: black relative exposure |
+| (Auto, for whites/blacks only) | AgX: auto tune levels |
 | Texture | contrast & texture: fine details |
 | Clarity | contrast & texture: medium details |
 | Dehaze | haze removal: strength |
@@ -34,8 +37,8 @@ What differs is how the modules are organised, the keyboard shortcuts, and a few
 
 | Tab | Modules |
 |---|---|
-| basic | white balance, color calibration, exposure, sigmoid / AgX / filmic, highlight reconstruction, tone equalizer, contrast & texture, haze removal, color balance rgb |
-| tone curve | rgb curve, tone curve, rgb levels, levels, tone equalizer |
+| basic | white balance, color calibration, exposure, AgX, highlight reconstruction, tone equalizer, contrast & texture, haze removal, color balance rgb |
+| tone curve | rgb curve, tone curve, rgb levels, levels, tone equalizer, sigmoid, filmic (for older edits) |
 | color mixer (HSL) | color equalizer, color zones, color calibration, monochrome, color harmonizer, primaries, saturation curve |
 | color grading | color balance rgb, split-toning, colorize, LUT 3D |
 | detail | sharpen, diffuse or sharpen, denoise, raw denoise, astrophoto denoise, hot pixels, contrast & texture |
@@ -43,7 +46,18 @@ What differs is how the modules are organised, the keyboard shortcuts, and a few
 | effects | vignetting, grain, bloom, soften, graduated density, blurs, low light, framing, watermark |
 | calibration | color calibration, input/output color profile, demosaic, raw black/white point, highlight reconstruction, negadoctor |
 
-To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it again. The internal module names are the plugin DLL names in `I:\darktable\lib\darktable\plugins\lib<name>.dll`.
+To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it again.
+
+- **Module names:** the internal names are the plugin DLL names in `I:\darktable\lib\darktable\plugins\lib<name>.dll`.
+- **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`, `agx/exposure range/…`). darktable's own presets list the exact IDs, so `strings lib/darktable/plugins/lighttable/libmodulegroups.dll` shows them.
+
+### Tone mapper: AgX instead of sigmoid
+
+Lightroom's Basic panel has **Whites** and **Blacks**. darktable's default tone mapper, sigmoid, has no equivalent, but **AgX** does: *white relative exposure* and *black relative exposure*. So `config/lightroom.conf` sets `plugins/darkroom/workflow=scene-referred (AgX)`. That's the same as Preferences → processing → *auto-apply pixel workflow defaults*.
+
+- **New edits only:** only photos opened for the first time get AgX. Photos already edited keep sigmoid. To switch one, discard its history in the lighttable (*selected images → discard history*) and open it again; this loses its edits.
+- **No sigmoid or filmic in the quick panel:** touching their sliders would turn on a second tone mapper on top of AgX. They're kept in the *tone curve* tab for older edits.
+- **Auto tune levels:** AgX's *auto tune levels* sets Whites and Blacks from the photo. It's the nearest thing to Lightroom's Auto, but covers only those two.
 
 ## Panel behaviour (`config/lightroom.conf`)
 
@@ -51,6 +65,23 @@ To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it a
 |---|---|
 | `darkroom/ui/sidebar_scroll_default=true` | The mouse wheel scrolls the panel and doesn't change the slider under the pointer. |
 | `darkroom/ui/single_module=false` | Several modules can be open at once, like Lightroom panels. |
+
+## Histogram (`config/lightroom.conf`)
+
+By default darktable's scope module (top right) shows a **waveform** on a logarithmic scale. This setup switches it to an RGB histogram on a linear scale, with all three channels overlaid, like Lightroom's.
+
+| Setting | Value |
+|---|---|
+| `plugins/darkroom/histogram/mode` | `histogram` (others: `waveform`, `rgb parade`, `vectorscope`) |
+| `plugins/darkroom/histogram/histogram` | `linear` (darktable default `logarithmic`) |
+| `plugins/darkroom/histogram/show_red/green/blue` | `true` |
+
+Compared with Lightroom:
+
+- **Switching scopes:** hover over the histogram to get buttons for the scope type, linear/log, and the R/G/B channels. Ctrl+scroll over it changes its height.
+- **Drag to adjust:** dragging in the histogram adjusts the **exposure** module. The left part changes the black level and the right part changes exposure. Lightroom's five zones (blacks, shadows, exposure, highlights, whites) don't exist; use the sliders instead.
+- **Clipping indicators:** there are no clipping triangles. Press **J** for the clipping overlay on the image, or Shift+O for raw clipping.
+- **Exposure info:** shutter, aperture, focal length and ISO appear in the info line under the image (`plugins/darkroom/image_infos_position=bottom`), not under the histogram.
 
 ## Keyboard shortcuts (`config/shortcuts-lightroom.txt`)
 
@@ -64,6 +95,7 @@ To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it a
 | 6 7 8 9 | red, yellow, green, blue label | F1–F5 still work |
 | N | culling, Lightroom's Survey / Compare | |
 | R | crop | |
+| Enter | apply the crop | Being tested. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
 | Q | retouch (spot removal) | |
 | J | clipping warning | darktable used O |
 | O | crop guide overlay | |
