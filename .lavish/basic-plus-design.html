@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lightroom Basic+ panel: design review</title>
+<style>
+/* Colours are darktable 5.8's own theme values (share/darktable/themes):
+   "grey"   = darktable-elegant-grey  (current theme)
+   "darker" = darktable-elegant-darker (proposed Lightroom-like theme) */
+:root, [data-theme="darker"] {
+  --bg: #262626;           /* bg_color   grey_15 */
+  --plugin-bg: #303030;    /* plugin_bg_color grey_20 */
+  --collapsible: #3b3b3b;  /* collapsible_bg_color grey_25 */
+  --fg: #b9b9b9;           /* fg_color grey_75 */
+  --label: #919191;        /* plugin_label_color grey_60 */
+  --section: #aaaaaa;      /* section_label */
+  --fill: #8a8a8a;         /* bauhaus_fill */
+  --track: #474747;
+  --photo-bg: #777777;     /* darkroom_bg_color grey_50 */
+  --accent: #c6c6c6;
+  --border: #1b1b1b;
+}
+[data-theme="grey"] {
+  --bg: #6a6a6a; --plugin-bg: #717171; --collapsible: #848484; --fg: #f1f1f1;
+  --label: #c6c6c6; --section: #e4e4e4; --fill: #ababab; --track: #5e5e5e;
+  --photo-bg: #777777; --accent: #ffffff; --border: #525252;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #1b1b1b; color: #c6c6c6; font: 14px/1.5 "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; color: #f1f1f1; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 19px; color: #f1f1f1; margin: 40px 0 10px; font-weight: 600; border-bottom: 1px solid #3b3b3b; padding-bottom: 6px; }
+h3 { font-size: 15px; color: #e4e4e4; margin: 0 0 6px; }
+p { margin: 6px 0; }
+.lede { color: #ababab; max-width: 860px; }
+.tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; margin-left: 4px; vertical-align: middle; }
+.ok { background: #2d4a2d; color: #a8d8a8; }
+.verify { background: #4a3f22; color: #e8cf8a; }
+.no { background: #4a2626; color: #e0a0a0; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.card { background: #262626; border: 1px solid #3b3b3b; border-radius: 6px; padding: 12px 14px; min-width: 0; }
+@media (max-width: 860px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- darktable window mock ---------- */
+.toolbar { display: flex; gap: 10px; align-items: center; margin: 14px 0 8px; flex-wrap: wrap; }
+.toolbar button { background: #303030; color: #c6c6c6; border: 1px solid #474747; border-radius: 4px; padding: 4px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+.toolbar button[aria-pressed="true"] { background: #5e5e5e; color: #fff; }
+.dt { display: grid; grid-template-columns: 250px minmax(0, 1fr) 260px; grid-template-rows: 30px minmax(0, 1fr) 54px;
+      height: 760px; background: var(--bg); color: var(--fg); border: 1px solid #000; border-radius: 4px; overflow: hidden;
+      font: 12px/1.35 sans-serif; }
+.dt-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--border); }
+.dt-top .views span { margin-left: 12px; color: var(--label); }
+.dt-top .views .on { color: var(--accent); font-weight: 600; }
+.dt-left, .dt-right { background: var(--bg); overflow-y: auto; min-width: 0; padding: 6px 6px 20px; }
+.dt-left { border-right: 1px solid var(--border); }
+.dt-right { border-left: 1px solid var(--border); }
+.dt-center { background: var(--photo-bg); display: flex; align-items: center; justify-content: center; min-width: 0; padding: 18px; }
+.dt-center svg { width: 100%; max-height: 100%; }
+.dt-bottom { grid-column: 1 / -1; border-top: 1px solid var(--border); display: flex; gap: 6px; padding: 6px 10px; align-items: center; overflow: hidden; }
+.thumb { width: 64px; height: 40px; background: linear-gradient(160deg, #6f8fa8, #3d4a35); border: 1px solid #000; flex: none; opacity: .75; }
+.thumb.on { outline: 2px solid var(--accent); opacity: 1; }
+
+.mod { background: var(--plugin-bg); margin-bottom: 4px; border-radius: 2px; }
+.mod-h { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; color: var(--fg); background: var(--collapsible); border-radius: 2px; cursor: default; }
+.mod-h .name { font-weight: 600; letter-spacing: .2px; }
+.mod-h .ic { color: var(--label); font-size: 11px; }
+.mod.collapsed .mod-b { display: none; }
+.mod-b { padding: 6px 8px 8px; }
+.mod.ours { box-shadow: 0 0 0 2px #d6a542 inset; }
+.mod.ours > .mod-h { background: color-mix(in srgb, var(--collapsible) 80%, #d6a542); }
+.sect { color: var(--section); font-size: 11px; text-transform: lowercase; border-bottom: 1px solid var(--label); margin: 9px 0 4px; padding-bottom: 1px; display: flex; justify-content: space-between; }
+.sect small { color: var(--label); }
+
+/* bauhaus-style slider: label left, value right, track + fill + triangle marker */
+.bh { position: relative; padding: 2px 0 9px; }
+.bh .row { display: flex; justify-content: space-between; color: var(--label); }
+.bh .row b { font-weight: normal; color: var(--fg); }
+.bh .tr { position: absolute; left: 0; right: 0; bottom: 4px; height: 3px; background: var(--track); }
+.bh .fi { position: absolute; bottom: 4px; height: 3px; background: var(--fill); }
+.bh .mk { position: absolute; bottom: -1px; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 6px solid var(--fg); transform: translateX(-4px); }
+.combo { display: flex; justify-content: space-between; color: var(--label); padding: 2px 0 6px; }
+.combo b { color: var(--fg); font-weight: normal; }
+.combo b::after { content: " ▾"; color: var(--label); }
+.btns { display: flex; gap: 6px; margin: 4px 0 2px; }
+.btns span { flex: 1; text-align: center; background: var(--collapsible); color: var(--fg); padding: 3px 0; border-radius: 2px; }
+.hist { height: 92px; background: #303030; margin-bottom: 6px; border-radius: 2px; }
+.tabs { display: flex; gap: 3px; margin: 4px 0 6px; }
+.tabs span { flex: 1; height: 18px; background: var(--collapsible); border-radius: 2px; }
+.tabs span.on { background: var(--fill); }
+.layoutB { display: none; }
+[data-layout="B"] .layoutA { display: none; }
+[data-layout="B"] .layoutB { display: block; }
+[data-place="right"] .placeLeft { display: none; }
+[data-place="left"] .placeRight { display: none; }
+
+.fold { border-top: 1px solid var(--track); }
+.fold-h { width: 100%; display: flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--section); font: inherit; font-size: 12px; padding: 6px 0; cursor: pointer; text-align: left; }
+.fold-h .ft { flex: 1; text-transform: lowercase; }
+.fold-h small { color: var(--label); font-size: 10px; }
+.fold-h .tw { display: inline-block; width: 10px; transition: transform .15s; }
+.fold.open .fold-h .tw { transform: rotate(90deg); }
+.fold-b { display: none; padding: 0 0 6px 4px; }
+.fold.open .fold-b { display: block; }
+.fold.later { opacity: .55; }
+.badge { font-style: normal; font-size: 10px; background: #4a3f22; color: #e8cf8a; padding: 0 5px; border-radius: 7px; margin-left: 4px; text-transform: none; }
+.badge.prop { background: #22384a; color: #9fcbe8; }
+.answer { background: #1f2a1f; border: 1px solid #2d4a2d; border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+.answer h3 { color: #a8d8a8; }
+
+/* mapping table */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #303030; vertical-align: top; }
+th { color: #e4e4e4; font-weight: 600; background: #262626; position: sticky; top: 0; }
+td code, p code, li code { font-size: 12px; color: #e8cf8a; word-break: break-word; }
+.tablewrap { overflow-x: auto; border: 1px solid #303030; border-radius: 6px; }
+
+/* decisions */
+form.q { background: #262626; border: 1px solid #3b3b3b; border-radius: 6px; padding: 14px; margin: 12px 0; }
+form.q fieldset { border: 0; padding: 0; margin: 0; }
+form.q legend { font-weight: 600; color: #f1f1f1; margin-bottom: 6px; font-size: 15px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.opt { display: block; background: #1f1f1f; border: 1px solid #3b3b3b; border-radius: 6px; padding: 10px 12px; cursor: pointer; min-width: 0; }
+.opt:has(input:checked) { border-color: #d6a542; background: #2a2618; }
+.opt input { margin-right: 6px; }
+.opt .t { font-weight: 600; color: #f1f1f1; }
+.opt .d { color: #ababab; font-size: 13px; margin-top: 4px; }
+.opt .rec { color: #d6a542; font-size: 12px; font-weight: 600; }
+form.q .submit { margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+form.q button { background: #d6a542; color: #1b1b1b; border: 0; border-radius: 4px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+form.q textarea { width: 100%; background: #1f1f1f; color: #e4e4e4; border: 1px solid #3b3b3b; border-radius: 4px; padding: 6px 8px; font: inherit; margin-top: 8px; }
+.state { color: #ababab; font-size: 13px; }
+ul { margin: 6px 0; padding-left: 20px; }
+li { margin: 3px 0; }
+.flow { width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<main id="top" data-theme="grey" data-place="right">
+
+<h1>Lightroom Basic+ panel: design review</h1>
+<p class="lede">A Lua plugin panel for darktable 5.8 that puts the Lightroom controls darktable lacks, or hides inside modules, under Lightroom's names in Lightroom's order. It drives darktable's existing modules and adds no new image processing. Round 2: your answers and questions are worked in below. Click any part of the mockup to comment on it, and answer the 3 new decisions at the bottom.</p>
+
+<h2>Decided in round 1</h2>
+<div class="grid3">
+  <div class="card"><h3>Placement: right panel</h3><p>Next to darktable's modules, as in Lightroom. Not yet proven to work, so the <b>first build step is a 10-minute test</b>; if darktable refuses, the panel falls back to the left.</p></div>
+  <div class="card"><h3>Layout: foldable sections</h3><p>Every section folds like a Lightroom panel. <b>Solo mode</b> (on by default, toggle in the header) keeps one section open at a time: your "one section at a time" choice. Click the section headers in the mockup to try it.</p></div>
+  <div class="card"><h3>Version 1 and theme</h3><p><b>Auto + tone curve + HSL + color grading.</b> Effects and calibration come in v2 (dimmed in the mockup). The theme <b>stays grey</b>; the mockup now uses the grey theme.</p></div>
+</div>
+
+<h2>Your questions</h2>
+<div class="answer"><h3>"Is Auto possible without a local agent?" Yes.</h3>
+<p>The <b>auto</b> button only runs darktable's own automatic tools inside the plugin: AgX <em>auto tune levels</em> for whites and blacks (verified in darktable's own quick-panel list), and possibly the tone equalizer's auto-adjust. No AI agent and no internet are needed.</p>
+<p>The smarter AI auto-tone (Claude measuring the photo through darktable's MCP server) is a separate, optional phase 2. It also only works while darktable is closed.</p></div>
+<div class="answer"><h3>"So this is the one stop for all Lightroom controls, and we ignore the right side?" Mostly, yes.</h3>
+<p>For everyday edits, yes, if the panel also gets a <b>basic</b> section (decision 5 below): Basic → Tone curve → HSL → Color grading, all with Lightroom names. You'd still go to darktable's modules for:</p>
+<ul><li>crop and straighten (<code>R</code>, the quick panel's straighten slider);</li>
+<li>lens correction, denoise, sharpening and masks;</li>
+<li>anything this panel doesn't cover.</li></ul>
+<p>Every slider moves a real darktable module, so the two are always in sync: no hidden second set of edits.</p></div>
+<div class="answer"><h3>"Can we rename things to Lightroom names when only the name differs?" Yes, two ways.</h3>
+<ol><li><b>In this panel:</b> every control uses the Lightroom name. Already in the mockup (midpoint, feather, dehaze…).</li>
+<li><b>In darktable itself:</b> darktable's labels come from language files, and it already ships an English variant (<code>en@truecase</code>). A small custom English language file could rename darktable's own labels everywhere, search included. Checked against darktable's 6,811 label texts:
+  <ul><li>labels used in only one place can be renamed safely: <code>fall-off start</code> → midpoint, <code>fall-off radius</code> → feather, <code>haze removal</code> → dehaze, <code>color equalizer</code> → HSL / color, <code>color balance rgb</code> → color grading;</li>
+  <li>common words can't, because they're shared by many modules with no context: <code>brightness</code>, <code>strength</code>. Renaming "brightness" to "amount" would rename it everywhere.</li></ul>
+  See decision 6.</li></ol></div>
+<div class="answer"><h3>"Can we fold each section?" Yes.</h3>
+<p>Lua has no fold widget, but each section can be a box whose visibility a header button toggles. darktable's own <code>color_profile_manager</code> script shows and hides boxes the same way (<code>.visible = true/false</code>). Shown in the mockup.</p></div>
+
+<h2>Mockup: darkroom with the new panel</h2>
+<p class="lede">Round 2: grey theme, right panel, foldable sections with solo mode. <b>The gold outline marks the new panel.</b> Click the section headers to fold and unfold them. The blue badge marks the proposed basic section (decision 5); dimmed sections are v2. Only widgets Lua can create are used.</p>
+<div class="toolbar" role="group" aria-label="mockup options">
+  <span>Theme:</span>
+  <button type="button" data-set="theme" data-val="grey" aria-pressed="true">grey (decided)</button>
+  <button type="button" data-set="theme" data-val="darker" aria-pressed="false">darker (for comparison)</button>
+  <span style="margin-left:12px">Placement:</span>
+  <button type="button" data-set="place" data-val="right" aria-pressed="true">right (decided)</button>
+  <button type="button" data-set="place" data-val="left" aria-pressed="false">left (fallback)</button>
+</div>
+
+<div class="dt" id="mock">
+  <div class="dt-top"><span style="color:var(--accent);font-weight:600">darktable</span>
+    <span class="views"><span>lighttable</span><span class="on">darkroom</span><span>map</span><span>slideshow</span><span>print</span></span></div>
+
+  <!-- LEFT PANEL -->
+  <aside class="dt-left">
+    <div class="mod collapsed"><div class="mod-h"><span class="name">navigation</span><span class="ic">▸</span></div></div>
+    <div class="mod collapsed"><div class="mod-h"><span class="name">snapshots</span><span class="ic">▸</span></div></div>
+    <div class="mod collapsed"><div class="mod-h"><span class="name">history stack</span><span class="ic">▸</span></div></div>
+    <div class="placeLeft" id="panel-left"></div>
+    <div class="mod collapsed"><div class="mod-h"><span class="name">export</span><span class="ic">▸</span></div></div>
+  </aside>
+
+  <!-- CENTER -->
+  <section class="dt-center" aria-label="photo">
+    <svg viewBox="0 0 600 400" role="img" aria-label="sample photo">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb3d1"/><stop offset="1" stop-color="#e9d3a8"/></linearGradient></defs>
+      <rect width="600" height="400" fill="url(#sky)"/>
+      <path d="M0 260 L120 170 L220 240 L330 150 L460 250 L600 190 L600 400 L0 400Z" fill="#55684a"/>
+      <path d="M0 320 L600 290 L600 400 L0 400Z" fill="#3b4a33"/>
+      <circle cx="470" cy="90" r="30" fill="#fff6d8" opacity=".85"/>
+    </svg>
+  </section>
+
+  <!-- RIGHT PANEL -->
+  <aside class="dt-right">
+    <div class="hist" aria-label="histogram"></div>
+    <div class="tabs"><span class="on"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="mod"><div class="mod-h"><span class="name">quick access panel</span><span class="ic">▾</span></div>
+      <div class="mod-b" style="opacity:.75">
+        <div class="bh"><div class="row">temperature<b>5203 K</b></div><div class="tr"></div><div class="fi" style="left:0;width:48%"></div><div class="mk" style="left:48%"></div></div>
+        <div class="bh"><div class="row">exposure<b>+0.70 EV</b></div><div class="tr"></div><div class="fi" style="left:0;width:56%"></div><div class="mk" style="left:56%"></div></div>
+        <div class="bh"><div class="row">contrast<b>1.00</b></div><div class="tr"></div><div class="fi" style="left:0;width:50%"></div><div class="mk" style="left:50%"></div></div>
+        <div class="bh"><div class="row">whites<b>+6.50 EV</b></div><div class="tr"></div><div class="fi" style="left:0;width:62%"></div><div class="mk" style="left:62%"></div></div>
+        <div class="bh"><div class="row">blacks<b>−10.0 EV</b></div><div class="tr"></div><div class="fi" style="left:0;width:30%"></div><div class="mk" style="left:30%"></div></div>
+        <p style="color:var(--label);margin:4px 0 0">… existing Lightroom <em>Basic</em> sliders (already applied)</p>
+      </div></div>
+    <div class="placeRight" id="panel-right"></div>
+  </aside>
+
+  <div class="dt-bottom"><div class="thumb"></div><div class="thumb on"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div><div class="thumb"></div></div>
+</div>
+
+<!-- The panel itself (cloned into the chosen placement by script) -->
+<template id="panel-tpl">
+  <div class="mod ours" data-lavish-label="Lightroom Basic+ panel">
+    <div class="mod-h"><span class="name">lightroom basic+</span><span class="ic">solo ☑ &nbsp;↺ ▾</span></div>
+    <div class="mod-b">
+      <div class="btns"><span>auto</span><span>reset panel</span></div>
+<div class="fold" data-sec="basic"><button type="button" class="fold-h" aria-expanded="false"><span class="tw">▸</span><span class="ft">basic <em class="badge prop">decision 5</em></span><small>→ quick panel modules</small></button><div class="fold-b"><div class="bh"><div class="row">temp<b>5203 K</b></div><div class="tr"></div><div class="fi" style="left:0%;width:48%"></div><div class="mk" style="left:48%"></div></div><div class="bh"><div class="row">tint<b>+4</b></div><div class="tr"></div><div class="fi" style="left:50%;width:2%"></div><div class="mk" style="left:52%"></div></div><div class="bh"><div class="row">exposure<b>+0.70</b></div><div class="tr"></div><div class="fi" style="left:0%;width:56%"></div><div class="mk" style="left:56%"></div></div><div class="bh"><div class="row">contrast<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">highlights<b>−30</b></div><div class="tr"></div><div class="fi" style="left:35%;width:15%"></div><div class="mk" style="left:35%"></div></div><div class="bh"><div class="row">shadows<b>+20</b></div><div class="tr"></div><div class="fi" style="left:50%;width:10%"></div><div class="mk" style="left:60%"></div></div><div class="bh"><div class="row">whites<b>+10</b></div><div class="tr"></div><div class="fi" style="left:50%;width:5%"></div><div class="mk" style="left:55%"></div></div><div class="bh"><div class="row">blacks<b>−5</b></div><div class="tr"></div><div class="fi" style="left:47.5%;width:2.5%"></div><div class="mk" style="left:47.5%"></div></div><div class="bh"><div class="row">texture<b>+10</b></div><div class="tr"></div><div class="fi" style="left:50%;width:5%"></div><div class="mk" style="left:55%"></div></div><div class="bh"><div class="row">clarity<b>+15</b></div><div class="tr"></div><div class="fi" style="left:50%;width:7.5%"></div><div class="mk" style="left:57.5%"></div></div><div class="bh"><div class="row">dehaze<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">vibrance<b>+20</b></div><div class="tr"></div><div class="fi" style="left:50%;width:10%"></div><div class="mk" style="left:60%"></div></div><div class="bh"><div class="row">saturation<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div></div></div><div class="fold open" data-sec="tone"><button type="button" class="fold-h" aria-expanded="true"><span class="tw">▸</span><span class="ft">tone curve</span><small>→ tone equalizer</small></button><div class="fold-b"><div class="bh"><div class="row">highlights<b>−20</b></div><div class="tr"></div><div class="fi" style="left:40%;width:10%"></div><div class="mk" style="left:40%"></div></div><div class="bh"><div class="row">lights<b>+10</b></div><div class="tr"></div><div class="fi" style="left:50%;width:5%"></div><div class="mk" style="left:55%"></div></div><div class="bh"><div class="row">darks<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">shadows<b>+25</b></div><div class="tr"></div><div class="fi" style="left:50%;width:12.5%"></div><div class="mk" style="left:62.5%"></div></div></div></div><div class="fold" data-sec="hsl"><button type="button" class="fold-h" aria-expanded="false"><span class="tw">▸</span><span class="ft">hsl / color</span><small>→ color equalizer</small></button><div class="fold-b"><div class="combo">adjust<b>saturation</b></div><div class="bh"><div class="row">red<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">orange<b>−15</b></div><div class="tr"></div><div class="fi" style="left:42.5%;width:7.5%"></div><div class="mk" style="left:42.5%"></div></div><div class="bh"><div class="row">yellow<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">green<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">aqua<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">blue<b>+20</b></div><div class="tr"></div><div class="fi" style="left:50%;width:10%"></div><div class="mk" style="left:60%"></div></div><div class="bh"><div class="row">purple<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">magenta<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div></div></div><div class="fold" data-sec="grade"><button type="button" class="fold-h" aria-expanded="false"><span class="tw">▸</span><span class="ft">color grading</span><small>→ color balance rgb</small></button><div class="fold-b"><div class="combo">range<b>shadows</b></div><div class="bh"><div class="row">hue<b>220°</b></div><div class="tr"></div><div class="fi" style="left:0%;width:61%"></div><div class="mk" style="left:61%"></div></div><div class="bh"><div class="row">saturation<b>8</b></div><div class="tr"></div><div class="fi" style="left:0%;width:8%"></div><div class="mk" style="left:8%"></div></div><div class="bh"><div class="row">luminance<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">blending<b>50</b></div><div class="tr"></div><div class="fi" style="left:0%;width:50%"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">balance<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div></div></div><div class="fold later" data-sec="fx"><button type="button" class="fold-h" aria-expanded="false"><span class="tw">▸</span><span class="ft">effects <em class="badge">v2</em></span><small>→ vignetting, grain</small></button><div class="fold-b"><div class="bh"><div class="row">vignette amount<b>−18</b></div><div class="tr"></div><div class="fi" style="left:41%;width:9%"></div><div class="mk" style="left:41%"></div></div><div class="bh"><div class="row">midpoint<b>50</b></div><div class="tr"></div><div class="fi" style="left:0%;width:50%"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">roundness<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">feather<b>50</b></div><div class="tr"></div><div class="fi" style="left:0%;width:50%"></div><div class="mk" style="left:50%"></div></div><div class="bh"><div class="row">grain amount<b>0</b></div><div class="tr"></div><div class="mk" style="left:0%"></div></div><div class="bh"><div class="row">grain size<b>25</b></div><div class="tr"></div><div class="fi" style="left:0%;width:25%"></div><div class="mk" style="left:25%"></div></div></div></div><div class="fold later" data-sec="cal"><button type="button" class="fold-h" aria-expanded="false"><span class="tw">▸</span><span class="ft">calibration <em class="badge">v2</em></span><small>→ color balance rgb</small></button><div class="fold-b"><div class="bh"><div class="row">shadows tint<b>0</b></div><div class="tr"></div><div class="mk" style="left:50%"></div></div></div></div>
+    </div>
+  </div>
+</template>
+
+<h2>What each control drives</h2>
+<p class="lede">The plugin calls <code>dt.gui.action(path, …)</code> (verified: shown in darktable's <code>examples/gui_action.lua</code>). The exact paths are <span class="tag verify">to verify</span> before building; the modules and slider names were checked in the installed DLLs. Ranges show Lightroom's scale and how it maps.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Section</th><th>Lightroom control</th><th>darktable control it moves</th><th>Mapping</th></tr></thead>
+<tbody>
+<tr><td rowspan="4">Tone curve</td><td>Highlights</td><td>tone equalizer, <em>simple</em> tab: −2 EV / −1 EV zones</td><td>−100…+100 → −1.5…+1.5 EV, spread over the two zones</td></tr>
+<tr><td>Lights</td><td>tone equalizer −3 / −2 EV</td><td>same scale</td></tr>
+<tr><td>Darks</td><td>tone equalizer −5 / −4 EV</td><td>same scale</td></tr>
+<tr><td>Shadows</td><td>tone equalizer −7 / −6 EV</td><td>same scale</td></tr>
+<tr><td>HSL</td><td>Hue / Saturation / Luminance × 8 colours</td><td>color equalizer: hue / saturation / brightness pages, nodes red … magenta (aqua = cyan, purple = lavender)</td><td>A drop-down picks H / S / L, then 8 sliders</td></tr>
+<tr><td rowspan="2">Color grading</td><td>Shadows / Midtones / Highlights / Global: hue, sat, lum</td><td>color balance rgb, 4 ways: shadows lift, power, highlights gain, global offset</td><td>A drop-down picks the range, then 3 sliders</td></tr>
+<tr><td>Blending, Balance</td><td>color balance rgb masks: fall-offs, grey fulcrum</td><td>approximate</td></tr>
+<tr><td rowspan="2">Effects <span class="tag verify">v2</span></td><td>Vignette Amount / Midpoint / Roundness / Feather</td><td>vignetting: brightness / fall-off start / shape / fall-off radius</td><td>Amount sign as in Lightroom (negative = darker)</td></tr>
+<tr><td>Grain Amount / Size</td><td>grain: strength / coarseness</td><td>direct</td></tr>
+<tr><td>Calibration <span class="tag verify">v2</span></td><td>Shadows Tint</td><td>color balance rgb shadows lift hue and chroma (green ↔ magenta)</td><td>approximate</td></tr>
+<tr><td rowspan="2">Buttons</td><td>Auto</td><td>AgX <em>auto tune levels</em> (whites / blacks); more auto tools if decided below</td><td>one click</td></tr>
+<tr><td>Reset panel</td><td>resets only the controls this panel touches</td><td>—</td></tr>
+</tbody></table></div>
+
+<h2>How it works</h2>
+<svg class="flow" viewBox="0 0 1000 170" role="img" aria-label="data flow from the panel slider to darktable history">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ababab"/></marker></defs>
+  <g font-family="sans-serif" font-size="13" fill="#e4e4e4">
+    <rect x="10" y="40" width="190" height="70" rx="6" fill="#2a2618" stroke="#d6a542"/><text x="105" y="70" text-anchor="middle">Basic+ slider</text><text x="105" y="90" text-anchor="middle" fill="#ababab" font-size="12">"shadows" = +25</text>
+    <rect x="260" y="40" width="200" height="70" rx="6" fill="#262626" stroke="#5e5e5e"/><text x="360" y="70" text-anchor="middle">Lua: map the value</text><text x="360" y="90" text-anchor="middle" fill="#ababab" font-size="12">+25 → +0.375 EV</text>
+    <rect x="520" y="40" width="210" height="70" rx="6" fill="#262626" stroke="#5e5e5e"/><text x="625" y="70" text-anchor="middle">dt.gui.action(path, value)</text><text x="625" y="90" text-anchor="middle" fill="#ababab" font-size="12">tone equalizer −7/−6 EV</text>
+    <rect x="790" y="40" width="200" height="70" rx="6" fill="#262626" stroke="#5e5e5e"/><text x="890" y="70" text-anchor="middle">module on + history</text><text x="890" y="90" text-anchor="middle" fill="#ababab" font-size="12">undo, copy/paste work</text>
+    <line x1="200" y1="75" x2="256" y2="75" stroke="#ababab" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="460" y1="75" x2="516" y2="75" stroke="#ababab" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="730" y1="75" x2="786" y2="75" stroke="#ababab" stroke-width="2" marker-end="url(#ar)"/>
+    <path d="M890 112 C890 160 105 160 105 114" fill="none" stroke="#5e5e5e" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+    <text x="500" y="160" text-anchor="middle" fill="#ababab" font-size="12">on image change: read current values back into the panel (to verify)</text>
+  </g>
+</svg>
+
+<h2>Risks and open questions</h2>
+<ul>
+  <li><span class="tag verify">to verify first</span> <b>Right-panel placement.</b> darktable's own Lua plugins only use the left panel in darkroom. Build step 1 is a minimal test panel on the right; if it's refused or misbehaves, fall back to the left.</li>
+  <li><span class="tag verify">to verify</span> <b>Action paths.</b> The exact <code>dt.gui.action</code> paths for tone equalizer zones, color equalizer nodes and color balance rgb sliders still need checking.</li>
+  <li><span class="tag verify">to verify</span> <b>Two-way sync.</b> When you switch photos or change the real module, the panel must read the values back.</li>
+  <li><b>Not an exact copy.</b> The tone curve moves exposure zones, not a curve. It's close to Lightroom, but not identical.</li>
+  <li><b>Language file:</b> a darktable update could overwrite the <code>share/locale</code> folder. Keep the file in this repo and reinstall it with <code>apply.py</code>.</li>
+</ul>
+
+<h2>Decisions (round 2)</h2>
+<p class="lede">Pick an option in each, then press <b>Queue answer</b>, and then <b>Send</b> in the Lavish bar.</p>
+
+<form class="q" data-lavish-question="basic-section" onsubmit="event.preventDefault(); submitQ(this, 'basic-section');">
+<fieldset><legend>5. Add a "basic" section to the panel, so it's a true one-stop?</legend>
+<div class="opts">
+  <label class="opt"><input type="radio" name="basic-section" value="yes, add basic section" checked><span class="t">Yes, add Basic</span> <span class="rec">recommended</span>
+    <div class="d">Temp … Saturation in the panel too, in Lightroom order: one place for everyday edits. The quick panel stays as it is (same sliders, same modules).</div></label>
+  <label class="opt"><input type="radio" name="basic-section" value="no, keep basic in quick panel"><span class="t">No</span>
+    <div class="d">Basic stays only in the quick panel at the top right; this panel starts at Tone curve.</div></label>
+</div></fieldset>
+<textarea name="note" rows="2" placeholder="optional note"></textarea>
+<div class="submit"><button type="submit">Queue answer</button><span class="state" aria-live="polite"></span></div>
+</form>
+
+<form class="q" data-lavish-question="rename" onsubmit="event.preventDefault(); submitQ(this, 'rename');">
+<fieldset><legend>6. Also rename darktable's own labels to Lightroom names (custom English language file)?</legend>
+<div class="opts">
+  <label class="opt"><input type="radio" name="rename" value="yes, unique names only" checked><span class="t">Yes, unique names only</span> <span class="rec">recommended</span>
+    <div class="d">Rename module and slider names that appear in one place only (dehaze, HSL / color, color grading, midpoint, feather…). Common words stay. Applied by switching darktable's language to this English variant.</div></label>
+  <label class="opt"><input type="radio" name="rename" value="later"><span class="t">Later</span>
+    <div class="d">Build the panel first; look at renaming afterwards.</div></label>
+  <label class="opt"><input type="radio" name="rename" value="no"><span class="t">No</span>
+    <div class="d">Lightroom names only inside this panel.</div></label>
+</div></fieldset>
+<textarea name="note" rows="2" placeholder="optional note"></textarea>
+<div class="submit"><button type="submit">Queue answer</button><span class="state" aria-live="polite"></span></div>
+</form>
+
+<form class="q" data-lavish-question="go" onsubmit="event.preventDefault(); submitQ(this, 'go');">
+<fieldset><legend>7. Ready to build?</legend>
+<div class="opts">
+  <label class="opt"><input type="radio" name="go" value="build v1 now" checked><span class="t">Build v1</span>
+    <div class="d">Start with the right-panel test, then tone curve, HSL, color grading, Auto (+ Basic if decision 5 is yes).</div></label>
+  <label class="opt"><input type="radio" name="go" value="another design round"><span class="t">Another design round</span>
+    <div class="d">Leave notes on the mockup first.</div></label>
+</div></fieldset>
+<textarea name="note" rows="2" placeholder="optional note"></textarea>
+<div class="submit"><button type="submit">Queue answer</button><span class="state" aria-live="polite"></span></div>
+</form>
+
+</main>
+<script>
+(function () {
+  const root = document.getElementById('top');
+  const tpl = document.getElementById('panel-tpl');
+  document.getElementById('panel-left').appendChild(tpl.content.cloneNode(true));
+  document.getElementById('panel-right').appendChild(tpl.content.cloneNode(true));
+  document.querySelectorAll('.mod.ours').forEach(function (panel) {
+    panel.querySelectorAll('.fold-h').forEach(function (h) {
+      h.addEventListener('click', function () {
+        const f = h.parentElement, opening = !f.classList.contains('open');
+        panel.querySelectorAll('.fold.open').forEach(function (o) { o.classList.remove('open'); o.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); });
+        if (opening) { f.classList.add('open'); h.setAttribute('aria-expanded', 'true'); }
+      });
+    });
+  });
+  document.querySelectorAll('.toolbar button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const key = b.dataset.set;
+      root.dataset[key] = b.dataset.val;
+      document.querySelectorAll('.toolbar button[data-set="' + key + '"]').forEach(function (x) {
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+    });
+  });
+})();
+function submitQ(form, q) {
+  const fd = new FormData(form);
+  const answer = fd.get(q);
+  const note = (fd.get('note') || '').trim();
+  const state = form.querySelector('.state');
+  if (!answer) { state.textContent = 'Pick an option first.'; return; }
+  const text = 'Decision ' + q + ': ' + answer + (note ? ' (note: ' + note + ')' : '');
+  if (window.lavish && window.lavish.queuePrompt) {
+    window.lavish.queuePrompt(text, { tag: 'choice', text: text, element: form, queueKey: q, data: { question: q, answer: answer, note: note } });
+    state.textContent = 'Queued: ' + answer + '. Press Send in the Lavish bar when done.';
+  } else {
+    state.textContent = 'Selected: ' + answer + ' (open in Lavish to send).';
+  }
+}
+</script>
+</body>
+</html>

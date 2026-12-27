@@ -49,7 +49,7 @@ What differs is how the modules are organised, the keyboard shortcuts, and a few
 To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it again.
 
 - **Module names:** the internal names are the plugin DLL names in `I:\darktable\lib\darktable\plugins\lib<name>.dll`.
-- **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`, `agx/exposure range/…`). darktable's own presets list the exact IDs, so `strings lib/darktable/plugins/lighttable/libmodulegroups.dll` shows them.
+- **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`). A section exists only where the module's code declares one: AgX Whites/Blacks are `agx/white relative exposure` / `agx/black relative exposure`, and only the auto-tune picker is `agx/exposure range/auto tune levels`. darktable's own presets list some IDs (`strings lib/darktable/plugins/lighttable/libmodulegroups.dll`); for others, check the module's source or run `tests/run-probe.sh`.
 
 ### Tone mapper: AgX instead of sigmoid
 
@@ -123,6 +123,7 @@ darktable plugins are Lua scripts. About 80 come with the install in `I:\darktab
 | apply_camera_style | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. |
 | OpenInExplorer | "Show in Explorer". |
 | ext_editor | "Edit in…" for Photoshop, GIMP and others. Set the editor paths in its panel. |
+| lightroom basic+ (this repo, `config/panel.conf`) | Lightroom's Basic, Tone Curve, HSL and Color Grading in one foldable panel in darkroom's right column. See [basic-plus.md](basic-plus.md). |
 
 Also worth a look:
 

@@ -5,7 +5,7 @@ darktable rewrites darktablerc and shortcutsrc when it exits, so run this only
 while darktable is CLOSED. Every run backs up the files it touches first.
 
 Usage:
-  python3 scripts/apply.py [CONFIG_DIR] [--only lightroom,plugins,gpu] [--force]
+  python3 scripts/apply.py [CONFIG_DIR] [--only lightroom,plugins,panel,gpu] [--force]
 
 CONFIG_DIR defaults to %LOCALAPPDATA%\\darktable on Windows. From WSL pass it
 explicitly, e.g. /mnt/c/Users/<you>/AppData/Local/darktable.
@@ -14,6 +14,7 @@ Components:
   lightroom  "lightroom-like" module-group preset (data.db), Lightroom shortcuts
              (shortcutsrc), panel behaviour (darktablerc)  -> docs/lightroom-interface.md
   plugins    start four bundled Lua scripts                -> docs/lightroom-interface.md
+  panel      "lightroom basic+" Lua panel (lua/lightroom/) -> docs/basic-plus.md
   gpu        OpenCL on the RX 9060 XT only                 -> docs/gpu-amd.md
 """
 import argparse, os, shutil, sqlite3, sys, tempfile, time
@@ -33,8 +34,10 @@ QAP = [
     "temperature/temperature", "temperature/tint",
     "exposure/exposure", "agx/curve/contrast",
     "contrastntexture/highlights", "contrastntexture/shadows",
-    "agx/exposure range/white relative exposure",  # ~ Whites
-    "agx/exposure range/black relative exposure",  # ~ Blacks
+    # whites/blacks have no section (checked in darktable 5.8 src/iop/agx.c and
+    # with tests/run-probe.sh); only the auto-tune picker sits in "exposure range"
+    "agx/white relative exposure",                 # ~ Whites
+    "agx/black relative exposure",                 # ~ Blacks
     "agx/exposure range/auto tune levels",         # ~ Auto for whites/blacks
     "contrastntexture/fine details",    # ~ Texture
     "contrastntexture/medium details",  # ~ Clarity
@@ -117,6 +120,16 @@ def add_preset(cfg):
     print(f"  data.db: preset '{PRESET}' written")
 
 
+def install_panel(cfg):
+    """Copy the Lua panel to <config>/lua/lightroom/ (the script manager also
+    scans the user lua folder) and return the darktablerc keys that enable it."""
+    dst = cfg / "lua" / "lightroom"
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(REPO / "lua" / "lightroom" / "basic_plus.lua", dst / "basic_plus.lua")
+    print(f"  lua: {dst / 'basic_plus.lua'}")
+    return read_conf(CONF / "panel.conf")
+
+
 def apply_shortcuts(cfg):
     remove, add = set(), []
     for line in (CONF / "shortcuts-lightroom.txt").read_text(encoding="utf-8").splitlines():
@@ -138,7 +151,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     default = Path(os.environ["LOCALAPPDATA"]) / "darktable" if os.name == "nt" else None
     ap.add_argument("config_dir", nargs="?", type=Path, default=default)
-    ap.add_argument("--only", default="lightroom,plugins,gpu")
+    ap.add_argument("--only", default="lightroom,plugins,panel,gpu")
     ap.add_argument("--force", action="store_true", help="ignore darktable lock files")
     a = ap.parse_args()
     if a.config_dir is None:
@@ -169,6 +182,8 @@ def main():
         rc.update(read_conf(CONF / "lightroom.conf"))
     if "plugins" in parts:
         rc.update(read_conf(CONF / "plugins.conf"))
+    if "panel" in parts:
+        rc.update(install_panel(cfg))
     if "gpu" in parts:
         rc.update(read_conf(CONF / "gpu-9060xt.conf"))
     if rc:

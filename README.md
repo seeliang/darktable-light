@@ -6,7 +6,9 @@ My darktable 5.8 setup on Windows: an interface that feels like Lightroom, and G
 |---|---|
 | Lightroom-style panels, shortcuts, plugins | [docs/lightroom-interface.md](docs/lightroom-interface.md) |
 | What darktable lacks compared with Lightroom (editing) | [docs/lightroom-gaps.md](docs/lightroom-gaps.md) |
+| Every Lightroom slider and where it is in darktable | [docs/lightroom-controls.md](docs/lightroom-controls.md) |
 | Plugins to fill those gaps: options and plan | [docs/plugins-plan.md](docs/plugins-plan.md) |
+| "lightroom basic+" panel: Basic, Tone Curve, HSL, Color Grading in one place | [docs/basic-plus.md](docs/basic-plus.md) |
 | AMD GPU (OpenCL) fix | [docs/gpu-amd.md](docs/gpu-amd.md) |
 | Backing up photos and config to Google Drive | [docs/backup-google-drive.md](docs/backup-google-drive.md) |
 
@@ -44,7 +46,10 @@ python3 scripts/apply.py /mnt/c/Users/<you>/AppData/Local/darktable
 # only some parts
 python3 scripts/apply.py <config> --only gpu
 python3 scripts/apply.py <config> --only lightroom,plugins
+python3 scripts/apply.py <config> --only panel   # the lightroom basic+ Lua panel
 ```
+
+Parts: `lightroom` (module groups, quick panel, shortcuts), `plugins` (four bundled Lua scripts), `panel` (lightroom basic+), `gpu` (OpenCL on the RX 9060 XT).
 
 The script:
 
@@ -71,8 +76,10 @@ Things that were not obvious and cost time:
   Restart darktable after changing GPU settings, and keep photos on a local disk.
 - **The scope defaults to a waveform** (`plugins/darkroom/histogram/mode=waveform`) on a log scale, not a Lightroom-style histogram.
 - **Removed shortcuts come back.** darktable re-adds a default shortcut that's simply deleted from `shortcutsrc`. It has to be written as `key=disabled;action`.
-- **Whites and Blacks need AgX.** They don't exist with the default sigmoid tone mapper; AgX has them as white/black relative exposure. Quick-panel IDs for AgX include the section (`agx/exposure range/…`). See [docs/lightroom-gaps.md](docs/lightroom-gaps.md).
+- **Whites and Blacks need AgX.** They don't exist with the default sigmoid tone mapper; AgX has them as white/black relative exposure. Their IDs have **no** section: `agx/white relative exposure`. Only the auto-tune picker is in `agx/exposure range/…`. The first version used the wrong IDs, so the two sliders never appeared in the quick panel. A slider's ID only has a section where the module's code declares one; read it from darktable's source or with `tests/run-probe.sh`. See [docs/lightroom-gaps.md](docs/lightroom-gaps.md).
 - **Two tone mappers can end up on at once.** The first raw's history shows filmic switched on, sigmoid switched off, then sigmoid switched back on (probably by the old sigmoid Contrast slider in the quick panel). The quick panel must only hold widgets of the workflow's own tone mapper. In the library, check with `select operation, enabled from history where imgid=… order by num` (the last entry per module, up to `history_end`, wins).
+- **Lua sliders don't report changes.** In darktable 5.8 only Lua buttons, combo boxes, check buttons, entries and file choosers have callbacks. The basic+ panel therefore polls its open section about 6 times a second. See [docs/basic-plus.md](docs/basic-plus.md#findings).
+- **Lua panels can't go in the right column's middle slot.** darktable moves any plugin placed there over to the left in darkroom (`dt_lib_get_container`), which is why every Lua plugin sits on the left. The right column's top slot works: the basic+ panel sits under the histogram and module tabs.
 - **AI denoise/upscale will probably run on the CPU.** darktable 5.8's GPU runtime list for its AI features (`share/darktable/ort_gpu.json`) covers NVIDIA and Intel on Windows, not AMD.
 
 ## Log
@@ -90,14 +97,53 @@ Things that were not obvious and cost time:
 - Switched the workflow to AgX and added Whites, Blacks and auto tune levels to the quick panel. Sigmoid's contrast was replaced by AgX's.
 - The first raw's history confirms the Lightroom-style quick panel is used (contrast & texture, haze removal, lens, rotation). It also has filmic and sigmoid both on.
 - Crop applies only when the crop module loses focus. Added Enter (`iop/crop;focus;off`) as an apply-crop key; still being tested.
+- Mapped every Lightroom Develop slider to darktable in [docs/lightroom-controls.md](docs/lightroom-controls.md). Most exist inside modules under other names; about 9 have no equivalent and can't be added by a plugin.
 - Assessed how to fill the Lightroom gaps with plugins: Lua scripts, external tools, darktable 5.8's MCP server, or C modules. Wrote [docs/plugins-plan.md](docs/plugins-plan.md). Found that `darktable-mcp.exe` can't run while darktable is open (library lock).
+- Built the "lightroom basic+" Lua panel (v1: basic, tone curve, HSL, color grading, auto, reset) after a design review in Lavish. Its paths and behaviour were checked against darktable 5.8.0's source and in a throwaway darktable instance (`tests/run-probe.sh`): 59/59 action paths valid, all 8 push tests correct, and the panel in the right column. See [docs/basic-plus.md](docs/basic-plus.md).
+- Fixed the quick panel's Whites/Blacks IDs (`agx/white relative exposure`, `agx/black relative exposure`).
+- 14:57: ran `scripts/apply.py --only lightroom,panel` on the real config: panel installed, quick panel fixed, Enter-for-crop shortcut added. Backup: `backup-20261227-145757`.
+- 15:07: moved the basic+ panel to the left panel with every section open (`config/panel.conf`), because the right column's top slot doesn't scroll. Tested in the throwaway instance first. Backup: `backup-20261227-150719`.
+- 15:30: back to the right column at the user's request, which is also the script's default. Several sections can be open, starting with basic only. Backup: `backup-20261227-153052`.
+- Added the Progress section below so open work and quick wins are tracked in one place.
 
-**Open items**
-- Confirm, with a photo open in darkroom:
-  - the Lightroom-style panel;
-  - the Whites and Blacks sliders in the quick panel;
-  - OpenCL is active (Preferences → processing);
-  - the histogram.
-- The first raw (`_DSC9540.ARW`) has **filmic rgb and sigmoid both enabled**, so it's tone-mapped twice. Turn one off, or discard its history to restart it with AgX.
-- Decide where the photo folder lives, move the photos there, and set up Google Drive backup.
-- Plugin plan, phase 0 (quick wins): Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
+## Progress
+
+Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. Update this list as work moves; record the details in the log above.
+
+### Waiting for you (try in darktable)
+
+- ⏳ The Lightroom-style module tabs and quick panel show in darkroom.
+- ⏳ Whites and Blacks sliders appear in the quick panel (IDs fixed and applied 14:57).
+- ⏳ Enter applies a crop.
+- ⏳ The "lightroom basic+" panel in the right column: move a few sliders in each section, try auto and reset panel. Say which sliders feel too strong or too weak.
+- ⏳ OpenCL is active (Preferences → processing shows the GPU).
+- ⏳ The histogram looks like Lightroom's.
+
+### Next: quick wins
+
+| # | Item | Status | Effort |
+|---|---|---|---|
+| 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ☐ | ~5 min |
+| 2 | Basic+ panel: on the right, fold the oldest open section once 2–3 are open, so the module list never gets pushed off screen | ☐ | ~10 min |
+| 3 | `_DSC9540.ARW` has filmic **and** sigmoid on (tone-mapped twice): switch both off, keep AgX. Changes that photo's history, so it needs your OK | ⏳ | ~5 min |
+| 4 | Commit the repo (panel, tests, docs, apply fixes are uncommitted) | ☐ | 1 min |
+| 5 | Basic+ v2: Effects (vignette amount / midpoint / roundness / feather, grain amount / size) and Calibration (shadows tint) | ☐ | ~30 min |
+| 6 | Mouse shortcuts to copy / paste a photo's edit (e.g. Ctrl+right-click / Shift+right-click) | ☐ | ~10 min |
+
+### Later
+
+- ⏳ Move photos off `G:\My Drive` (streamed, slow) to a local folder and back them up to Drive. You need to choose the folder first. See [docs/backup-google-drive.md](docs/backup-google-drive.md).
+- ☐ Rename darktable's own labels to Lightroom names with a custom English language file (design decision 6, undecided).
+- ☐ Plugin plan phase 0: Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
+- ☐ Plugin plan phases 2–3: MCP auto-edit, AI masks. See [docs/plugins-plan.md](docs/plugins-plan.md).
+- ⏳ Lavish design review session for the panel: reopen or end it.
+
+### Done
+
+- ✅ darktable 5.8 configured: Lightroom-style module groups, quick panel and shortcuts.
+- ✅ Four bundled Lua plugins enabled.
+- ✅ GPU fixed: OpenCL on the RX 9060 XT only.
+- ✅ Linear RGB histogram.
+- ✅ AgX workflow with Whites/Blacks; the quick panel's IDs are fixed.
+- ✅ Docs: gaps, controls, plugins plan, GPU, backup.
+- ✅ "lightroom basic+" panel v1 built, tested and installed (right column).

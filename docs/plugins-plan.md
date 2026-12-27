@@ -84,6 +84,8 @@ This is the only way to add real new image processing, such as a parametric curv
 
 ### Phase 1: "Lightroom Basic+" Lua panel
 
+**Status: v1 built** as `lua/lightroom/basic_plus.lua`. It has basic, tone curve, HSL and color grading sections, plus auto and reset. It's in the right column, and the sections fold, with one open at a time. Tested in a throwaway darktable instance. See [basic-plus.md](basic-plus.md). The design review is in `.lavish/basic-plus-design.html`. **v2:** Effects (vignette, grain) and Calibration (shadows tint), and more auto tools. The original plan follows.
+
 A darkroom panel (`lua/lightroom_basic_plus.lua` in this repo):
 
 | Control | Drives (action paths to verify) |
@@ -91,6 +93,7 @@ A darkroom panel (`lua/lightroom_basic_plus.lua` in this repo):
 | Highlights / Lights / Darks / Shadows sliders | tone equalizer *simple* tab, zones −8 EV … 0 EV (`iop/toneequal/…`). Each slider moves a group of zones so the curve stays smooth |
 | Auto button | AgX `exposure range/auto tune levels`, then the other auto tools. The order is to be decided |
 | Reset | reset only the zones this panel controls |
+| Optional Lightroom-named sections | Vignette (Amount / Midpoint / Feather / Roundness → vignetting), HSL grid (→ color equalizer), Grading (→ color balance rgb), Shadows Tint. Mapping is in [lightroom-controls.md](lightroom-controls.md) |
 
 Steps:
 1. Find the exact action paths. Use the `gui_action` example script (examples folder), or Preferences → shortcuts, which shows each control's path.
