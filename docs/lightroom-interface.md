@@ -111,6 +111,18 @@ Compared with Lightroom:
 | \ | before / after | compares with the last snapshot (see auto_snapshot) |
 | Tab | hide panels | darktable default |
 
+**More Lightroom keys (documented, not applied).** Checked against your `shortcutsrc`; each line is ready to add to `config/shortcuts-lightroom.txt`:
+
+| Lightroom key | Lightroom action | darktable binding | Note |
+|---|---|---|---|
+| Ctrl+U | Auto Tone | a Lua shortcut for basic+ *auto* (`lua/...`) | needs the panel to register a shortcut event |
+| Ctrl+Shift+R | Reset | `r;shift;ctrl=views/thumbtable/discard history` | asks first (`ask_before_discard=true`). Ctrl+Shift+R is darktable's right-panel toggle, which would move to F8 |
+| F7 / F8 | hide left / right panel | `F7=global/panels/left`, `F8=global/panels/right` | both keys are free |
+| Ctrl+[ / Ctrl+] | rotate left / right | `bracketleft;ctrl=lib/image/rotate selected images 90 degrees CCW`, `bracketright;ctrl=…CW` | both keys are free |
+| Y | before / after | `y=lib/snapshots/toggle last snapshot` | same as `\`; Y is free |
+| W | white balance picker | — | W is darktable's full preview; not mapped |
+| P / U | pick / unflag | — | darktable has no pick flags (it uses stars and reject) |
+
 **No mouse copy / paste:** a Ctrl- or Shift-right-click on a thumbnail can't be a shortcut. darktable only treats a mouse click as a shortcut while a normal (non-modifier) key is held down, e.g. hold C and right-click (`dt_shortcut_dispatcher` in `src/gui/accelerators.c`). Every other click goes to the thumbnail. darktable has no right-click menu on thumbnails, and Lua can't see clicks there, so the keyboard shortcuts above are the way.
 
 **Removing defaults:** darktable re-adds any default binding that's simply missing from `shortcutsrc`. A removed default has to be written as `key=disabled;action`, which `apply.py` does for each `-` line.
@@ -124,7 +136,7 @@ darktable plugins are Lua scripts. About 80 come with the install in `I:\darktab
 | Plugin | Why |
 |---|---|
 | auto_snapshot | Takes a snapshot whenever a photo opens in darkroom, so `\` works as before/after. |
-| apply_camera_style | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. |
+| apply_camera_style | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. **Caution:** the bundled camera styles switch filmic on but predate AgX, so with the AgX workflow every photo ends up with two tone mappers (found 2026-12-27: 249 of 252 photos). Use basic+'s tone mapper switch to keep one |
 | OpenInExplorer | "Show in Explorer". |
 | ext_editor | "Edit in…" for Photoshop, GIMP and others. Set the editor paths in its panel. |
 | lightroom basic+ (this repo, `config/panel.conf`) | Lightroom's Basic, Tone Curve, HSL and Color Grading in one foldable panel in darkroom's right column. See [basic-plus.md](basic-plus.md). |

@@ -3,10 +3,11 @@
 A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one place, with Lightroom's names and order. Script: [`lua/lightroom/basic_plus.lua`](../lua/lightroom/basic_plus.lua). The design was reviewed beforehand in Lavish ([`.lavish/basic-plus-design.html`](../.lavish/basic-plus-design.html)).
 
 **Status:** v2, with 8 sections: basic, tone curve, hsl / color, color grading, detail, lens corrections, effects, calibration. Tested in a separate darktable 5.8.0 instance with `tests/run-probe.sh`:
-- every action path resolves (79 of 79);
+- every action path resolves (82 of 82);
 - 16 sliders push the right values to darktable;
 - modules that were off switch on;
 - the module switches work;
+- the tone mapper switch: AgX → filmic → (AgX switched on outside the panel: ⚠ pick one) → AgX;
 - reset panel returns to Lightroom's neutral;
 - the panel appears in the right column.
 
@@ -54,9 +55,11 @@ After that it appears in the script manager under the folder **lightroom**, wher
 
 - **Folding:** click a section header (▸/▾). With *one section at a time* ticked (the script's default), opening a section folds the others, like Lightroom's solo mode. This setup unticks it, so sections open and close independently. The open sections are remembered.
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
-- **auto:** runs AgX's *auto tune levels*, which sets Whites and Blacks from the photo. No AI and no internet. It switches the picker on, waits 2.5 s, then switches it off.
+- **auto:** runs the active tone mapper's *auto tune levels* (AgX or filmic), which sets Whites and Blacks from the photo. No AI and no internet. It switches the picker on, waits 2.5 s, then switches it off.
+- **tone mapper** (top of basic): darktable's counterpart to Lightroom's *Profile*. A tone mapper fits the scene's brightness range into what the screen can show. **Exactly one should be on**: two squeeze the range twice, which gives a flat, greyish photo with muddy highlights. Picking **AgX** or **filmic** switches that one on and the other off, along with sigmoid and base curve. A toast lists what was switched off, and Ctrl+Z undoes it. Contrast, Whites, Blacks and auto drive whichever is active. The switch shows **⚠ pick one** when a photo has none or several on, and a toast says so when such a photo opens. Filmic keeps the photo's own filmic settings (for your Sony photos, the camera style's), so Whites / Blacks may not start at 0 there.
+- **Following darktable:** the panel re-reads darktable after every edit, so darktable's own sliders, Ctrl+Z and styles show up in the panel. A panel slider you're still dragging isn't overwritten.
 - **reset panel**, or the ↺ in the panel header: sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
-- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 14: basic alone). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Smaller sections can share the space, e.g. tone curve + color grading, or effects + calibration. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
+- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 15: basic alone). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Smaller sections can share the space, e.g. tone curve + color grading, or effects + calibration. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
 - **Module switches** (lens corrections): plain checkboxes that switch the *lens correction* and *chromatic aberrations* modules on or off, like Lightroom's checkboxes.
 - **History, undo, copy/paste:** each slider moves a real darktable module, so the change is in the history stack, Ctrl+Z undoes it, and Ctrl+C / Ctrl+V and styles copy it.
 - **Two-way:** the panel reads darktable's values when an image opens and after every history change. So it follows when you edit the module directly, undo, or paste.
@@ -68,11 +71,12 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | basic | Temp | `iop/temperature/temperature` | K, as in darktable |
 | | Tint | `iop/temperature/tint` | tint = 2^(−lr/150); + = magenta |
 | | Exposure | `iop/exposure/exposure` | EV, relative: 0 = darktable's starting exposure for the photo (+0.7 EV for raws), like Lightroom's 0 |
-| | Contrast | `iop/agx/curve/contrast` | contrast = base × 2^(lr/100) |
+| | Tone mapper | *agx* or *filmic rgb* on, the other (and *sigmoid*, *base curve*) off | switch; ⚠ when none or several are on |
+| | Contrast | `iop/agx/curve/contrast`, or `iop/filmicrgb/contrast` with filmic | contrast = base × 2^(lr/100) |
 | | Highlights | `iop/contrastntexture/highlights` | lr / 100 |
 | | Shadows | `iop/contrastntexture/shadows` | lr / 100 |
-| | Whites | `iop/agx/white relative exposure` | base − 3 EV × lr/100 (+ = brighter) |
-| | Blacks | `iop/agx/black relative exposure` | base − 5 EV × lr/100 (+ = lifted) |
+| | Whites | `iop/agx/white relative exposure` (filmic: `iop/filmicrgb/white relative exposure`) | base − 3 EV × lr/100 (+ = brighter) |
+| | Blacks | `iop/agx/black relative exposure` (filmic: `iop/filmicrgb/black relative exposure`) | base − 5 EV × lr/100 (+ = lifted) |
 | | Texture | `iop/contrastntexture/fine details` | 50 % × lr/100 |
 | | Clarity | `iop/contrastntexture/medium details` | 50 % × lr/100 |
 | | Dehaze | `iop/hazeremoval/strength` | lr / 100 |
@@ -148,4 +152,6 @@ The runner then takes a window screenshot (`screen.png`) and closes that darktab
 - **`dt.gui.action(path, "value", "set", x)`** sets a slider to `x` in the module's internal units: 0.5 means 50 % for sliders shown in percent. With `""` as the last argument it only reads the value. `dt.gui.action(path, "value", "reset", "")` returns 1 if the slider differs from its default. `dt.gui.action("iop/<module>", "enable", "", "")` returns whether the module is on.
 - **Action paths** are the module's operation name, then the section, then the slider's untranslated label, matched without regard to case. A section exists only where the module's code declares one. That's why AgX Whites is `iop/agx/white relative exposure` and not `…/exposure range/…`. The same mistake had broken the quick panel's Whites/Blacks entries; they're fixed in `scripts/apply.py`.
 - **The right column's middle slot is reserved for modules.** `dt_lib_get_container()` moves any plugin placed there over to the left in darkroom, which is why every Lua plugin ends up on the left. The right column's top slot isn't moved, which is where this panel goes.
+- **`darkroom-image-history-changed` only fires when you leave a photo** (switching photos or leaving the darkroom; `src/views/darkroom.c`), not after each edit. `pixelpipe-processing-complete` fires each time the preview pipe finishes, which happens after every edit, so the panel syncs on that. Before this fix (v1–v2), the panel didn't show edits made outside it until you changed photos.
+- **Combo box callbacks run asynchronously**, so a "we're syncing" flag can't filter the panel's own updates. The tone mapper switch compares the new selection with the entry it last showed instead.
 - **GtkStack only switches to a page that's already shown**, so the fold state is applied again 300 ms after darktable shows the panel.

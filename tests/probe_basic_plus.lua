@@ -78,6 +78,8 @@ local function probe()
     "iop/vignette/fall-off radius", "iop/vignette/shape", "iop/grain/strength", "iop/grain/coarseness",
     "iop/primaries/red hue", "iop/primaries/red purity", "iop/primaries/green hue",
     "iop/primaries/green purity", "iop/primaries/blue hue", "iop/primaries/blue purity",
+    "iop/filmicrgb/contrast", "iop/filmicrgb/white relative exposure",
+    "iop/filmicrgb/black relative exposure",
   }
   for _, page in ipairs({ "hue", "saturation", "brightness" }) do
     for _, col in ipairs({ "red", "orange", "yellow", "green", "cyan", "blue", "lavender", "magenta" }) do
@@ -115,6 +117,26 @@ local function probe()
   log("also", "iop/vignette/saturation", read("iop/vignette/saturation"))
   push_test("effects", "grain amount", 20, "iop/grain/strength")
   push_test("calib", "red hue", 50, "iop/primaries/red hue")
+
+  -- tone mapper switch: AgX -> filmic -> (both on) -> AgX
+  local function tm_state(tag)
+    log(tag, "switch", sd.panel.tm_switch.selected,
+        "agx", dt.gui.action("iop/agx", "enable", "", ""),
+        "filmicrgb", dt.gui.action("iop/filmicrgb", "enable", "", ""),
+        "sigmoid", dt.gui.action("iop/sigmoid", "enable", "", ""),
+        "contrast-path", find("basic", "contrast").paths[1])
+  end
+  local basic_sec = sd.panel.sections[1]
+  if not basic_sec.open then sd.panel.set_open(basic_sec, true) end
+  dt.control.sleep(1000)
+  tm_state("tm-start")
+  sd.panel.tm_switch.selected = 2; dt.control.sleep(2500)
+  tm_state("tm-filmic")
+  push_test("basic", "contrast", 50, "iop/filmicrgb/contrast")
+  dt.gui.action("iop/agx", "enable", "on", 1); dt.control.sleep(4000)  -- outside the panel: needs the preview refresh
+  tm_state("tm-both")
+  sd.panel.tm_switch.selected = 1; dt.control.sleep(2500)
+  tm_state("tm-agx")
 
   -- module switch: setting the check button clicks it -> callback switches the module
   local tg = find("lens", "enable profile corrections")

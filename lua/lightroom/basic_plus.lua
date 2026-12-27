@@ -9,6 +9,7 @@
                    blacks, texture, clarity, dehaze, vibrance, saturation
     tone curve     highlights, lights, darks, shadows   (tone equalizer zones)
     hsl / color    hue / saturation / luminance x 8 colours (color equalizer)
+    tone mapper    AgX or filmic, exactly one on (at the top of basic)
     color grading  shadows / midtones / highlights / global, blending, balance
                    (color balance rgb)
     detail         sharpening, radius, masking, noise reduction
@@ -27,7 +28,8 @@
     combo boxes, check buttons, entries and file choosers do), so a background
     job reads the sliders of the open section a few times a second while you
     are in darkroom and pushes changes. Going the other way, the panel re-reads
-    darktable's values when an image is loaded and when the history changes.
+    darktable's values when an image is loaded and after every edit (the
+    preview pipe finishing), so darktable sliders and ctrl+z show up here too.
 
   Install: scripts/apply.py --only panel (copies this file to
   <config>/lua/lightroom/ and enables it in the script manager).
@@ -71,9 +73,9 @@ dt.preferences.register(MODULE, "max_rows", "integer",
   "lightroom basic+: most slider rows open at once (right side)",
   "the right column's top part doesn't scroll, so too many open sections push the\n" ..
   "module list off screen. opening a section past this folds the one opened longest ago.\n" ..
-  "a section counts its sliders + 1 (basic = 14). 14 leaves room for about six module\n" ..
-  "rows on a 2160 px screen. 0 = no limit. not used on the left side.",
-  14, 0, 200)
+  "a section counts its rows + 1 for the header (basic = 15). 15 leaves room for about\n" ..
+  "five module rows on a 2160 px screen. 0 = no limit. not used on the left side.",
+  15, 0, 200)
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- control definitions
@@ -89,6 +91,24 @@ dt.preferences.register(MODULE, "max_rows", "integer",
 
 local LR = { -100, 100 }
 
+-- tone mappers the "tone mapper" switch offers (Lightroom's Profile spot). Exactly
+-- one should be on: picking one switches it on and every other tone mapper off.
+-- contrast / whites / blacks / auto drive whichever is active.
+local TONE_MAPPERS = {
+  { name = "AgX", module = "agx",
+    contrast = "iop/agx/curve/contrast", contrast_base = 3.0,
+    whites = "iop/agx/white relative exposure", whites_base = 6.5,
+    blacks = "iop/agx/black relative exposure", blacks_base = -10,
+    auto = "iop/agx/exposure range/auto tune levels" },
+  { name = "filmic", module = "filmicrgb",
+    contrast = "iop/filmicrgb/contrast", contrast_base = 1.0,
+    whites = "iop/filmicrgb/white relative exposure", whites_base = 4.0,
+    blacks = "iop/filmicrgb/black relative exposure", blacks_base = -8.0,
+    auto = "iop/filmicrgb/auto tune levels" },
+}
+-- also tone curves over the whole image: switched off when a tone mapper is picked
+local OTHER_TONE_MODULES = { "sigmoid", "basecurve" }
+
 local BASIC = {
   { label = "temp (K)", paths = { "iop/temperature/temperature" }, kind = "native",
     soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50 },
@@ -98,15 +118,15 @@ local BASIC = {
   { label = "exposure", paths = { "iop/exposure/exposure" }, kind = "linear",
     base = "capture", fallback = 0.7, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
     digits = 2, step = 0.05 },
-  { label = "contrast", paths = { "iop/agx/curve/contrast" }, kind = "log2",
+  { label = "contrast", tm = "contrast", paths = { "iop/agx/curve/contrast" }, kind = "log2",
     base = "capture", fallback = 3.0, k = 1 / 100 },
   { label = "highlights", paths = { "iop/contrastntexture/highlights" }, kind = "linear",
     base = 0, k = 1 / 100, module = "contrastntexture" },
   { label = "shadows", paths = { "iop/contrastntexture/shadows" }, kind = "linear",
     base = 0, k = 1 / 100, module = "contrastntexture" },
-  { label = "whites", paths = { "iop/agx/white relative exposure" }, kind = "linear",
+  { label = "whites", tm = "whites", paths = { "iop/agx/white relative exposure" }, kind = "linear",
     base = "capture", fallback = 6.5, k = -3 / 100 },
-  { label = "blacks", paths = { "iop/agx/black relative exposure" }, kind = "linear",
+  { label = "blacks", tm = "blacks", paths = { "iop/agx/black relative exposure" }, kind = "linear",
     base = "capture", fallback = -10, k = -5 / 100 },
   { label = "texture", paths = { "iop/contrastntexture/fine details" }, kind = "linear",
     base = 0, k = 0.5 / 100, module = "contrastntexture" },
@@ -223,6 +243,9 @@ local sync_pending = false
 local sections = {}          -- ordered list of section tables
 local open_counter = 0       -- order in which sections were opened (for the row cap)
 local hsl_page = 1
+local tm_index = 1           -- tone mapper the panel drives (TONE_MAPPERS index)
+local tm_shown = 1           -- entry the switch shows; #TONE_MAPPERS + 1 = "pick one"
+local tm_warn_pending = false
 local grade_range = 1
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -350,6 +373,8 @@ local function sync_control(c, on)
     if c.widget.value ~= on[c.module] then c.widget.value = on[c.module] end
     return
   end
+  -- a panel change the poller hasn't pushed yet (slider being dragged): leave it
+  if not c.stale and math.abs(c.widget.value - c.last) > 1e-4 then return end
   local lr
   if c.module and not on[c.module] then
     lr = c.off_value or 0
@@ -401,11 +426,71 @@ point_grade()
 -- sync darktable -> panel
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+local function point_tone_mapper(i)
+  tm_index = i
+  local tm = TONE_MAPPERS[i]
+  for _, c in ipairs(BASIC) do
+    if c.tm then
+      local path = tm[c.tm]
+      if c.paths[1] ~= path then
+        c.paths = { path }
+        c.fallback = tm[c.tm .. "_base"]
+        c.captured = nil
+        c.stale = true
+      end
+    end
+  end
+end
+
+local tm_switch   -- the combobox, created with the layout below
+
+-- which tone mappers are on; points the panel at the active one and shows it
+-- in the switch ("pick one" when none or several are on). on = module cache.
+local function sync_tone_mapper(on)
+  local function is_on(m)
+    if on[m] == nil then on[m] = module_on(m) end
+    return on[m]
+  end
+  local active = {}
+  for i, tm in ipairs(TONE_MAPPERS) do
+    if is_on(tm.module) then active[#active + 1] = i end
+  end
+  local others = {}
+  for _, m in ipairs(OTHER_TONE_MODULES) do
+    if is_on(m) then others[#others + 1] = m end
+  end
+  local ok = #active == 1 and #others == 0
+  if #active >= 1 and active[1] ~= tm_index then
+    -- several on: drive the first (AgX), so sliders keep working
+    local keep = false
+    for _, i in ipairs(active) do if i == tm_index then keep = true end end
+    if not keep then point_tone_mapper(active[1]) end
+  end
+  local show = ok and active[1] or (#TONE_MAPPERS + 1)
+  if tm_switch and tm_shown ~= show then
+    tm_shown = show                -- set first: the callback compares against it
+    tm_switch.selected = show
+  end
+  if tm_warn_pending then
+    tm_warn_pending = false
+    if not ok then
+      local names = {}
+      for _, i in ipairs(active) do names[#names + 1] = TONE_MAPPERS[i].module end
+      for _, m in ipairs(others) do names[#names + 1] = m end
+      dt.print("lightroom basic+: " .. (#names == 0 and "no tone mapper is on" or
+        (table.concat(names, " + ") .. (#names == 1 and " is on" or #names == 2 and " are both on (tone-mapped twice)"
+          or (" are all on (tone-mapped " .. #names .. " times)")))) ..
+        ". pick one in basic > tone mapper")
+    end
+  end
+end
+
 local function sync_open()
   if not in_darkroom() then return end
   syncing = true
   sync_gen = sync_gen + 1
   local on = {}
+  sync_tone_mapper(on)
   for _, s in ipairs(sections) do
     if s.open then
       for _, c in ipairs(s.controls) do sync_control(c, on) end
@@ -423,6 +508,25 @@ local function request_sync()
     sync_pending = false
     sync_open()
   end)
+end
+
+-- user picked a tone mapper: switch it on, every other tone mapper off
+local function pick_tone_mapper(i)
+  if not in_darkroom() then return end
+  local tm = TONE_MAPPERS[i]
+  set_module(tm.module, true)
+  local off = {}
+  for j, other in ipairs(TONE_MAPPERS) do
+    if j ~= i and module_on(other.module) then set_module(other.module, false); off[#off + 1] = other.module end
+  end
+  for _, m in ipairs(OTHER_TONE_MODULES) do
+    if module_on(m) then set_module(m, false); off[#off + 1] = m end
+  end
+  point_tone_mapper(i)
+  tm_shown = i
+  dt.print("lightroom basic+: tone mapper " .. tm.name ..
+    (#off > 0 and (" (switched off: " .. table.concat(off, ", ") .. ")") or "") .. "; ctrl+z undoes it")
+  request_sync()
 end
 
 local function forget_captured()
@@ -471,14 +575,13 @@ end
 -- buttons
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-local AUTO_TUNE = "iop/agx/exposure range/auto tune levels"
-
 local function auto()
   if not in_darkroom() then return end
-  dt.print("lightroom basic+: auto tune levels (AgX whites / blacks)...")
-  dt.gui.action(AUTO_TUNE, "", "on", 1)
+  local tm = TONE_MAPPERS[tm_index]
+  dt.print("lightroom basic+: auto tune levels (" .. tm.name .. " whites / blacks)...")
+  dt.gui.action(tm.auto, "", "on", 1)
   dt.control.sleep(2500)    -- give the pipeline time to deliver the picker data
-  dt.gui.action(AUTO_TUNE, "", "off", 1)
+  dt.gui.action(tm.auto, "", "off", 1)
   forget_captured()
   request_sync()
 end
@@ -624,6 +727,29 @@ local function add_section(name, title, controls, extra_top)
   return s
 end
 
+local tm_entries = {}
+for _, tm in ipairs(TONE_MAPPERS) do tm_entries[#tm_entries + 1] = tm.name end
+tm_entries[#tm_entries + 1] = "⚠ pick one (none or two on)"
+tm_switch = dt.new_widget("combobox"){
+  label = "tone mapper",
+  tooltip = "darktable's counterpart to Lightroom's profile: the module that fits the\n" ..
+            "scene into the screen's range. exactly one should be on; picking one\n" ..
+            "switches the others (and sigmoid / base curve) off. contrast, whites,\n" ..
+            "blacks and auto follow it. ctrl+z undoes a switch.",
+  selected = 1,
+  changed_callback = function(self)
+    local i = self.selected
+    if i == tm_shown then return end           -- our own update from sync
+    if i > #TONE_MAPPERS then                  -- "pick one" isn't a choice
+      dt.control.dispatch(function() tm_shown = -1; request_sync() end)
+      return
+    end
+    tm_shown = i
+    dt.control.dispatch(pick_tone_mapper, i)
+  end,
+  table.unpack(tm_entries),
+}
+
 local hsl_combo = dt.new_widget("combobox"){
   label = "adjust",
   tooltip = "which HSL page the 8 colour sliders change",
@@ -655,7 +781,7 @@ local grade_all = {}
 for _, c in ipairs(grade_controls) do grade_all[#grade_all + 1] = c end
 for _, c in ipairs(GRADE_FIXED) do grade_all[#grade_all + 1] = c end
 
-add_section("basic", "basic", BASIC)
+add_section("basic", "basic", BASIC, tm_switch)
 add_section("tone", "tone curve", TONE)
 add_section("hsl", "hsl / color", hsl_controls, hsl_combo)
 add_section("grade", "color grading", grade_all, grade_combo)
@@ -689,7 +815,7 @@ local buttons = dt.new_widget("box"){
   orientation = "horizontal",
   dt.new_widget("button"){
     label = "auto",
-    tooltip = "AgX auto tune levels: sets whites and blacks from the image",
+    tooltip = "auto tune levels of the active tone mapper (AgX or filmic):\nsets whites and blacks from the image",
     clicked_callback = function() auto() end,
   },
   dt.new_widget("button"){
@@ -742,6 +868,7 @@ main.reset_callback = function() reset_panel() end
 apply_all_folds_later(300)
 
 local function on_image_loaded(event, clean, image)
+  tm_warn_pending = true
   forget_captured()
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
   request_sync()
@@ -755,6 +882,9 @@ local function start()
   running = true
   dt.register_event(MODULE, "darkroom-image-loaded", on_image_loaded)
   dt.register_event(MODULE, "darkroom-image-history-changed", on_history_changed)
+  -- "history-changed" only fires when leaving an image; the preview pipe finishes
+  -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
+  dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
   dt.control.dispatch(poll_loop)
 end
 start()
@@ -768,6 +898,7 @@ local function destroy()
   dt.gui.libs[MODULE].visible = false
   dt.destroy_event(MODULE, "darkroom-image-loaded")
   dt.destroy_event(MODULE, "darkroom-image-history-changed")
+  dt.destroy_event(MODULE, "pixelpipe-processing-complete")
 end
 
 local function restart()
@@ -776,7 +907,8 @@ local function restart()
 end
 
 -- used by tests/probe.lua; harmless otherwise
-script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel }
+script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel,
+                      tm_switch = tm_switch }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

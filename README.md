@@ -109,6 +109,10 @@ Things that were not obvious and cost time:
 - Basic+ v2: added detail (sharpening, radius, masking, noise reduction), lens corrections (profile and chromatic aberration switches, rotate, vertical, horizontal), effects (vignette amount / midpoint / roundness / feather, grain amount / size) and calibration (red / green / blue primary hue and saturation). Reset panel now sets Lightroom's neutral rather than darktable's module defaults, and vignette amount also sets the vignette's saturation to 0. Probe: 79/79 paths, 16 push tests, module switch and reset all correct. Installed the Lua file while darktable was open (no settings changed); v1 kept as `backup-20261227-basic_plus-v1.lua.txt` in the config folder.
 - Basic+: Exposure now shows 0 at darktable's starting exposure, like Lightroom. Tint stays absolute, as in Lightroom, which shows the camera's as-shot tint as a value. On the right, a row cap (default 14, Preferences → lua options) folds the section opened longest ago. The probe screenshot with basic + tone curve open (19 rows) left only 2 module rows visible, so 20 was too many. Installed by copying the Lua file.
 - Mouse copy/paste: not possible. darktable's shortcut dispatcher only treats a click as a shortcut while a normal key is held, and has no right-click menu on thumbnails. Instead, Ctrl+Shift+V now pastes straight away (Lightroom's Paste Settings) and the dialog paste moves to Ctrl+Alt+V, in both the thumbnails and the lighttable history module. This waits for darktable to close (it rewrites shortcutsrc on exit).
+- Commit: you'd already committed the day's work as `5183c88`.
+- Double tone mapping, library-wide: a read-only check of a library copy showed 249 of 252 photos with AgX and filmic both on. Every history has the same steps 11–16 (basecurve off, bilat, colorbalancergb, exposure, filmic on, sigmoid off): the bundled *Sony ILCE-7* camera style, applied by the apply_camera_style plugin enabled earlier. The style predates AgX, so it never switches AgX off. `_DSC9540` predates the AgX switch: filmic + sigmoid, no AgX. Nothing changed in the library yet.
+- Basic+: tone mapper switch (AgX / filmic) at the top of basic. It switches the others off, including sigmoid and base curve, warns when a photo has none or several on, and contrast / whites / blacks / auto follow it. Also fixed: the panel didn't follow edits made outside it while a photo was open, because darktable's history-changed event only fires when leaving a photo. It now syncs after every preview refresh. Probe: 82/82 paths, AgX → filmic → both on (⚠) → AgX all correct. Cap default 15 (basic got one row). Installed by copying the Lua file.
+- Shortcut ideas documented, not applied (you asked to document them and focus on the GUI).
 - You confirmed: the basic+ panel shows in the right column, the histogram looks like Lightroom's, and crop works. You couldn't find Preferences: the top panel (logo, view switcher and the toolbar row with ⚙) was collapsed, leaving only the ▾ arrow at the top centre. **Ctrl+,** opens Preferences anyway; it's darktable's default `comma;ctrl=global/preferences`, the same key as Lightroom.
 
 ## Progress
@@ -131,13 +135,14 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 |---|---|---|---|
 | 1 | Basic+ panel: Exposure starts at 0 (relative to darktable's automatic +0.7 EV, like Contrast/Whites/Blacks) | ✅ installed | done |
 | 2 | Basic+ panel: on the right, fold the section opened longest ago once the open rows go over 14, so the module list stays on screen | ✅ installed | done |
-| 3 | `_DSC9540.ARW` has filmic **and** sigmoid on (tone-mapped twice): switch both off, keep AgX. Changes that photo's history, so it needs your OK | ⏳ | ~5 min |
-| 4 | Commit the repo. v1 was committed (`d34732e`); v2, the exposure / row-cap change and the paste shortcuts aren't yet | ☐ | 1 min |
+| 3 | Double tone mapping: 249 of 252 photos have AgX **and** filmic on (the apply_camera_style plugin's Sony style adds filmic); `_DSC9540` has filmic + sigmoid. basic+ now has a tone mapper switch to fix any photo in one click. Still to decide: switch all photos to AgX only and turn the plugin off | ⏳ your call | ~15 min |
+| 4 | Commit the repo | ✅ `5183c88` (yours) and the tone mapper commit | done |
 | 5 | Basic+ v2: four more sections: detail, lens corrections, effects, calibration. Reset now returns to Lightroom's neutral | ✅ installed; try it after restarting darktable | done |
 | 6 | Mouse copy / paste isn't possible in darktable (see lightroom-interface.md). Instead, Lightroom's keys: Ctrl+Shift+V pastes straight away, and the dialog paste moves to Ctrl+Alt+V | 🔄 applies when you next close darktable | done |
 
 ### Later
 
+- ☐ More Lightroom keys (Ctrl+U auto, Ctrl+Shift+R reset, F7/F8 panels, Ctrl+[ ] rotate, Y before/after): documented in [docs/lightroom-interface.md](docs/lightroom-interface.md), not applied. You're focusing on the GUI first.
 - ⏳ Move photos off `G:\My Drive` (streamed, slow) to a local folder and back them up to Drive. You need to choose the folder first. See [docs/backup-google-drive.md](docs/backup-google-drive.md).
 - ☐ Rename darktable's own labels to Lightroom names with a custom English language file (design decision 6, undecided).
 - ☐ Plugin plan phase 0: Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
@@ -154,3 +159,4 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 - ✅ Docs: gaps, controls, plugins plan, GPU, backup.
 - ✅ "lightroom basic+" panel v1 built, tested and installed (right column).
 - ✅ basic+ v2: detail, lens corrections, effects and calibration sections.
+- ✅ basic+ tone mapper switch, and the panel follows outside edits.
