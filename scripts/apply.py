@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Apply the darktable-light setup to a darktable 5.8 config folder.
+
+darktable rewrites darktablerc and shortcutsrc when it exits, so run this only
+while darktable is CLOSED. Every run backs up the files it touches first.
+
+Usage:
+  python3 scripts/apply.py [CONFIG_DIR] [--only lightroom,plugins,gpu] [--force]
+
+CONFIG_DIR defaults to %LOCALAPPDATA%\\darktable on Windows. From WSL pass it
+explicitly, e.g. /mnt/c/Users/<you>/AppData/Local/darktable.
+
+Components:
+  lightroom  "lightroom-like" module-group preset (data.db), Lightroom shortcuts
+             (shortcutsrc), panel behaviour (darktablerc)  -> docs/lightroom-interface.md
+  plugins    start four bundled Lua scripts                -> docs/lightroom-interface.md
+  gpu        OpenCL on the RX 9060 XT only                 -> docs/gpu-amd.md
+"""
+import argparse, os, shutil, sqlite3, sys, tempfile, time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+CONF = REPO / "config"
+PRESET = "lightroom-like"
+SEP = chr(0xAB39)  # "ꬹ", the separator darktable uses inside module-group presets
+
+# ---- module groups: Lightroom Develop panels ------------------------------------
+# quick access panel ~ Lightroom "Basic" panel, in Lightroom's order ("module/slider")
+QAP = [
+    "temperature/temperature", "temperature/tint",
+    "exposure/exposure", "sigmoid/contrast",
+    "contrastntexture/highlights", "contrastntexture/shadows",
+    "contrastntexture/fine details",    # ~ Texture
+    "contrastntexture/medium details",  # ~ Clarity
+    "hazeremoval/strength",             # ~ Dehaze
+    "colorbalancergb/global vibrance", "colorbalancergb/global saturation",
+    "ashift/rotation", "lens", "denoiseprofile/strength",
+]
+# (tab name, icon, modules). Icons darktable knows: active basic color correct
+# effect favorites grading technical tone
+GROUPS = [
+    ("basic", "basic", ["temperature", "channelmixerrgb", "exposure", "sigmoid", "agx",
+                        "filmicrgb", "highlights", "toneequal", "contrastntexture",
+                        "hazeremoval", "colorbalancergb"]),
+    ("tone curve", "tone", ["rgbcurve", "tonecurve", "rgblevels", "levels", "toneequal"]),
+    ("color mixer (HSL)", "color", ["colorequal", "colorzones", "channelmixerrgb", "monochrome",
+                                    "colorharmonizer", "primaries", "satcurvergb"]),
+    ("color grading", "grading", ["colorbalancergb", "splittoning", "colorize", "lut3d"]),
+    ("detail", "correct", ["sharpen", "diffuse", "denoiseprofile", "rawdenoise", "nlmeans",
+                           "hotpixels", "contrastntexture"]),
+    ("lens and crop", "technical", ["lens", "cacorrect", "cacorrectrgb", "ashift", "crop",
+                                    "flip", "retouch", "liquify", "enlargecanvas"]),
+    ("effects", "effect", ["vignette", "grain", "bloom", "soften", "graduatednd", "blurs",
+                           "lowlight", "borders", "watermark"]),
+    ("calibration", "favorites", ["channelmixerrgb", "colorin", "colorout", "demosaic",
+                                  "rawprepare", "highlights", "negadoctor"]),
+]
+
+
+def preset_params():
+    s = "1|0" + SEP + "1|||" + "|".join(QAP)
+    for name, icon, mods in GROUPS:
+        s += SEP + f"{name}|{icon}||" + "|".join(mods)
+    return s.encode("utf-8")
+
+
+def read_conf(path):
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.lstrip().startswith("#"):
+            k, v = line.split("=", 1)
+            out[k] = v
+    return out
+
+
+def set_rc(cfg, values):
+    rc = cfg / "darktablerc"
+    lines = rc.read_text(encoding="utf-8").splitlines() if rc.exists() else []
+    seen = set()
+    for i, line in enumerate(lines):
+        k = line.split("=", 1)[0]
+        if k in values:
+            lines[i] = f"{k}={values[k]}"
+            seen.add(k)
+    lines += [f"{k}={v}" for k, v in values.items() if k not in seen]
+    rc.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"  darktablerc: {len(values)} keys set")
+
+
+def add_preset(cfg):
+    with tempfile.TemporaryDirectory() as tmp:  # sqlite on /mnt/c is unreliable: edit a copy
+        work = Path(tmp) / "data.db"
+        shutil.copy2(cfg / "data.db", work)
+        con = sqlite3.connect(work)
+        tmpl = con.execute("select * from presets where operation='modulegroups' "
+                           "and name='workflow: scene-referred'").fetchone()
+        if tmpl is None:
+            sys.exit("data.db has no built-in module-group presets; start darktable once first")
+        cols = [c[1] for c in con.execute("pragma table_info(presets)")]
+        row = dict(zip(cols, tmpl))
+        row.update(name=PRESET, description="Lightroom-style develop panels",
+                   op_params=preset_params(), writeprotect=0)
+        con.execute("delete from presets where operation='modulegroups' and name=?", (PRESET,))
+        con.execute(f"insert into presets ({','.join(cols)}) "
+                    f"values ({','.join('?' * len(cols))})", [row[c] for c in cols])
+        con.commit()
+        assert con.execute("pragma integrity_check").fetchone()[0] == "ok"
+        con.close()
+        shutil.copy2(work, cfg / "data.db")
+    print(f"  data.db: preset '{PRESET}' written")
+
+
+def apply_shortcuts(cfg):
+    remove, add = set(), []
+    for line in (CONF / "shortcuts-lightroom.txt").read_text(encoding="utf-8").splitlines():
+        if line.startswith("-"):
+            remove.add(line[1:])
+        elif line.startswith("+"):
+            add.append(line[1:])
+    sc = cfg / "shortcutsrc"
+    lines = [l for l in sc.read_text(encoding="utf-8").splitlines() if l not in remove]
+    # a default that is simply missing gets re-added by darktable on start;
+    # "key=disabled;action" is how darktable itself records a removed default
+    disabled = ["{0}=disabled;{1}".format(*l.split("=", 1)) for l in sorted(remove)]
+    lines += [l for l in disabled + add if l not in lines]
+    sc.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print(f"  shortcutsrc: {len(remove)} defaults removed, {len(add)} bindings ensured")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    default = Path(os.environ["LOCALAPPDATA"]) / "darktable" if os.name == "nt" else None
+    ap.add_argument("config_dir", nargs="?", type=Path, default=default)
+    ap.add_argument("--only", default="lightroom,plugins,gpu")
+    ap.add_argument("--force", action="store_true", help="ignore darktable lock files")
+    a = ap.parse_args()
+    if a.config_dir is None:
+        ap.error("pass the darktable config folder")
+    cfg = a.config_dir
+    parts = set(a.only.split(","))
+    if not (cfg / "data.db").exists():
+        sys.exit(f"{cfg} is not a darktable config folder (no data.db)")
+    locks = [p.name for p in (cfg / "data.db.lock", cfg / "library.db.lock") if p.exists()]
+    if locks and not a.force:
+        sys.exit(f"darktable looks open ({', '.join(locks)} present). Close it first; "
+                 "if it crashed, delete the lock files or pass --force.")
+
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    bak, n = cfg / f"backup-{stamp}", 1
+    while bak.exists():
+        bak, n = cfg / f"backup-{stamp}-{n}", n + 1
+    bak.mkdir()
+    for f in ("darktablerc", "shortcutsrc", "data.db"):
+        if (cfg / f).exists():
+            shutil.copy2(cfg / f, bak / f)
+    print(f"backup: {bak}")
+
+    rc = {}
+    if "lightroom" in parts:
+        add_preset(cfg)
+        apply_shortcuts(cfg)
+        rc.update(read_conf(CONF / "lightroom.conf"))
+    if "plugins" in parts:
+        rc.update(read_conf(CONF / "plugins.conf"))
+    if "gpu" in parts:
+        rc.update(read_conf(CONF / "gpu-9060xt.conf"))
+    if rc:
+        set_rc(cfg, rc)
+    print("done. Start darktable to use it.")
+
+
+if __name__ == "__main__":
+    main()
