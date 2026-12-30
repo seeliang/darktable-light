@@ -9,6 +9,8 @@ My darktable 5.8 setup on Windows: an interface that feels like Lightroom, and G
 | Every Lightroom slider and where it is in darktable | [docs/lightroom-controls.md](docs/lightroom-controls.md) |
 | Plugins to fill those gaps: options and plan | [docs/plugins-plan.md](docs/plugins-plan.md) |
 | "lightroom basic+" panel: Basic, Tone Curve, HSL, Color Grading in one place | [docs/basic-plus.md](docs/basic-plus.md) |
+| "lightroom collections" panel: group photos, export a group to JPG | [docs/collections-export.md](docs/collections-export.md) |
+| "lightroom deleted" panel: a Deleted group, 30 days | [docs/deleted-group.md](docs/deleted-group.md) |
 | AMD GPU (OpenCL) fix | [docs/gpu-amd.md](docs/gpu-amd.md) |
 | Backing up photos and config to Google Drive | [docs/backup-google-drive.md](docs/backup-google-drive.md) |
 
@@ -125,6 +127,21 @@ Things that were not obvious and cost time:
 - 19:23 you closed darktable and the queued run went through. `apply.py --only lightroom,plugins,names` (backup `backup-20261227-192317`), then `fix-tone-mappers.py` (backup `backup-20261227-192318-tonemap` with library.db and data.db). Before: AgX + filmic 242, filmic only 5 (one more of your picks), AgX only 2, filmic + sigmoid 1, none 2. darktable applied 243 and closed by itself. After: **AgX 245, filmic 5, none 2, no photo with two tone mappers**. XMP sidecars were rewritten by darktable (e.g. `_DSC9369.ARW.xmp` 19:23:28). After darktable rewrote shortcutsrc on exit, all new keys were still there (Ctrl+Shift+V / Ctrl+Alt+V paste, Ctrl+U, Ctrl+Shift+R, F6–F8, Ctrl+[ / ], Y), along with `apply_camera_style=FALSE` and `ui_last/gui_language=en@lightroom` (darktablerc-common). No lock files left.
 - You confirmed: the basic+ panel shows in the right column, the histogram looks like Lightroom's, and crop works. You couldn't find Preferences: the top panel (logo, view switcher and the toolbar row with ⚙) was collapsed, leaving only the ▾ arrow at the top centre. **Ctrl+,** opens Preferences anyway; it's darktable's default `comma;ctrl=global/preferences`, the same key as Lightroom.
 
+**2026-12-30**
+- Built the "lightroom collections" panel (collections as tags, export all to JPG through darktable's export module). Tested in a throwaway darktable: 2 of 3 photos collected, exactly those 2 exported, EXIF kept. Installed with `apply.py --only panel`.
+- Built the "lightroom deleted" panel: a Deleted group with restore, and Delete expired after 30 days. It replaces a first idea (moving photos to another drive), dropped as too complex for other users. Tested in a throwaway darktable: of photos aged 31 and 29 days, only the first was deleted.
+- Fixed: basic+ showed in the Library too (left column, every slider at 0, which looked like a reset). A script manager restart made the panel visible in whichever view was open, and darktable remembers that per view (`plugins/lighttable/lightroom_basic_plus_visible`). The three panels now only turn on in their own view, and `config/panel.conf` sets that key to FALSE. Test: `tests/probe_basic_plus_view.lua`.
+- Renamed Develop to **Edit** (en@lightroom), and added a black & white switch to basic+ (darktable's monochrome module, key V).
+- Fixed `apply.py --only lightroom`: it looked for a built-in preset by its lowercase name, which changes with the interface language.
+- Lua can't trigger Lua shortcuts (`dt.gui.action` refuses `lua/...` paths), so the earlier probe only proved that Ctrl+U exists. Ctrl+U and V need a real key press to confirm.
+- Two test copies of darktable crashed at startup (heap corruption, 0xc0000374). Cause not proven; 12 further starts were fine. basic+ now registers its shortcuts 5 s after start as a precaution.
+- Deleting and collecting no longer need a trip to the Library: both panels are also in Edit (left column), and **Delete** moves the open photo to Deleted and opens the next one. Changing tags or views while darktable is still switching photos is avoided by waiting for `darkroom-image-loaded`.
+- `dt.gui.libs.collect.filter({})` doesn't clear the current filter in 5.8. Editing with an emptied "Deleted" view, right after a permanent delete, crashed a test copy; the panel now leaves that view and refuses to act in it.
+- The startup crash also happened once without any of this repo's panels loaded, so they aren't the cause.
+
+**2026-12-31**
+- Set up [Spec Kit](https://github.com/github/spec-kit) 1.5.1 (`.specify/`, `.claude/skills/`), without its git extension, so it never creates branches. The project's rules are in [.specify/memory/constitution.md](.specify/memory/constitution.md).
+
 ## Progress
 
 Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. Update this list as work moves; record the details in the log above.
@@ -136,6 +153,9 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 - ✅ Crop works (confirmed by you).
 - ✅ The "lightroom basic+" panel shows in the right column (confirmed by you).
 - ⏳ basic+ sliders: move a few in each section, try auto and reset panel. Say which feel too strong or too weak.
+- ⏳ "lightroom collections" panel in the Library: create a collection, export all to JPG.
+- ⏳ "lightroom deleted" panel in the Library: move, show, restore.
+- ⏳ Keys V (black & white) and Ctrl+U (auto) in Edit.
 - ⏳ OpenCL is active: Ctrl+, opens Preferences, then check the processing tab for the GPU.
 - ✅ The histogram looks like Lightroom's (confirmed by you).
 

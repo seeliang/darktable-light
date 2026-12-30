@@ -10,9 +10,9 @@
 # Action paths, shortcuts, presets and the basic+ panel use darktable's
 # untranslated names, so they keep working whichever language is picked.
 
-# views: Lightroom's module picker
+# views (darkroom is Develop in Lightroom; Edit is clearer)
 lighttable = Library
-darkroom = Develop
+darkroom = Edit
 
 # modules
 haze removal = Dehaze

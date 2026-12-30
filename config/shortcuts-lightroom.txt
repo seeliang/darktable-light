@@ -61,7 +61,7 @@
 +v;ctrl;alt=lib/copy_history/selective paste...
 # Ctrl+U Auto Tone: the basic+ panel's auto (a Lua shortcut action)
 +u;ctrl=lua/lightroom basic+ auto
-# Ctrl+Shift+R Reset: both ask first (ask_before_discard). Develop: the history
+# Ctrl+Shift+R Reset: both ask first (ask_before_discard). Edit: the history
 # module's reset; Library: the history stack module's "discard history".
 # (Not views/thumbtable/discard history: that one discards without asking.)
 # darktable's right-panel toggle moves from Ctrl+Shift+R to F8 (Lightroom's key)
@@ -72,10 +72,20 @@
 +F6=global/panels/filmstrip and timeline
 +F7=global/panels/left
 +F8=global/panels/right
-# Ctrl+[ / Ctrl+] rotate left / right: Develop (orientation module) and Library
+# Ctrl+[ / Ctrl+] rotate left / right: Edit (orientation module) and Library
 +bracketleft;ctrl=iop/flip/rotate 90 degrees CCW
 +bracketright;ctrl=iop/flip/rotate 90 degrees CW
 +bracketleft;ctrl=lib/image/rotate selected images 90 degrees CCW
 +bracketright;ctrl=lib/image/rotate selected images 90 degrees CW
 # Y before / after (same as \)
 +y=lib/snapshots/toggle last snapshot
+# V black & white (the basic+ switch). darktable uses V for live view, which only
+# exists when shooting tethered
+-v=lib/live_view/toggle live view
++v=lua/lightroom basic+ black and white
+# Delete: move to the Deleted group (deleted.lua), in Library and Edit. darktable
+# used it to remove photos from the library, and in Edit for mask shapes (a
+# right-click on the shape still removes it)
+-Delete=lib/image/remove
+-Delete=iop/blend/masks/delete selection
++Delete=lua/lightroom move to Deleted

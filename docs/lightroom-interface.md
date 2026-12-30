@@ -110,11 +110,13 @@ Compared with Lightroom:
 | Ctrl+Shift+I | import | darktable default |
 | \ | before / after | compares with the last snapshot (see auto_snapshot) |
 | Tab | hide panels | darktable default |
-| Ctrl+U | Auto Tone: basic+'s *auto* (whites / blacks of the active tone mapper) | Develop. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
-| Ctrl+Shift+R | Reset: clear the edit history | Develop: the history module's reset; Library: history stack's *discard history*. Both ask first (`ask_before_discard`), and Ctrl+Z undoes it. Not `views/thumbtable/discard history`, which discards without asking |
+| Ctrl+U | Auto Tone: basic+'s *auto* (whites / blacks of the active tone mapper) | Edit. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
+| Ctrl+Shift+R | Reset: clear the edit history | Edit: the history module's reset; Library: history stack's *discard history*. Both ask first (`ask_before_discard`), and Ctrl+Z undoes it. Not `views/thumbtable/discard history`, which discards without asking |
 | F6 / F7 / F8 | hide filmstrip / left panel / right panel | Lightroom's keys. darktable's right-panel toggle moved here from Ctrl+Shift+R; Ctrl+Shift+L / B / T still work |
-| Ctrl+[ / Ctrl+] | rotate 90° left / right | Develop: orientation module; Library: the selected photos |
+| Ctrl+[ / Ctrl+] | rotate 90° left / right | Edit: orientation module; Library: the selected photos |
 | Y | before / after | same as `\` |
+| Delete | move to the Deleted group | Edit: the open photo, then the next one opens; Library: the selected photos. See [deleted-group.md](deleted-group.md) |
+| V | black & white on / off | Edit. basic+'s switch. darktable's live view (tethered shooting) had this key |
 
 **Not mapped:** W (Lightroom's white balance picker) stays darktable's full preview; P / U (pick / unflag) have no darktable counterpart, since darktable uses stars and reject. All the action paths above were checked in a test darktable (Ctrl+U and rotate triggered; none logged as "not found").
 
@@ -148,7 +150,7 @@ darktable's labels come from language files. `scripts/lightroom-names.py` builds
 
 | darktable | en@lightroom |
 |---|---|
-| lighttable / darkroom (views) | **Library / Develop** |
+| lighttable / darkroom (views) | **Library / Edit** (Lightroom says Develop) |
 | haze removal | Dehaze |
 | color equalizer | HSL / color |
 | color balance rgb | Color grading |

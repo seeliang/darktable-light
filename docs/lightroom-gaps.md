@@ -36,7 +36,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Dehaze | haze removal: strength | yes | |
 | Vibrance / Saturation | color balance rgb: global vibrance, global saturation | yes | Also *chroma* and *brilliance* |
 | **Auto** | none for the whole panel | **missing** | Auto tools in single modules: AgX *auto tune levels* (whites and blacks, in the quick panel), rgb levels *auto*, tone equalizer *auto-adjust* |
-| Black & White (V) | monochrome; color calibration *gray* tab | yes | No one-key toggle |
+| Black & White (V) | basic+ *black & white* switch, key V (monochrome module) | yes | |
 
 ## Tone Curve
 

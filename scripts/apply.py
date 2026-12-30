@@ -14,7 +14,8 @@ Components:
   lightroom  "lightroom-like" module-group preset (data.db), Lightroom shortcuts
              (shortcutsrc), panel behaviour (darktablerc)  -> docs/lightroom-interface.md
   plugins    start four bundled Lua scripts                -> docs/lightroom-interface.md
-  panel      "lightroom basic+" Lua panel (lua/lightroom/) -> docs/basic-plus.md
+  panel      "lightroom basic+", "collections" and "deleted" Lua panels (lua/lightroom/)
+             -> docs/basic-plus.md, docs/collections-export.md, docs/deleted-group.md
   gpu        OpenCL on the RX 9060 XT only                 -> docs/gpu-amd.md
   names      Lightroom names for darktable's labels: builds the en@lightroom
              language into darktable's share/locale and selects it
@@ -114,8 +115,9 @@ def add_preset(cfg):
         work = Path(tmp) / "data.db"
         shutil.copy2(cfg / "data.db", work)
         con = sqlite3.connect(work)
+        # any built-in one will do; their names change with the interface language
         tmpl = con.execute("select * from presets where operation='modulegroups' "
-                           "and name='workflow: scene-referred'").fetchone()
+                           "and writeprotect=1 order by rowid").fetchone()
         if tmpl is None:
             sys.exit("data.db has no built-in module-group presets; start darktable once first")
         cols = [c[1] for c in con.execute("pragma table_info(presets)")]
@@ -137,8 +139,9 @@ def install_panel(cfg):
     scans the user lua folder) and return the darktablerc keys that enable it."""
     dst = cfg / "lua" / "lightroom"
     dst.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(REPO / "lua" / "lightroom" / "basic_plus.lua", dst / "basic_plus.lua")
-    print(f"  lua: {dst / 'basic_plus.lua'}")
+    for f in ("basic_plus.lua", "collections.lua", "deleted.lua"):
+        shutil.copy2(REPO / "lua" / "lightroom" / f, dst / f)
+        print(f"  lua: {dst / f}")
     return read_conf(CONF / "panel.conf")
 
 

@@ -120,6 +120,9 @@ local TONE_MAPPERS = {
 local OTHER_TONE_MODULES = { "sigmoid", "basecurve" }
 
 local BASIC = {
+  -- darktable's monochrome module; it runs after HSL, so the HSL luminance
+  -- sliders act as Lightroom's B&W mix
+  { label = "black & white", kind = "toggle", module = "monochrome" },
   { label = "temp (K)", paths = { "iop/temperature/temperature" }, kind = "native",
     soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50 },
   { label = "tint", paths = { "iop/temperature/tint" }, kind = "log2", base = 1.0, k = -1 / 150,
@@ -888,6 +891,27 @@ local function on_history_changed(event, image)
   request_sync()
 end
 
+local function toggle_bw()
+  if not in_darkroom() then return end
+  set_module("monochrome", not module_on("monochrome"))
+  request_sync()
+end
+
+-- Shortcut actions, bound in config/shortcuts-lightroom.txt:
+--   lua/lightroom basic+ auto              Ctrl+U, Lightroom's Auto Tone
+--   lua/lightroom basic+ black and white   V
+-- Registered a few seconds after start: darktable adds actions from the Lua
+-- thread without a lock, which can crash it while the GUI is still loading.
+local shortcuts_on = false
+local function register_shortcuts()
+  dt.control.sleep(5000)
+  if shortcuts_on or not running then return end
+  shortcuts_on = true
+  dt.register_event(MODULE .. "_auto", "shortcut",
+    function() if in_darkroom() then dt.control.dispatch(auto) end end, AUTO_SHORTCUT)
+  dt.register_event(MODULE .. "_bw", "shortcut", function() toggle_bw() end, "lightroom basic+ black and white")
+end
+
 local function start()
   running = true
   dt.register_event(MODULE, "darkroom-image-loaded", on_image_loaded)
@@ -895,10 +919,7 @@ local function start()
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
   -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
   dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
-  -- shortcut action "lua/lightroom basic+ auto": Ctrl+U, Lightroom's Auto Tone
-  -- (bound in config/shortcuts-lightroom.txt)
-  dt.register_event(MODULE .. "_auto", "shortcut",
-    function() if in_darkroom() then dt.control.dispatch(auto) end end, AUTO_SHORTCUT)
+  dt.control.dispatch(register_shortcuts)
   dt.control.dispatch(poll_loop)
 end
 start()
@@ -913,17 +934,23 @@ local function destroy()
   dt.destroy_event(MODULE, "darkroom-image-loaded")
   dt.destroy_event(MODULE, "darkroom-image-history-changed")
   dt.destroy_event(MODULE, "pixelpipe-processing-complete")
-  dt.destroy_event(MODULE .. "_auto", "shortcut")
+  if shortcuts_on then
+    dt.destroy_event(MODULE .. "_auto", "shortcut")
+    dt.destroy_event(MODULE .. "_bw", "shortcut")
+    shortcuts_on = false
+  end
 end
 
 local function restart()
   if not running then start() end
-  dt.gui.libs[MODULE].visible = true
+  -- "visible" is remembered for the view that is open now. Only darkroom: turned
+  -- on in lighttable, the panel would show there (left, all sliders at 0)
+  if in_darkroom() then dt.gui.libs[MODULE].visible = true end
 end
 
 -- used by tests/probe.lua; harmless otherwise
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel,
-                      tm_switch = tm_switch }
+                      tm_switch = tm_switch, toggle_bw = toggle_bw }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"
