@@ -65,3 +65,17 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 - **Finding**: darktable's module list always shows one page, and only a module's "show" action turns the page ("focus" doesn't).
 - **Decision**: one page per tool, and a first page with one unneeded module (external raster masks) that `config/hide-darktable.css` makes invisible, so the list looks empty.
 - **Keys**: plugin keys apply in every view. Enter stays on `iop/crop;focus;off`, or it would stop selecting photos in the Library. The panel closes the crop tool when crop loses the focus.
+
+## R12. Color and Luminance Range (2026-12-31)
+
+- **Decision**: a parametric channel in the mask, hue (`iop/blend/shapes/hz`) or luminance (`Jz`), and darktable's own area picker (`iop/blend/pickers/set range`).
+- **Findings**: the picker only answers while such a channel is there, which is how the panel recognizes these masks. Turning *edit on canvas* on stops the picker.
+- **Grain**: a range alone breaks up into speckles at Exposure -2. Blur alone stays patchy; feathering radius 50 with blur 5 is clean. The Feather slider sets both.
+- **Limits**: no action sets the width of the range, so there is no Refine slider. Hue ignores how strong a color is, so near-gray areas can be partly included.
+
+- **Masking (2026-12-31)**: a copy keeps working while its row is on a page that isn't shown, as long as it gets the focus after the page is turned. So the panel turns to the empty page, then focuses the mask.
+
+## R13. Freeze with photos on Google Drive (2026-12-31)
+
+- darktable locked up on *Delete* of a mask. Thread stacks: the window waits in `dt_dev_pixelpipe_stop_and_lock_all` for the image processing, which waited in `dt_imageio_open_rawspeed` for a raw file on `G:`. One photo there couldn't be read within 40 s.
+- Not caused by the panel, and a plugin can't prevent it. Photos have to be on the computer: see docs/backup-google-drive.md.

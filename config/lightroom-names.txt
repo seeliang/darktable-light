@@ -20,16 +20,18 @@ image information = Info
 tagging = Keywords
 neural restore = Denoise
 styles = Presets
+import = Add photos
+collections = All photos
 
 # modules
 haze removal = Dehaze
 color equalizer = HSL / color
 color balance rgb = Color grading
-rotate and perspective = Transform
+rotate and perspective = Geometry
 lens correction = Lens corrections
 denoise (profiled) = Noise reduction
 rgb primaries = Calibration
-retouch = Spot removal
+retouch = Remove
 spot removal = Spot removal (old)
 sharpen = Sharpening
 

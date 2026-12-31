@@ -874,18 +874,15 @@ local function restore_open()
 end
 restore_open()
 
-local buttons = dt.new_widget("box"){
-  orientation = "horizontal",
-  dt.new_widget("button"){
-    label = cap("auto"),
-    tooltip = "auto tune levels of the active tone mapper (AgX or filmic):\nsets whites and blacks from the image",
-    clicked_callback = function() auto() end,
-  },
-  dt.new_widget("button"){
-    label = cap("reset panel"),
-    tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
-    clicked_callback = function() reset_panel() end,
-  },
+local auto_button = dt.new_widget("button"){
+  label = cap("auto"),
+  tooltip = "auto tune levels of the active tone mapper (AgX or filmic):\nsets whites and blacks from the image",
+  clicked_callback = function() auto() end,
+}
+local reset_button = dt.new_widget("button"){
+  label = cap("reset panel"),
+  tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
+  clicked_callback = function() reset_panel() end,
 }
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -908,6 +905,18 @@ local GAIN_EV = MASK_MARK - math.log(0.1845, 2)
 local MAX_MASKS = 8
 local DISPLAY = "iop/blend/tools/display mask"
 local EDIT = "iop/blend/tools/edit on canvas"
+local PICK = "iop/blend/pickers/set range"     -- only answers while a color or luminance range is there
+local RANGES = { color = "hz", luminance = "Jz" }   -- darktable's hue and luminance channels
+
+-- darktable turns to the page of a module that is shown or folded. The first page holds one
+-- module nobody needs here, made invisible by config/hide-darktable.css, so it is empty
+-- (page order: TOOLS in scripts/apply.py). Takes the focus away
+local EMPTY_PAGE = "iop/rasterfile"
+local function empty_list()
+  dt.gui.action(EMPTY_PAGE, FIRST, "show", "on", 1)
+  dt.gui.action(EMPTY_PAGE, FIRST, "show", "off", 1)
+  dt.gui.action(EMPTY_PAGE, FIRST, "focus", "off", 1)
+end
 
 mask.list = {}                 -- which copy each mask is
 mask.sel = 0                   -- the selected one, 0 = none
@@ -941,6 +950,17 @@ local FEATHER = {
   { "fade-out border", function(v) return 100 * math.sqrt(v) end, function(lr) return (lr / 100) ^ 2 end },
   { "compression", function(v) return 100 * v end, function(lr) return lr / 100 end } }
 
+local function has_range() return not is_nan(shape_act(PICK)) end
+local function stop_picking() if has_range() and shape_act(PICK) == 1 then shape_act(PICK, "off") end end
+
+-- a range alone is grainy; darktable's smoothing along the edges in the photo fixes that
+local RANGE_FEATHER = 50
+local function range_feather(v)
+  if not v then return dt.gui.action("iop/blend/feathering radius", 0, "value", "set", "") end
+  dt.gui.action("iop/blend/feathering radius", 0, "value", "set", v)
+  dt.gui.action("iop/blend/blurring radius", 0, "value", "set", v / 10)
+end
+
 mask.shape_controls = {        -- the shape being drawn, or the one picked on the photo
   { label = "size", soft = { 1, 100 },
     get = function() return 100 * math.sqrt(ctl_get("size")) end,
@@ -951,11 +971,13 @@ mask.shape_controls = {        -- the shape being drawn, or the one picked on th
         local v = ctl_get(f[1])
         if not is_nan(v) then return f[2](v) end
       end
+      if has_range() then return range_feather() end
     end,
     set = function(_, v)
       for _, f in ipairs(FEATHER) do
         if not is_nan(ctl_get(f[1])) then ctl_set(f[1], clamp(f[3](v), 0.0001, 1)) return end
       end
+      if has_range() then range_feather(v) end
     end } }
 mask.controls = {
   { label = "exposure", soft = { -4, 4 }, digits = 2, step = 0.05,
@@ -1019,6 +1041,7 @@ function mask.refresh()
   m.add_button.sensitive = n > 0
   m.add_button.label = n > 0 and "Add to mask " .. m.sel or "Add"
   for _, w in ipairs(m.needs) do w.sensitive = n > 0 and m.placed end
+  m.pick_stack.active = n > 0 and m.ranged and 2 or 1
   for _, c in ipairs(m.controls) do
     c.widget.sensitive = n > 0 and m.placed
     if n == 0 or not m.placed then set_widget(c, 0) c.stale = true end
@@ -1039,7 +1062,7 @@ function mask.check_placed()
   local now = false
   if valid() then
     local drawing = armed()
-    if shape_act(EDIT) == 1 then now = true
+    if shape_act(EDIT) == 1 or has_range() then now = true     -- turning EDIT on stops the eyedropper
     elseif not drawing then now = shape_act(EDIT, "on") == 1
     else now = mask.placed end
     if mask.first_stroke and not drawing then                  -- done, or stopped with a right-click
@@ -1047,8 +1070,9 @@ function mask.check_placed()
       if now then shape_act("iop/blend/shapes/add brush", "ctrl-on") end
     end
   end
-  if now ~= mask.placed then
-    mask.placed = now
+  local ranged = now and has_range()
+  if now ~= mask.placed or ranged ~= mask.ranged then
+    mask.placed, mask.ranged = now, ranged
     mask.refresh()
     request_sync()
   end
@@ -1097,21 +1121,27 @@ function mask.select(n)
   if not mask.on then return end
   local overlay = shape_act(DISPLAY) == 1
   if overlay then shape_act(DISPLAY, "off") end
+  if valid() then stop_picking() end
   mask.adding = nil
   mask.placed = false
   mask.first_stroke = false
   mask.scan(n)
   if mask.sel == 0 then mask.adding = "new" end                -- nothing yet: offer the shapes
+  if valid() and has_range() then shape_act(EDIT, "on") end    -- shapes in the same mask
   mask.check_placed()
   if overlay and mask.placed then shape_act(DISPLAY, "on") end
   mask.refresh()
   request_sync()
 end
 
-function mask.open() mask.select(mask.sel) end
+function mask.open()
+  empty_list()
+  mask.select(mask.sel)
+end
 
 function mask.close()
   if valid() then
+    stop_picking()
     shape_act(DISPLAY, "off")
     copy_focus(mask.list[mask.sel], "off")
   end
@@ -1127,8 +1157,8 @@ function mask.choose(what)
   mask.refresh()
 end
 
--- a shape was picked: make a mask for it, or draw into the selected one
-function mask.draw(shape)
+-- a shape was picked: make a mask for it, or use the selected one
+function mask.prepare()
   if not in_darkroom() or not mask.on then return end
   local fresh = mask.adding ~= "add"
   if fresh and #mask.list > 0 and mask.ready() and not mask.placed then fresh = false end  -- still empty: use it
@@ -1142,6 +1172,7 @@ function mask.draw(shape)
     if n ~= before + 1 then dt.print("masking: couldn't make a mask on this photo") return end
     copy_set(n, "white fulcrum", MASK_MARK)
     mask.placed = false
+    empty_list()                                               -- hides darktable's rows; scan() brings the focus back
     mask.scan(MAX_MASKS)
   end
   if not mask.ready() then return end
@@ -1149,11 +1180,39 @@ function mask.draw(shape)
   mask.refresh()
   local on = armed()
   if on then shape_act("iop/blend/shapes/add " .. on, "off") end
+  stop_picking()
+  return true
+end
+
+function mask.draw(shape)
+  if not mask.prepare() then return end
   -- darktable doesn't tell when a brush that keeps painting has made its first
   -- stroke, so the first one is painted alone and check_placed() goes on from there
   mask.first_stroke = shape == "brush" and not mask.placed
   shape_act("iop/blend/shapes/add " .. shape, shape == "brush" and mask.placed and "ctrl-on" or "on")
   request_sync()
+end
+
+-- a range covers the whole photo until a color is picked from it
+function mask.range(kind)
+  if not mask.prepare() then return end
+  mask.first_stroke = false
+  shape_act("iop/blend/shapes/" .. RANGES[kind], "activate")
+  for _ = 1, 50 do                                             -- takes longer while the photo is being drawn
+    dt.control.sleep(100)
+    if has_range() then break end
+  end
+  if not has_range() then dt.print("masking: couldn't add a range on this photo") return end
+  range_feather(RANGE_FEATHER)
+  mask.check_placed()
+  mask.pick()
+end
+
+function mask.pick()
+  if not mask.ready() or not has_range() then return end
+  if shape_act(PICK) == 1 then shape_act(PICK, "off") return end
+  shape_act(PICK, "on")
+  dt.print("drag a box over the color or brightness to select")
 end
 
 function mask.invert()
@@ -1164,6 +1223,7 @@ function mask.delete()
   if #mask.list == 0 or not mask.ready() then return end       -- never the photo's own copy
   dt.gui.action(MCB, mask.list[mask.sel], "instance", "delete", 1)
   dt.control.sleep(400)
+  empty_list()
   mask.select(mask.sel)
 end
 
@@ -1180,7 +1240,9 @@ mask.chooser = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = fals
   dt.new_widget("box"){ orientation = "vertical",
     mask_button("     Brush", "paint the area to change; right-click stops", mask.draw, "brush"),
     mask_button("     Linear gradient", "for a sky or foreground: click or drag on the photo", mask.draw, "gradient"),
-    mask_button("     Radial gradient", "an oval area: click on the photo", mask.draw, "ellipse") } }
+    mask_button("     Radial gradient", "an oval area: click on the photo", mask.draw, "ellipse"),
+    mask_button("     Color range", "everything of one color: drag a small box over it on the photo", mask.range, "color"),
+    mask_button("     Luminance range", "everything as bright as this: drag a small box over it on the photo", mask.range, "luminance") } }
 mask.create_button.halign = "start"
 mask.rows = {}
 for i = 1, MAX_MASKS do mask.rows[i] = mask_button("Mask " .. i, "work on this mask", mask.select, i) end
@@ -1195,6 +1257,8 @@ mask.overlay = dt.new_widget("check_button"){ label = "Show overlay", value = fa
       end
     end)
   end }
+mask.pick_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(),
+  mask_button("Pick from photo", "drag a box over the color or brightness to select; a bigger box selects more.\npress again to stop", mask.pick) }
 mask.needs = { mask.overlay,
   mask_button("Invert", "change everything outside the shapes instead", mask.invert) }
 mask.delete_button = mask_button("Delete", "remove this mask and its changes", mask.delete)
@@ -1206,6 +1270,7 @@ mask_page = dt.new_widget("box"){ orientation = "vertical" }   -- only when ther
 mask.details = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), mask_page }
 page[#page + 1] = mask.details
 mask_page[#mask_page + 1] = mask.add_button
+mask_page[#mask_page + 1] = mask.pick_stack
 mask_page[#mask_page + 1] = mask.overlay
 for _, c in ipairs(mask.shape_controls) do c.shape = true mask_page[#mask_page + 1] = make_slider(c) end
 for i, c in ipairs(mask.controls) do
@@ -1228,16 +1293,6 @@ local function show_tool(t, on)
   local inst = FIRST
   dt.gui.action("iop/" .. t.module, inst, "show", on and "on" or "off", 1)
   dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
-end
-
--- darktable turns to the page of a module that is shown or folded. The first page holds one
--- module nobody needs here, made invisible by config/hide-darktable.css, so it is empty
--- (page order: TOOLS in scripts/apply.py)
-local EMPTY_PAGE = "iop/rasterfile"
-local function empty_list()
-  dt.gui.action(EMPTY_PAGE, FIRST, "show", "on", 1)
-  dt.gui.action(EMPTY_PAGE, FIRST, "show", "off", 1)
-  dt.gui.action(EMPTY_PAGE, FIRST, "focus", "off", 1)
 end
 
 local function close_tool(done)
@@ -1287,7 +1342,8 @@ end
 local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
 
 -- everything for the whole photo: out of the way while a tool is open, like Lightroom
-local whole = dt.new_widget("box"){ orientation = "vertical", buttons, make_toggle(top_controls[1]), tm_switch }
+local whole = dt.new_widget("box"){ orientation = "vertical", 
+  dt.new_widget("box"){ orientation = "horizontal", auto_button, make_toggle(top_controls[1]) }, tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
     whole[#whole + 1] = s.header
@@ -1295,6 +1351,7 @@ for _, s in ipairs(sections) do
   end
 end
 whole[#whole + 1] = solo
+whole[#whole + 1] = reset_button
 local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole,
   mask_button("Done", "back to the sliders", function() mask.done() end) }
 local main = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, whole_stack }

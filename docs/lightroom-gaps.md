@@ -101,7 +101,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
 | Brush, Linear Gradient, Radial Gradient | drawn masks: brush, gradient, circle / ellipse / path, on any module | yes | |
-| Luminance range, Color range | parametric masks (lightness, chroma, hue, R/G/B…) | yes | More flexible than Lightroom |
+| Luminance range, Color range | parametric masks (lightness, chroma, hue, R/G/B…) | yes, in our Masking panel | More flexible than Lightroom |
 | Depth range | none | missing | |
 | Select Subject / Sky / Background, Objects (AI) | **AI object mask** (5.8, SAM 2.1): click the object | partial | No one-click sky or subject |
 | People (face, skin, eyes, hair…) | none | missing | |

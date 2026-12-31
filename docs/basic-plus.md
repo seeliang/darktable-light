@@ -4,7 +4,7 @@ A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one plac
 
 In darktable the panel is titled **Edit**. "basic+" is its internal name (files, settings, shortcuts).
 
-**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush` and `linear`.
+**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush`, `linear` and `range`.
 
 ## Where it is
 
@@ -14,24 +14,25 @@ Edit view, **right column**, under the histogram and above the tools.
 ┌ histogram ─────────────────────────┐
 ├ ▾ Edit ────────────────────────────┤
 │ [Crop] [Remove] [Masking] [Geometry]│
-│ [Auto] [Reset panel]               │
-│ ☐ B&W                              │
+│ [Auto]  ☐ B&W                      │
 │ Profile                       AgX  │
 │ ▾ Light     exposure … blacks      │
 │     ▸ Curve                        │
 │ ▸ Color     (Color mixer, Color grading inside)
 │ ▸ Effects   ▸ Detail               │
 │ ▸ Optics    ▸ Geometry             │
+│ ☐ One section at a time            │
+│ [Reset panel]                      │
 ├────────────────────────────────────┤
 │ the open tool                      │
 ```
 
-**Tools:** a click folds the sections and opens darktable's own tool below. Click again to close it; the sections come back.
+**Tools:** Crop, Remove and Geometry replace the sections with darktable's own tool. **Done**, or a second click on the tool, brings the sections back.
 
 **Masking** replaces everything below the tools with a Masks panel, like Lightroom:
 
 ```
-│ [ +  Create new mask ]             │  Brush, Linear gradient, Radial gradient
+│ [ +  Create new mask ]             │  Brush, Linear / Radial gradient, Color / Luminance range
 │ [ ●  Mask 1 ]                      │  click a mask to work on it
 │ [ Mask 2 ]                         │
 │ [ Add to mask 1 ]                  │  another shape in the same mask
@@ -42,6 +43,7 @@ Edit view, **right column**, under the histogram and above the tools.
 │ [Invert] [Delete] [Done]           │
 ```
 
+- **Color range** selects everything of one color, **Luminance range** everything of one brightness. Drag a box over it on the photo; a bigger box selects more. **Pick from photo** picks again, or stops picking. Feather smooths the selection along the edges in the photo (default 50). Lightroom's Refine slider has no match: darktable doesn't let a plugin set the width of the range. *Add* joins areas; Lightroom's Intersect isn't available.
 - Pick a shape, then draw on the photo. The brush keeps painting until you right-click. Scroll also changes the size, Shift+scroll the soft edge.
 - The Light and Color sliders wait until the mask has a shape. Size and Feather are gray when no shape is picked: click one on the photo.
 - **Not like Lightroom:** no Subtract, no subject, sky, people or object masks, no names or small pictures for masks, no Texture, Clarity or Dehaze per mask. At most 8 masks per photo.

@@ -37,7 +37,8 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T017 Docs: what is hidden, how to show it, new keys
 - [x] T018 Install in the owner's darktable (ask first)
 - [x] T019 By hand: real clicks, E, G, D, V, Ctrl+2, crop with a real mouse (owner, 2026-12-31; masking failed, see T021)
-- [ ] T020 By hand: order of the tool icons and place of Profile and B&W in the real Lightroom app
+- [x] T020 Place of Auto, B&W and Profile, from Adobe's Academy guide "Editing Foundations": B&W next to Auto at the top, Profile right above Light
+- [ ] T033 Order of the tool icons in the real Lightroom app (no source found; needs a look at the app)
 
 ## From the hands-on review
 
@@ -46,8 +47,11 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T022 Install T023 in the owner's darktable (2026-12-31 20:25)
 - [ ] T024 Masking by hand (owner)
 - [x] T027 A tool takes over the column (Crop, Remove, Geometry, with Done); no module list or tabs below the panel; names aligned left; C, R and Q open these tools
-- [ ] T028 Install T027 in the owner's darktable (ask first)
-- [ ] T029 While masking, darktable's "Color grading" rows still show below the panel
-- [ ] T030 Color Range mask: `iop/blend/shapes/<channel>` plus the picker `iop/blend/pickers/set range` (read in the source, not tried)
+- [x] T028 Install T027 in the owner's darktable (2026-12-31)
+- [x] T029 While masking, darktable's "Color grading" rows no longer show below the panel
+- [x] T034 Panel names: Add photos, All photos, Remove, Geometry; Reset panel at the bottom
+- [ ] T032 Install T029 in the owner's darktable (ask first)
+- [x] T030 Color Range and Luminance Range masks (`PART=range`)
+- [x] T031 Install T030 in the owner's darktable (2026-12-31)
 - [x] T025 Find why darktable sometimes closes when switching photos: the module order panel, after "Show all" and "Hide"
 - [x] T026 Install the T025 fix in the owner's darktable (2026-12-31)

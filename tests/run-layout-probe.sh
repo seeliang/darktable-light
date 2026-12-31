@@ -2,7 +2,7 @@
 # Test the Lightroom layout in a throw-away darktable: own settings written by the
 # real installer, in-memory library, copies of the photos (deleted afterwards).
 # WATCH=1 writes crash.txt: where in darktable a crash happened
-# PART=panels (default: layout, switch, one click), PART=tools (crop, sliders) mask, brush or linear
+# PART=panels (default: layout, switch, one click), PART=tools (crop, sliders) mask, brush, linear or range
 #   tests/run-layout-probe.sh 'G:\My Drive\photos' _DSC9541.ARW _DSC9540.ARW
 # Screenshots go to the folder in OUT (default: a new temp folder).
 set -euo pipefail

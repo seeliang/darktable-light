@@ -190,7 +190,7 @@ Delete and V keep what they do now. R stays as a second key for crop.
 | Hide panels | yes | tested; the timeline needs another route (see research.md) |
 | Reorder panels, move panels to the other side in Library | yes, with darktable settings | tested |
 | Reduce the module list to the missing tools | yes, darktable's module layout preset | tested |
-| Keep modules in use reachable | yes, but only after "Show all darktable panels" (1 click), because the "active modules" button is hidden with the module tabs. **Differs from FR-006, owner to confirm** | not tested |
+| Keep modules in use reachable | yes, but only after "Show all darktable panels" (1 click), because the "active modules" button is hidden with the module tabs. **Differs from FR-006; owner agreed 2026-12-31** | not tested |
 | One switch for all panels | yes, our own | tested, 1 to 2 seconds per view |
 | Act on the clicked photo | yes, a darktable setting | read in the source; needs a real click to confirm |
 | One click opens a photo in Edit | yes, our own | tested with simulated selections; needs a real click to confirm |
@@ -213,7 +213,7 @@ Delete and V keep what they do now. R stays as a second key for crop.
 ## Assumptions
 
 - "Lightroom" is the current desktop app. Adobe's search results confirm the section order Light to Geometry and the keys E, G, D, C and Ctrl+1 to Ctrl+6. Other published guides confirm most of the contents of the sections.
-- **To check in the real app:** the order of the right-hand tool icons, and where Auto, Profile and B&W sit. Published guides disagree or are old. The tables show the best current guess.
+- **To check in the real app:** the order of the right-hand tool icons. Adobe's Academy guide "Editing Foundations" confirms the rest: B&W next to Auto at the top, Profile right above Light.
 - Lens Blur, generative remove and one-click sky or subject masks are not part of this feature. They are known gaps.
 - Renaming our panel's sections doesn't change what the sliders do.
 - Tone mapper is darktable's nearest match for Profile, so it stays visible.

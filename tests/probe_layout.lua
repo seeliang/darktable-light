@@ -53,7 +53,7 @@ dt.control.dispatch(function()
     dt.gui.selection({ dt.database[1] })
     dt.gui.views.darkroom.display_image(dt.database[1])
     dt.gui.current_view(dt.gui.views.darkroom) dt.control.sleep(5500)
-    if PART == "mask" or PART == "brush" or PART == "linear" then
+    if PART == "mask" or PART == "brush" or PART == "linear" or PART == "range" then
     local M, T, C, SC, MC = P.mask, nil, {}, {}, {}
     local CB = "iop/colorbalancergb/"
     for _, x in ipairs(P.tools) do if x.name == "masking" then T = x end end
@@ -109,6 +109,32 @@ dt.control.dispatch(function()
     check("Delete removes only that mask", #M.list == 1 and state(1) == photo and near(get("global saturation", 2), 0) and state(2) ~= ZERO, state(2))
     M.delete() wait()
     check("deleting the last one keeps the photo's values", #M.list == 0 and state(1) == photo and M.adding == "new")
+    elseif PART == "range" then
+    local PK = "iop/blend/pickers/set range"
+    local function q(p) return dt.gui.action(p, 0, "", "", "") end
+    M.range("color") wait(1500)
+    check("Color range makes a mask", #M.list == 1 and M.placed and M.ranged)
+    check("the eyedropper stays on", q(PK) == 1, q(PK)) shot("range-picker")
+    tap("r1", 1650, 300, 1850, 480) wait(2500) shot("range-picked")
+    M.pick() wait() check("pressing it again stops it", q(PK) == 0, q(PK))
+    dt.gui.action("iop/blend/tools/display mask", 0, "", "on", 1) wait(3000) shot("range-overlay")
+    dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1) wait()
+    MC.exposure.widget.value = -2 wait(3000) shot("range-dark")
+    check("sliders reach the mask", not near(get("power/luminance", M.list[1]), 0) and state(1) == photo)
+    check("Feather is on and smooths the range", near(SC.feather.widget.value, 50) and near(dt.gui.action("iop/blend/blurring radius", 0, "value", "set", ""), 5), SC.feather.widget.value)
+    SC.feather.widget.value = 80 wait(1500)
+    check("the Feather slider works", near(dt.gui.action("iop/blend/feathering radius", 0, "value", "set", ""), 80))
+    M.invert() wait(2500) shot("range-inverted") M.invert() wait()
+    P.press_tool(T) wait() P.press_tool(T) wait(1500)
+    check("the range is there on the next visit", #M.list == 1 and M.ranged and M.placed and near(SC.feather.widget.value, 80), SC.feather.widget.value)
+    M.choose("new") M.range("luminance") wait(1500)
+    check("Luminance range makes a second mask", #M.list == 2 and M.ranged, #M.list)
+    check("it is smoothed and the eyedropper is on", near(SC.feather.widget.value, 50) and q(PK) == 1, SC.feather.widget.value .. " " .. q(PK))
+    tap("r2", 1250, 900, 1300, 940) wait(2500) M.pick() wait()
+    dt.gui.action("iop/blend/tools/display mask", 0, "", "on", 1) wait(3000) shot("range-lum")
+    dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1) wait()
+    M.choose("add") M.draw("ellipse") wait() tap("r3", 900, 900) wait(1500)
+    check("a shape can join a range", #M.list == 2 and M.placed)
     elseif PART == "brush" then
     start("brush")
     check("Brush starts", armed("brush"))

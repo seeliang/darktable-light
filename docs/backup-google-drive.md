@@ -10,7 +10,7 @@ Google Drive for desktop is installed and mounted as `G:`.
 The photos stay on the local disk, so darktable stays fast, and Drive uploads every new or changed file.
 
 - **Edits:** darktable stores each photo's edits in a `.xmp` sidecar next to the image (`write_sidecar_files=on import`). They sync along with the photos, so the backup includes the edits. A photo plus its `.xmp` can be re-imported anywhere.
-- **Don't edit from `G:\My Drive`:** files there stream on demand, so darktable has to download each photo when it opens it.
+- **Don't edit from `G:\My Drive`:** files there stream on demand, so darktable has to download each photo when it opens it (11 to 16 s measured), and can freeze meanwhile. If the photos have to stay there, right-click the folder in File Explorer and choose **Offline access → Available offline**.
 - **Sync isn't versioned:** deleting a photo locally deletes it from Drive too. Drive keeps deleted files in its trash for 30 days.
 - **Space:** a free account has 15 GB, shared with Gmail. Raw files are often 25–60 MB each, so you'll probably need a Google One plan.
 

@@ -15,7 +15,7 @@ The layout follows the **newer Lightroom app**, not Lightroom Classic. Spec and 
 
 | | Left column | Right column |
 |---|---|---|
-| **Library** | import, collections (all photos and folders), Albums, Deleted | Presets, Info, Keywords, export, Denoise, actions on selection, external editors |
+| **Library** | Add photos, All photos (also by folder and date), Albums, Deleted | Presets, Info, Keywords, export, Denoise, actions on selection, external editors |
 | **Edit** | Albums, Deleted, Versions, Info, Keywords, history, Denoise, export | histogram, the Edit panel, the tools |
 
 In Lightroom, Info, Keywords and Versions are on the right in Edit too. darktable only allows its own panels in the left column there.
@@ -119,7 +119,7 @@ Compared with Lightroom:
 | N | culling, Lightroom's Survey / Compare | |
 | C / R | crop | C is the newer Lightroom app's key |
 | Enter | apply the crop | Closes the Crop tool too. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
-| Q | retouch (spot removal) | |
+| Q | Remove (retouch) | |
 | J | clipping warning | darktable used O |
 | O | crop guide overlay | |
 | Z | toggle 1:1 zoom | |
@@ -177,11 +177,13 @@ darktable's labels come from language files. `scripts/lightroom-names.py` builds
 | haze removal | Dehaze |
 | color equalizer | HSL / color |
 | color balance rgb | Color grading |
-| rotate and perspective | Transform |
+| rotate and perspective | Geometry |
 | lens correction | Lens corrections |
 | denoise (profiled) | Noise reduction |
 | rgb primaries | Calibration |
-| retouch | Spot removal (the deprecated old *spot removal* becomes *Spot removal (old)*) |
+| import | Add photos |
+| collections | All photos |
+| retouch | Remove (the deprecated old *spot removal* becomes *Spot removal (old)*) |
 | sharpen | Sharpening |
 | fall-off start / fall-off radius (vignetting) | Midpoint / Feather |
 
