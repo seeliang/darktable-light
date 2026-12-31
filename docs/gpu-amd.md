@@ -1,5 +1,7 @@
 # AMD GPU (OpenCL) on Windows
 
+This is one computer's setup, not part of a normal install. With another AMD card, only `opencl=TRUE` and `clplatform_amdacceleratedparallelprocessing=true` in `darktablerc` apply.
+
 **Goal:** darktable runs all processing on the RX 9060 XT and leaves the RX 6600 XT alone. The 6600 XT drives the 4K display and uses an older AMD driver branch.
 
 Apply with `scripts/apply.py --only gpu` (settings: `config/gpu-9060xt.conf`).

@@ -58,3 +58,14 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T031 Install T030 in the owner's darktable (2026-12-31)
 - [x] T025 Find why darktable sometimes closes when switching photos: the module order panel, after "Show all" and "Hide"
 - [x] T026 Install the T025 fix in the owner's darktable (2026-12-31)
+
+## Ready for other people (Constitution, Principle IV)
+
+- [x] T038 `install.cmd` and `undo.cmd`; darktable is found by itself; graphics card settings left out; Python downloaded on request
+- [x] T039 Undo puts back only our settings (`darktable-light.json`), so albums keep their tags
+- [x] T040 `tests/run-install-test.sh`: install and undo on brand-new settings (14 checks)
+- [x] T041 JPG photos show the profile Original instead of a warning; Edit's right column is wide enough for the tool names
+- [x] T042 README for new users; the owner's notes moved to `docs/development-log.md`
+- [x] T043 License: GPL-3.0 or later, like darktable (owner)
+- [x] T045 Downloaded files: the steps avoid Windows' security warning; starting from inside the ZIP gives a clear message
+- [ ] T044 Try it on another person's computer

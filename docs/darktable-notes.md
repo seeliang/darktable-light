@@ -1,0 +1,44 @@
+# Notes on darktable 5.8
+
+Things worth knowing when changing this project.
+
+## Where darktable keeps things
+
+| What | Where |
+|---|---|
+| Config folder | `%LOCALAPPDATA%\darktable`. From WSL: `/mnt/c/Users/<you>/AppData/Local/darktable` |
+| Settings | `darktablerc` (per workspace) and `darktablerc-common` (theme, font, language) |
+| Keyboard shortcuts | `shortcutsrc` |
+| Presets, styles, module-group layouts | `data.db` |
+| Photo library (catalog) | `library.db`. A snapshot is made weekly and the last 10 are kept. |
+| Edits per photo | a `.xmp` sidecar next to each image |
+| Compiled GPU kernels | `%LOCALAPPDATA%\Microsoft\Windows\INetCache\darktable` |
+
+darktable rewrites `darktablerc` and `shortcutsrc` when it exits. Change them only while darktable is closed, or your edits are lost.
+
+## Findings
+
+Things that were not obvious and cost time:
+
+- **Config files are rewritten on exit.** darktable rewrites `darktablerc` and `shortcutsrc` when it exits, so change them only while it's closed.
+- **The Lightroom-style panel only shows in darkroom.** With an empty library you only see the lighttable, so the setup looked as if it hadn't been applied.
+- **AMD GPUs are off by default.** darktable ships with `clplatform_amdacceleratedparallelprocessing=false`. With two AMD driver versions installed, the platform also appears twice. See [docs/gpu-amd.md](gpu-amd.md).
+- **`darktable-cltest` hangs if run naively.** While darktable is open it needs `--configdir <temp> --library :memory:`, and it never exits by itself, so wrap it in `timeout`.
+- **Slow or delayed preview.** Two causes:
+  - the running darktable had been started before the GPU fix, so it was processing on the CPU;
+  - the photo was opened from `G:\My Drive`, which Google Drive streams on demand.
+
+  Restart darktable after changing GPU settings, and keep photos on a local disk.
+- **The scope defaults to a waveform** (`plugins/darkroom/histogram/mode=waveform`) on a log scale, not a Lightroom-style histogram.
+- **Removed shortcuts come back.** darktable re-adds a default shortcut that's simply deleted from `shortcutsrc`. It has to be written as `key=disabled;action`.
+- **Whites and Blacks need AgX.** They don't exist with the default sigmoid tone mapper; AgX has them as white/black relative exposure. Their IDs have **no** section: `agx/white relative exposure`. Only the auto-tune picker is in `agx/exposure range/…`. The first version used the wrong IDs, so the two sliders never appeared in the quick panel. A slider's ID only has a section where the module's code declares one; read it from darktable's source or with `tests/run-probe.sh`. See [docs/lightroom-gaps.md](lightroom-gaps.md).
+- **Two tone mappers can end up on at once.** The first raw's history shows filmic switched on, sigmoid switched off, then sigmoid switched back on (probably by the old sigmoid Contrast slider in the quick panel). The quick panel must only hold widgets of the workflow's own tone mapper. In the library, check with `select operation, enabled from history where imgid=… order by num` (the last entry per module, up to `history_end`, wins).
+- **Lua sliders don't report changes.** In darktable 5.8 only Lua buttons, combo boxes, check buttons, entries and file choosers have callbacks. The basic+ panel therefore polls its open section about 6 times a second. See [docs/basic-plus.md](basic-plus.md#findings).
+- **Lua panels can't go in the right column's middle slot.** darktable moves any plugin placed there over to the left in darkroom (`dt_lib_get_container`), which is why every Lua plugin sits on the left. The right column's top slot works: the basic+ panel sits under the histogram and module tabs.
+- **Preferences "missing".** The ⚙ is in the toolbar row of the top panel. When the top panel is collapsed (only a ▾ arrow at the top centre), it's hidden. Use **Ctrl+,** or click the arrow.
+- **AI denoise/upscale will probably run on the CPU.** darktable 5.8's GPU runtime list for its AI features (`share/darktable/ort_gpu.json`) covers NVIDIA and Intel on Windows, not AMD.
+- **Two config files.** darktable 5.8 keeps some settings in `darktablerc-common` (interface language, theme, font size); a key there overrides the same key in `darktablerc`.
+- **Double tone mapping from camera styles.** darktable's bundled camera styles switch filmic on but predate AgX, so the apply_camera_style plugin plus the AgX workflow tone-mapped photos twice. The plugin is now off.
+- **Lua's history-changed event only fires when leaving a photo.** Use `pixelpipe-processing-complete` to follow edits.
+- **darktable translates Lua widget labels** that match its own strings, so a Lua panel follows the interface language for those words.
+

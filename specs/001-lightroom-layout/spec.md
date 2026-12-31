@@ -94,7 +94,7 @@ One click on a thumbnail picks that photo, as in Lightroom.
 ### Edge Cases
 
 - **Photo edited with hidden modules:** the edit still applies. Modules in use on the open photo stay reachable even while the rest are hidden.
-- **Masking:** in darktable a mask belongs to one adjustment, not to the photo. Masking follows Lightroom's Masks panel: several masks, Add, overlay, Size, Feather, and Exposure, Contrast, Highlights, Shadows, Saturation and Vibrance per mask (owner's reviews, 2026-12-31). Subtract and subject, sky, people, object and range masks are known gaps.
+- **Masking:** in darktable a mask belongs to one adjustment, not to the photo. Masking follows Lightroom's Masks panel: several masks, Add, overlay, Size, Feather, and Exposure, Contrast, Highlights, Shadows, Temp, Tint, Hue, Saturation and Vibrance per mask, Color Range and Luminance Range (owner's reviews, 2026-12-31). Subtract, Whites, Blacks, Texture, Clarity, Dehaze and Sharpness per mask, and subject, sky, people and object masks are known gaps (research.md, R15).
 - **User already rearranged their panels:** installing saves the old layout first, and undo brings it back.
 - **A panel is unavailable** (left out of that darktable version, or its plugin is off): the rest of the layout still applies, without an error.
 - **A new darktable version adds a panel:** it shows as darktable intends until it is added to this table.

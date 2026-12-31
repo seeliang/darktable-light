@@ -251,7 +251,7 @@ local sections = {}          -- ordered list of section tables
 local open_counter = 0       -- order in which sections were opened (for the row cap)
 local hsl_page = 1
 local tm_index = 1           -- tone mapper the panel drives (TONE_MAPPERS index)
-local tm_shown = 1           -- entry the switch shows; #TONE_MAPPERS + 1 = "pick one"
+local tm_shown = 1           -- entry the switch shows; then "pick one", "Original"
 local tm_warn_pending = false
 local grade_range = 1
 local mask = { on = false }  -- the masking tool; filled in below
@@ -474,20 +474,23 @@ local function sync_tone_mapper(on)
     if is_on(m) then others[#others + 1] = m end
   end
   local ok = #active == 1 and #others == 0
+  -- a jpg is finished already: none on is right, and Lightroom calls its profile Original
+  local photo = dt.gui.views.darkroom.display_image()
+  local original = #active + #others == 0 and photo ~= nil and not photo.is_raw
   if #active >= 1 and active[1] ~= tm_index then
     -- several on: drive the first (AgX), so sliders keep working
     local keep = false
     for _, i in ipairs(active) do if i == tm_index then keep = true end end
     if not keep then point_tone_mapper(active[1]) end
   end
-  local show = ok and active[1] or (#TONE_MAPPERS + 1)
+  local show = ok and active[1] or #TONE_MAPPERS + (original and 2 or 1)
   if tm_switch and tm_shown ~= show then
     tm_shown = show                -- set first: the callback compares against it
     tm_switch.selected = show
   end
   if tm_warn_pending then
     tm_warn_pending = false
-    if not ok then
+    if not ok and not original then
       local names = {}
       for _, i in ipairs(active) do names[#names + 1] = TONE_MAPPERS[i].module end
       for _, m in ipairs(others) do names[#names + 1] = m end
@@ -766,6 +769,7 @@ end
 local tm_entries = {}
 for _, tm in ipairs(TONE_MAPPERS) do tm_entries[#tm_entries + 1] = cap(tm.name) end
 tm_entries[#tm_entries + 1] = "⚠ pick one (none or two on)"
+tm_entries[#tm_entries + 1] = "Original"
 tm_switch = dt.new_widget("combobox"){
   label = cap("profile"),
   tooltip = "darktable's counterpart to Lightroom's profile: the module that fits the\n" ..
@@ -776,7 +780,7 @@ tm_switch = dt.new_widget("combobox"){
   changed_callback = function(self)
     local i = self.selected
     if i == tm_shown then return end           -- our own update from sync
-    if i > #TONE_MAPPERS then                  -- "pick one" isn't a choice
+    if i > #TONE_MAPPERS then                  -- "pick one" and "Original" only report
       dt.control.dispatch(function() tm_shown = -1; request_sync() end)
       return
     end

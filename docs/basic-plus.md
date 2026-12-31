@@ -59,9 +59,7 @@ Edit view, **right column**, under the histogram and above the tools.
 
 ## Install
 
-```bash
-python3 scripts/apply.py /mnt/c/Users/<you>/AppData/Local/darktable --only panel   # darktable closed
-```
+It is part of a normal install (see the [README](../README.md)). Only the panels: `python scripts/apply.py --only panel`, with darktable closed.
 
 This copies the script to `<config>\lua\lightroom\basic_plus.lua` and sets the keys in [`config/panel.conf`](../config/panel.conf):
 - `lua/script_manager/lightroom/basic_plus=TRUE` (start it);

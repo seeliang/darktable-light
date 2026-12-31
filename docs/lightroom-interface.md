@@ -70,7 +70,7 @@ Not the default since 2026-12-31: `lightroom-tools` is (crop, retouch, rotate an
 
 To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it again.
 
-- **Module names:** the internal names are the plugin DLL names in `I:\darktable\lib\darktable\plugins\lib<name>.dll`.
+- **Module names:** the internal names are the plugin DLL names in `<darktable>\lib\darktable\plugins\lib<name>.dll`.
 - **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`). A section exists only where the module's code declares one: AgX Whites/Blacks are `agx/white relative exposure` / `agx/black relative exposure`, and only the auto-tune picker is `agx/exposure range/auto tune levels`. darktable's own presets list some IDs (`strings lib/darktable/plugins/lighttable/libmodulegroups.dll`); for others, check the module's source or run `tests/run-probe.sh`.
 
 ### Tone mapper: AgX instead of sigmoid
@@ -151,7 +151,7 @@ Compared with Lightroom:
 
 ## Plugins (`config/plugins.conf`)
 
-darktable plugins are Lua scripts. About 80 come with the install in `I:\darktable\share\darktable\lua-scripts`. Turn them on or off in the **script manager** panel of the lighttable; the on/off state is stored as `lua/script_manager/<folder>/<script>=TRUE` in `darktablerc`.
+darktable plugins are Lua scripts. About 80 come with the install in `<darktable>\share\darktable\lua-scripts`. Turn them on or off in the **script manager** panel of the lighttable; the on/off state is stored as `lua/script_manager/<folder>/<script>=TRUE` in `darktablerc`.
 
 | Plugin | Why |
 |---|---|
@@ -191,7 +191,7 @@ darktable's labels come from language files. `scripts/lightroom-names.py` builds
 
 **Nothing breaks:** shortcuts, action paths, presets, the module-group preset and the basic+ panel all use darktable's untranslated names. Checked: all 82 panel paths resolve under en@lightroom.
 
-**Install / switch:** `apply.py --only names` builds the file into `I:\darktable\share\locale\en@lightroom\` and selects it. darktable 5.8 stores the interface language in **`darktablerc-common`**, not `darktablerc`. To go back: Preferences → general → interface language → the default, or *en@truecase* for sentence case without renames. A darktable update can replace `share/locale`, so run `--only names` again afterwards.
+**Install / switch:** `apply.py --only names` builds the file into `share\locale\en@lightroom\` in darktable's program folder and selects it. darktable 5.8 stores the interface language in **`darktablerc-common`**, not `darktablerc`. To go back: Preferences → general → interface language → the default, or *en@truecase* for sentence case without renames. A darktable update can replace `share/locale`, so run `--only names` again afterwards.
 
 ## Theme / 4K
 

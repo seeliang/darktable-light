@@ -78,7 +78,7 @@ This is the only way to add real new image processing, such as a parametric curv
 
 ### Phase 0: quick wins (low effort)
 
-1. Confirm the open items in the README (crop on Enter, Whites/Blacks sliders, GPU, histogram).
+1. Confirm the open items in the [development log](development-log.md) (crop on Enter, Whites/Blacks sliders, GPU, histogram).
 2. **Panorama:** install Hugin for Windows, enable the `hugin` script, set its tool paths, and test with 3 overlapping photos.
 3. **Auto straighten:** check whether the Sony files record roll/pitch (`exiftool -a -G1 -s _DSC9540.ARW | grep -i -E 'roll|pitch|level'`). Enable the script only if they do.
 

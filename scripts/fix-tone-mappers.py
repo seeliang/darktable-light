@@ -28,9 +28,11 @@ Real runs need darktable closed; library.db and data.db are backed up first.
 import argparse, shutil, sqlite3, subprocess, sys, tempfile, time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apply import find_darktable
+
 TONE_MAPPERS = ("agx", "filmicrgb", "sigmoid", "basecurve", "filmic", "basicadj")
 KEEP = "agx"
-DT_EXE = r"I:\darktable\bin\darktable.exe"
 
 
 def sh(cmd):
@@ -175,8 +177,13 @@ def main():
     ap.add_argument("config_dir", type=Path)
     ap.add_argument("--test", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--darktable", default=DT_EXE)
+    ap.add_argument("--darktable", help="path of darktable.exe, if it isn't found")
     a = ap.parse_args()
+    if not a.darktable:
+        folder, _ = find_darktable()
+        if folder is None:
+            sys.exit("darktable wasn't found: pass --darktable")
+        a.darktable = win_path(folder / "bin" / "darktable.exe")
     cfg = a.config_dir
     if not (cfg / "library.db").exists():
         sys.exit(f"{cfg} has no library.db")

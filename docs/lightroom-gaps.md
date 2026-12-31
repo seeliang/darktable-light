@@ -12,7 +12,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 ## The short list: biggest gaps
 
 1. **Whites and Blacks sliders.** Not available with the default sigmoid workflow. **Solved in this setup by switching to AgX**; see [below](#whites-and-blacks).
-2. **No Auto button.** Some modules auto-tune themselves, such as AgX's *auto tune levels* for whites and blacks, but nothing sets the whole Basic panel in one click.
+2. **Auto sets only Whites and Blacks.** The Edit panel's Auto button runs AgX's *auto tune levels*; nothing sets the other sliders.
 3. **No parametric tone curve.** There are no Highlights / Lights / Darks / Shadows region sliders.
 4. **No one-click AI masks.** There's no Select Sky, Subject, Background or People. darktable 5.8 has an AI object mask, but you click on the object.
 5. **No content-aware or generative remove, and no red-eye tool.**
@@ -35,7 +35,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Clarity | contrast & texture: medium details (or local contrast) | yes | |
 | Dehaze | haze removal: strength | yes | |
 | Vibrance / Saturation | color balance rgb: global vibrance, global saturation | yes | Also *chroma* and *brilliance* |
-| **Auto** | none for the whole panel | **missing** | Auto tools in single modules: AgX *auto tune levels* (whites and blacks, in the quick panel), rgb levels *auto*, tone equalizer *auto-adjust* |
+| **Auto** | Edit panel *Auto*: Whites and Blacks only | partial | Other auto tools in single modules: AgX *auto tune levels* (whites and blacks, in the quick panel), rgb levels *auto*, tone equalizer *auto-adjust* |
 | Black & White (V) | basic+ *black & white* switch, key V (monochrome module) | yes | |
 
 ## Tone Curve
@@ -106,7 +106,8 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Select Subject / Sky / Background, Objects (AI) | **AI object mask** (5.8, SAM 2.1): click the object | partial | No one-click sky or subject |
 | People (face, skin, eyes, hair…) | none | missing | |
 | Adaptive presets | none | missing | |
-| A mask with its own set of sliders | add a module instance with a mask, one instance per adjustment | partial | Different way of working |
+| A mask with its own set of sliders | our Masking panel: Exposure, Contrast, Highlights, Shadows, Temp, Tint, Hue, Saturation, Vibrance | partial | Missing: Whites, Blacks, Curve, Texture, Clarity, Dehaze, Sharpness. Why: [research.md, R15](../specs/001-lightroom-layout/research.md) |
+| Add / Subtract | Add only | partial | A plugin can't choose what a new shape is subtracted from |
 
 ## Healing
 

@@ -86,3 +86,12 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 - **Decision**: *hue shift* for Hue. For Temp and Tint the power stage of color balance rgb: with the white fulcrum at 10 EV its hue and chroma are a gain per color channel, like white balance. Brightness changes by 3 % at most at Temp 80 mired; the color shift is 15 to 25 % off in very dark and very bright areas.
 - **Steps**: computed from daylight colors with darktable's own matrices. In the (r, g) plane one Temp step is (0.85e-4, 0.85e-4), 0.8 mired; one Tint step is (0, -0.8e-4), 0.0002 Duv toward magenta.
 - **Rounding**: darktable rounds hue and chroma, worth up to 1 step. The panel remembers what was asked for, otherwise dragging Tint would move Temp.
+
+## R15. Subtract and the missing mask sliders (2027-01-01)
+
+Read in darktable's 5.8 source, not tried.
+
+- **Subtract**: a start layout for masks (`plugins/darkroom/masks/default_group_preset`) could subtract everything outside an inner group. But a click on an empty spot of the photo makes the outer group the target for new shapes, and a plugin can neither see nor change the target. Add would then subtract.
+- **Texture, Clarity, Dehaze, Sharpness per mask**: they are other modules, which would need the same mask. Reusing a mask (link, copy or raster) is only in a popup menu, which a plugin can't use.
+- **Whites, Blacks**: color balance rgb has one pair of tone ranges, already used by Highlights and Shadows. Whites would do nearly the same as Highlights.
+- **What would change this**: a darktable action to select a mask group and one to link another module's mask, both small additions to darktable itself.

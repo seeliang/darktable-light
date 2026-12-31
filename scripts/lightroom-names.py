@@ -3,8 +3,8 @@
 
   python3 scripts/lightroom-names.py [DARKTABLE_DIR] [--check]
 
-DARKTABLE_DIR is the darktable install folder (default /mnt/i/darktable from
-WSL, I:\\darktable on Windows). The script reads darktable's shipped
+DARKTABLE_DIR is the darktable program folder; by default it is looked up in
+Windows' list of installed programs. The script reads darktable's shipped
 share/locale/en@truecase/LC_MESSAGES/darktable.mo (sentence-case English),
 applies the renames in config/lightroom-names.txt and writes
 share/locale/en@lightroom/LC_MESSAGES/darktable.mo. Pick it in darktable:
@@ -13,12 +13,14 @@ Run it again after a darktable update (an update can replace share/locale).
 
   --check   print what would change, write nothing
 """
-import argparse, os, struct, sys
+import argparse, struct, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # missing in the small Python of install.cmd
+from apply import find_darktable
 
 REPO = Path(__file__).resolve().parent.parent
 NAMES = REPO / "config" / "lightroom-names.txt"
-DEFAULT_DIR = Path(r"I:\darktable") if os.name == "nt" else Path("/mnt/i/darktable")
 
 
 def read_mo(path):
@@ -64,9 +66,11 @@ def read_names():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("darktable_dir", nargs="?", type=Path, default=DEFAULT_DIR)
+    ap.add_argument("darktable_dir", nargs="?", type=Path)
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
+    if a.darktable_dir is None:
+        a.darktable_dir = find_darktable()[0] or sys.exit("darktable wasn't found: pass its folder")
     locale = a.darktable_dir / "share" / "locale"
     src = locale / "en@truecase" / "LC_MESSAGES" / "darktable.mo"
     if not src.exists():
@@ -91,7 +95,11 @@ def main():
     if a.check:
         return
     dst = locale / "en@lightroom" / "LC_MESSAGES" / "darktable.mo"
-    write_mo(dst, entries)
+    try:
+        write_mo(dst, entries)
+    except PermissionError:
+        sys.exit("No permission to write in darktable's folder. For Lightroom's names, right-click "
+                 "install.cmd and choose 'Run as administrator'.")
     print(f"wrote {dst} ({len(entries)} strings). In darktable: preferences > general > "
           "interface language > en@lightroom, then restart.")
 
