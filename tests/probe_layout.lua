@@ -41,7 +41,16 @@ dt.control.dispatch(function()
     local layout, bp = require "lightroom/layout", require "lightroom/basic_plus"
     local P = bp.panel
     local PART = dt.preferences.read("probe", "part", "string")
+    local albums, albums_first = require("lightroom/collections").test, nil
     if PART == "panels" then
+    local rules = dt.gui.libs.collect.filter()
+    check("starting with an album doesn't switch to it", #dt.collection > 0 and not (rules[1] and rules[1].data:find("^Collections|")), #dt.collection .. " photos, " .. #rules .. " rules")
+    albums_first = albums.combo.value
+    albums.combo.selected = albums.combo.selected + 1 dt.control.sleep(1500)
+    rules = dt.gui.libs.collect.filter()
+    check("picking an album shows it", rules[1] and rules[1].data:find("^Collections|") and #dt.collection == 0, rules[1] and rules[1].data)
+    albums.back() dt.control.sleep(1000)
+    check("Back shows all photos again", #dt.collection > 0, #dt.collection)
     -- "visible" is true even when it isn't drawn: look at the screenshot too
     local lay = dt.gui.libs["lightroom_layout"]
     check("Library has the show-all button (see library.png)", lay.visible and lay.on_screen and lay.expanded)
@@ -53,7 +62,7 @@ dt.control.dispatch(function()
     dt.gui.selection({ dt.database[1] })
     dt.gui.views.darkroom.display_image(dt.database[1])
     dt.gui.current_view(dt.gui.views.darkroom) dt.control.sleep(5500)
-    if PART == "mask" or PART == "brush" or PART == "linear" or PART == "range" then
+    if PART == "mask" or PART == "brush" or PART == "linear" or PART == "range" or PART == "color" then
     local M, T, C, SC, MC = P.mask, nil, {}, {}, {}
     local CB = "iop/colorbalancergb/"
     for _, x in ipairs(P.tools) do if x.name == "masking" then T = x end end
@@ -61,8 +70,8 @@ dt.control.dispatch(function()
     for _, c in ipairs(M.controls) do MC[c.label] = c end
     for _, c in ipairs(M.shape_controls) do SC[c.label] = c end
     local function get(n, i) return dt.gui.action(CB .. n, i, "value", "set", "") end
-    local function state(i) local t = {} for _, n in ipairs({ "power/luminance", "contrast", "gain/luminance", "lift/luminance", "global saturation", "global vibrance" }) do t[#t + 1] = string.format("%.4f", get(n, i)) end return table.concat(t, " ") end
-    local ZERO = "0.0000 0.0000 0.0000 0.0000 0.0000 0.0000"
+    local function state(i) local t = {} for _, n in ipairs({ "power/luminance", "contrast", "gain/luminance", "lift/luminance", "global saturation", "global vibrance", "power/chroma", "hue shift" }) do t[#t + 1] = string.format("%.4f", get(n, i)) end return table.concat(t, " ") end
+    local ZERO = "0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000 0.0000"
     local function armed(n) return dt.gui.action("iop/blend/shapes/add " .. n, 0, "", "", "") == 1 end
     local function ctl(n) return dt.gui.action("iop/blend/controls/" .. n, 0, "value", "set", "") end
     local function wait(ms) dt.control.sleep(ms or 900) end
@@ -109,7 +118,7 @@ dt.control.dispatch(function()
     check("Delete removes only that mask", #M.list == 1 and state(1) == photo and near(get("global saturation", 2), 0) and state(2) ~= ZERO, state(2))
     M.delete() wait()
     check("deleting the last one keeps the photo's values", #M.list == 0 and state(1) == photo and M.adding == "new")
-    elseif PART == "range" then
+    elseif PART == "range" or PART == "color" then
     local PK = "iop/blend/pickers/set range"
     local function q(p) return dt.gui.action(p, 0, "", "", "") end
     M.range("color") wait(1500)
@@ -121,6 +130,24 @@ dt.control.dispatch(function()
     dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1) wait()
     MC.exposure.widget.value = -2 wait(3000) shot("range-dark")
     check("sliders reach the mask", not near(get("power/luminance", M.list[1]), 0) and state(1) == photo)
+    if PART == "color" then
+    MC.exposure.widget.value = 0 MC.temp.widget.value = 100 wait(2500) shot("range-warm")
+    MC.temp.widget.value = -100 wait(2500) shot("range-cool")
+    MC.temp.widget.value = 0 MC.tint.widget.value = 100 wait(2500) shot("range-magenta")
+    MC.tint.widget.value = 0 MC.hue.widget.value = 90 wait(2500) shot("range-hue") MC.hue.widget.value = 0 wait()
+    for _, t in ipairs({ { 1, 0 }, { 7, -3 }, { -40, 25 }, { 100, 100 }, { -100, 60 } }) do
+      MC.temp.widget.value = t[1] MC.tint.widget.value = t[2] wait(1200)
+      P.mask.select(1) wait(900)
+      local a, b = MC.temp.widget.value, MC.tint.widget.value
+      check("Temp " .. t[1] .. " Tint " .. t[2] .. " come back the same", math.abs(a - t[1]) < 0.01 and math.abs(b - t[2]) < 0.01, a .. " " .. b)
+    end
+    MC.temp.widget.value = -40 wait()
+    for v = 1, 25 do MC.tint.widget.value = v dt.control.sleep(120) end wait()
+    check("dragging Tint leaves Temp alone", near(MC.temp.widget.value, -40) and near(MC.tint.widget.value, 25), MC.temp.widget.value)
+    MC.hue.widget.value = 45 wait() check("Hue reaches the mask", near(get("hue shift", M.list[1]), 45)) MC.hue.widget.value = 0
+    MC.temp.widget.value = 0 MC.tint.widget.value = 0 wait()
+    check("Temp and Tint at 0 change nothing", near(get("power/chroma", M.list[1]), 0) and state(1) == photo, get("power/chroma", M.list[1]))
+    else
     check("Feather is on and smooths the range", near(SC.feather.widget.value, 50) and near(dt.gui.action("iop/blend/blurring radius", 0, "value", "set", ""), 5), SC.feather.widget.value)
     SC.feather.widget.value = 80 wait(1500)
     check("the Feather slider works", near(dt.gui.action("iop/blend/feathering radius", 0, "value", "set", ""), 80))
@@ -135,6 +162,7 @@ dt.control.dispatch(function()
     dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1) wait()
     M.choose("add") M.draw("ellipse") wait() tap("r3", 900, 900) wait(1500)
     check("a shape can join a range", #M.list == 2 and M.placed)
+    end
     elseif PART == "brush" then
     start("brush")
     check("Brush starts", armed("brush"))
@@ -168,6 +196,7 @@ dt.control.dispatch(function()
     elseif PART ~= "tools" then
     check_panels("darkroom", false) shot("edit")
     layout.toggle() check_panels("darkroom", true) layout.toggle() check_panels("darkroom", false)
+    check("showing and hiding panels keeps the photos and the album", #dt.collection > 0 and albums.combo.value ~= albums_first, #dt.collection .. " " .. albums.combo.value)
     -- one click: darktable sends a burst of 3 (clear, open photo, clicked photo)
     local a, b = dt.gui.views.darkroom.display_image(), nil
     for _, i in ipairs(dt.database) do if i.id ~= a.id then b = i break end end

@@ -4,7 +4,7 @@ A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one plac
 
 In darktable the panel is titled **Edit**. "basic+" is its internal name (files, settings, shortcuts).
 
-**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush`, `linear` and `range`.
+**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush`, `linear`, `range` and `color`.
 
 ## Where it is
 
@@ -14,7 +14,8 @@ Edit view, **right column**, under the histogram and above the tools.
 ┌ histogram ─────────────────────────┐
 ├ ▾ Edit ────────────────────────────┤
 │ [Crop] [Remove] [Masking] [Geometry]│
-│ [Auto]  ☐ B&W                      │
+│ [Auto]                             │
+│ ☐ B&W                              │
 │ Profile                       AgX  │
 │ ▾ Light     exposure … blacks      │
 │     ▸ Curve                        │
@@ -39,14 +40,15 @@ Edit view, **right column**, under the histogram and above the tools.
 │ ☐ Show overlay                     │  yellow, on a gray photo
 │ Size, Feather                      │  the shape being drawn or picked on the photo
 │ Light: Exposure, Contrast, Highlights, Shadows
-│ Color: Saturation, Vibrance        │
+│ Color: Temp, Tint, Hue, Saturation, Vibrance
 │ [Invert] [Delete] [Done]           │
 ```
 
 - **Color range** selects everything of one color, **Luminance range** everything of one brightness. Drag a box over it on the photo; a bigger box selects more. **Pick from photo** picks again, or stops picking. Feather smooths the selection along the edges in the photo (default 50). Lightroom's Refine slider has no match: darktable doesn't let a plugin set the width of the range. *Add* joins areas; Lightroom's Intersect isn't available.
 - Pick a shape, then draw on the photo. The brush keeps painting until you right-click. Scroll also changes the size, Shift+scroll the soft edge.
+- **Temp and Tint** of a mask work like white balance: Temp 100 is about 5500 K balanced for 9800 K, Tint 100 is clearly magenta. The strength is our choice; Adobe doesn't publish Lightroom's.
 - The Light and Color sliders wait until the mask has a shape. Size and Feather are gray when no shape is picked: click one on the photo.
-- **Not like Lightroom:** no Subtract, no subject, sky, people or object masks, no names or small pictures for masks, no Texture, Clarity or Dehaze per mask. At most 8 masks per photo.
+- **Not like Lightroom:** no Subtract, no subject, sky, people or object masks, no names or small pictures for masks. Per mask there is no Whites, Blacks, Curve, Colorize, Texture, Clarity, Dehaze, Sharpness or Noise reduction. At most 8 masks per photo.
 - **Why no Subtract:** darktable can subtract, but a plugin can't choose which group the next shape goes into. After reopening a photo, Add would have subtracted.
 - **How it works:** each mask is its own copy of darktable's *color balance rgb* module, marked by a white fulcrum of 10 EV, which changes nothing by itself. Exposure sets power luminance and contrast together, which is an exact gain (`mask` in `basic_plus.lua`). The sliders in the sections always change the whole photo, never a mask.
 - **darktable's own mask panel** is made invisible, for every module, by a block in `user.css` (from [`config/hide-darktable.css`](../config/hide-darktable.css)); it can't be closed, because darktable's mask buttons only work while it's open. "Show all darktable panels" doesn't bring it back. To get it back, delete that block from `user.css` in darktable's config folder and restart.

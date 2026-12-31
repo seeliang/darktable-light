@@ -944,6 +944,25 @@ local function plain(label, name, k)
   return { label = label, get = function(i) return copy_get(i, name) / k end,
            set = function(i, v) copy_set(i, name, v * k) end }
 end
+-- white balance of a mask: a gain per color channel, from the hue and chroma of the power
+-- stage. The steps come from daylight colors (specs/001-lightroom-layout/research.md, R14):
+-- Temp 100 = 80 mired (balanced for 9800 K instead of 5500 K), Tint 100 = 0.02 Duv
+local TEMP_STEP, TINT_STEP = 0.85e-4, 0.8e-4
+local wb_set = {}              -- what was asked for: darktable rounds what it stores, by up to 1 step
+local function get_wb(i)
+  local c, deg = copy_get(i, "power/chroma"), copy_get(i, "power/hue")
+  if wb_set.i == i and wb_set.c == c and wb_set.deg == deg then return wb_set.temp, wb_set.tint end
+  local h = math.rad(deg - 30)
+  local r, g = c * math.cos(h), c * math.sin(h)
+  return r / TEMP_STEP, (r - g) / TINT_STEP
+end
+local function set_wb(i, temp, tint)
+  local r = temp * TEMP_STEP
+  local g = r - tint * TINT_STEP
+  copy_set(i, "power/hue", (math.deg(math.atan(g, r)) + 30) % 360)
+  copy_set(i, "power/chroma", math.sqrt(r * r + g * g))
+  wb_set = { i = i, temp = temp, tint = tint, c = copy_get(i, "power/chroma"), deg = copy_get(i, "power/hue") }
+end
 -- each kind of shape has its own name for the soft edge
 local FEATHER = {
   { "hardness", function(v) return 100 * (1 - v) end, function(lr) return 1 - lr / 100 end },
@@ -988,6 +1007,13 @@ mask.controls = {
     set = function(i, v) set_tone(i, (get_tone(i)), v / 200) end },
   plain("highlights", "gain/luminance", 0.5 / 100),
   plain("shadows", "lift/luminance", 0.5 / 100),
+  { label = "temp", get = function(i) return (get_wb(i)) end,
+    set = function(i, v) local _, tint = get_wb(i) set_wb(i, v, tint) end },
+  { label = "tint", get = function(i) local _, tint = get_wb(i) return tint end,
+    set = function(i, v) set_wb(i, (get_wb(i)), v) end },
+  { label = "hue", soft = { -180, 180 },
+    get = function(i) return copy_get(i, "hue shift") end,
+    set = function(i, v) copy_set(i, "hue shift", v) end },
   plain("saturation", "global saturation", 0.5 / 100),
   plain("vibrance", "global vibrance", 0.5 / 100) }
 
@@ -1342,8 +1368,7 @@ end
 local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
 
 -- everything for the whole photo: out of the way while a tool is open, like Lightroom
-local whole = dt.new_widget("box"){ orientation = "vertical", 
-  dt.new_widget("box"){ orientation = "horizontal", auto_button, make_toggle(top_controls[1]) }, tm_switch }
+local whole = dt.new_widget("box"){ orientation = "vertical",  auto_button, make_toggle(top_controls[1]), tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
     whole[#whole + 1] = s.header

@@ -150,7 +150,9 @@ Things that were not obvious and cost time:
 - Crash found: after "Show all darktable panels" and "Hide", opening another photo could close darktable. darktable 5.8 frees the header of its *module order* panel twice (`src/libs/ioporder.c`, `_update`). Our button now leaves that panel hidden. Found with `tests/crash-watch.ps1` (`WATCH=1`). One-click opening was not the cause. Installed in your darktable (backup `backup-20261231-205624`).
 - Edit is closer to Lightroom: Crop, Remove and Geometry take over the column and end with Done, darktable's module list and tabs are hidden, names are aligned left, and C, R and Q open the same tools. All layout tests pass. Installed (backup `backup-20261231-213120`).
 - Masking: added Color range and Luminance range. Installed (backup `backup-20261231-214908`).
-- Masking: darktable's "Color grading" rows are gone from below the panel. B&W sits next to Auto, Reset panel is at the bottom, and the panels are named Add photos, All photos, Remove and Geometry. Not installed yet.
+- Masking: darktable's "Color grading" rows are gone from below the panel. B&W sits next to Auto, Reset panel is at the bottom, and the panels are named Add photos, All photos, Remove and Geometry. Installed (backup `backup-20261231-221427`).
+- Masking: added Temp, Tint and Hue. B&W is on its own row again. Installed 2026-12-31 22:48.
+- Fixed: once you had an album, darktable started on the first album instead of on what you looked at last.
 - darktable froze while deleting a mask: it was waiting for a raw file that Google Drive was still downloading. Make the photos folder available offline.
 
 ## Progress

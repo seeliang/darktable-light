@@ -17,7 +17,8 @@ local NONE = "(no albums yet)"
 local names = {}          -- collection names, in the order of the combobox
 local previous_rules      -- what the lighttable showed before "show"
 local combo, entry
-local filling = false
+local chosen              -- the album the list was last set to, by us or by the user
+local filling = 0         -- refills going on: the selected entry jumps around meanwhile
 
 local function say(fmt, ...) dt.print("albums: " .. string.format(fmt, ...)) end
 
@@ -44,21 +45,23 @@ local function clean(name)
 end
 
 local function refresh(select_name)
-  local want = select_name or names[combo.selected]
+  local want = select_name or chosen     -- not combo.selected: another refill may be going on
   local found = {}
   for _, tag in ipairs(dt.tags) do
     if tag.name:sub(1, #PREFIX) == PREFIX then found[#found + 1] = tag.name:sub(#PREFIX + 1) end
   end
   table.sort(found, function(a, b) return a:lower() < b:lower() end)
-  filling = true
+  if chosen and want == chosen and table.concat(found, "|") == table.concat(names, "|") then return end
+  filling = filling + 1
   names = found
   local shown = #found > 0 and found or { NONE }
   for i = #combo, #shown + 1, -1 do combo[i] = nil end
   for i, n in ipairs(shown) do combo[i] = n end
   local pick = 1
   for i, n in ipairs(found) do if n == want then pick = i end end
+  chosen = found[pick]
   combo.selected = pick
-  filling = false
+  filling = filling - 1
 end
 
 local function current()
@@ -176,7 +179,13 @@ combo = dt.new_widget("combobox"){
   label = "Album",
   tooltip = "an album is a darktable tag: Collections|<name>",
   selected = 1,
-  changed_callback = function() if combo and not filling and in_view("lighttable") then dt.control.dispatch(show) end end,
+  -- darktable also calls this, a moment later, when we fill the list: not a pick
+  changed_callback = function()
+    local name = combo and names[combo.selected]
+    if filling > 0 or not name or name == chosen then return end
+    chosen = name
+    if in_view("lighttable") then dt.control.dispatch(show) end
+  end,
   NONE,
 }
 entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true }

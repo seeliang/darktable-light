@@ -50,7 +50,10 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T028 Install T027 in the owner's darktable (2026-12-31)
 - [x] T029 While masking, darktable's "Color grading" rows no longer show below the panel
 - [x] T034 Panel names: Add photos, All photos, Remove, Geometry; Reset panel at the bottom
-- [ ] T032 Install T029 in the owner's darktable (ask first)
+- [x] T032 Install T029 and T034 in the owner's darktable (2026-12-31)
+- [x] T035 Temp, Tint and Hue for masks (`PART=color`); B&W on its own row (owner)
+- [x] T037 Albums: filling the list at the start no longer switches the Library to the first album (`PART=panels`)
+- [x] T036 Installed T035 and T037 2026-12-31 22:48
 - [x] T030 Color Range and Luminance Range masks (`PART=range`)
 - [x] T031 Install T030 in the owner's darktable (2026-12-31)
 - [x] T025 Find why darktable sometimes closes when switching photos: the module order panel, after "Show all" and "Hide"

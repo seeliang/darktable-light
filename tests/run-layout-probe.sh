@@ -2,7 +2,7 @@
 # Test the Lightroom layout in a throw-away darktable: own settings written by the
 # real installer, in-memory library, copies of the photos (deleted afterwards).
 # WATCH=1 writes crash.txt: where in darktable a crash happened
-# PART=panels (default: layout, switch, one click), PART=tools (crop, sliders) mask, brush, linear or range
+# PART=panels (default: layout, switch, one click), PART=tools (crop, sliders) mask, brush, linear, range or color
 #   tests/run-layout-probe.sh 'G:\My Drive\photos' _DSC9541.ARW _DSC9540.ARW
 # Screenshots go to the folder in OUT (default: a new temp folder).
 set -euo pipefail
@@ -19,6 +19,12 @@ rm -rf "$T"; mkdir -p "$T/config/lua/lightroom" "$T/cache" "$T/img"
 trap '[ -n "${PID:-}" ] && powershell.exe -NoProfile -Command "Stop-Process -Id $PID -ErrorAction SilentlyContinue"; for _ in $(seq 16); do rm -rf "$T" 2>/dev/null && break; sleep 0.5; done' EXIT
 trap 'exit 1' TERM INT
 cp "$USER_CFG/data.db" "$T/config/"
+python3 - "$T/config/data.db" <<'P'      # two albums, whatever the owner's own list holds
+import sqlite3, sys
+d = sqlite3.connect(sys.argv[1])
+for n in ("Collections|aa test", "Collections|bb test"): d.execute("insert or ignore into tags (name) values (?)", (n,))
+d.commit()
+P
 cp "$USER_CFG/shortcutsrc.defaults" "$T/config/shortcutsrc"
 [ -f "$USER_CFG/darktablerc-common" ] && cp "$USER_CFG/darktablerc-common" "$T/config/"   # interface language
 printf '%s\n' 'write_sidecar_files=never' 'ui_last/maximized=FALSE' 'ui_last/window_w=2400' 'ui_last/window_h=1500' "lua/probe/part=${PART:-panels}" > "$T/config/darktablerc"

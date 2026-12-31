@@ -213,7 +213,7 @@ Delete and V keep what they do now. R stays as a second key for crop.
 ## Assumptions
 
 - "Lightroom" is the current desktop app. Adobe's search results confirm the section order Light to Geometry and the keys E, G, D, C and Ctrl+1 to Ctrl+6. Other published guides confirm most of the contents of the sections.
-- **To check in the real app:** the order of the right-hand tool icons. Adobe's Academy guide "Editing Foundations" confirms the rest: B&W next to Auto at the top, Profile right above Light.
+- **To check in the real app:** the order of the right-hand tool icons. Adobe's Academy guide "Editing Foundations" confirms the rest: B&W next to Auto at the top, Profile right above Light. The owner wants B&W on its own row, below Auto.
 - Lens Blur, generative remove and one-click sky or subject masks are not part of this feature. They are known gaps.
 - Renaming our panel's sections doesn't change what the sliders do.
 - Tone mapper is darktable's nearest match for Profile, so it stays visible.

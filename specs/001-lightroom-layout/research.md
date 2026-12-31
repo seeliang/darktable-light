@@ -79,3 +79,10 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 
 - darktable locked up on *Delete* of a mask. Thread stacks: the window waits in `dt_dev_pixelpipe_stop_and_lock_all` for the image processing, which waited in `dt_imageio_open_rawspeed` for a raw file on `G:`. One photo there couldn't be read within 40 s.
 - Not caused by the panel, and a plugin can't prevent it. Photos have to be on the computer: see docs/backup-google-drive.md.
+
+## R14. Temp, Tint and Hue for masks (2026-12-31)
+
+- **Finding**: Lightroom has Temp, Tint, Hue, Saturation and Colorize for masks (search results from Adobe's masking help). Ours had Saturation and Vibrance.
+- **Decision**: *hue shift* for Hue. For Temp and Tint the power stage of color balance rgb: with the white fulcrum at 10 EV its hue and chroma are a gain per color channel, like white balance. Brightness changes by 3 % at most at Temp 80 mired; the color shift is 15 to 25 % off in very dark and very bright areas.
+- **Steps**: computed from daylight colors with darktable's own matrices. In the (r, g) plane one Temp step is (0.85e-4, 0.85e-4), 0.8 mired; one Tint step is (0, -0.8e-4), 0.0002 Duv toward magenta.
+- **Rounding**: darktable rounds hue and chroma, worth up to 1 step. The panel remembers what was asked for, otherwise dragging Tint would move Temp.
