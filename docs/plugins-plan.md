@@ -91,7 +91,7 @@ A darkroom panel (`lua/lightroom_basic_plus.lua` in this repo):
 | Control | Drives (action paths to verify) |
 |---|---|
 | Highlights / Lights / Darks / Shadows sliders | tone equalizer *simple* tab, zones −8 EV … 0 EV (`iop/toneequal/…`). Each slider moves a group of zones so the curve stays smooth |
-| Auto button | AgX `exposure range/auto tune levels`, then the other auto tools. The order is to be decided |
+| Auto button | built: measures a small export and sets six Light sliders, see [basic-plus.md](basic-plus.md) |
 | Reset | reset only the zones this panel controls |
 | Optional Lightroom-named sections | Vignette (Amount / Midpoint / Feather / Roundness → vignetting), HSL grid (→ color equalizer), Grading (→ color balance rgb), Shadows Tint. Mapping is in [lightroom-controls.md](lightroom-controls.md) |
 

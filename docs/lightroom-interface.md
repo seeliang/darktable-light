@@ -29,6 +29,8 @@ In Lightroom, Info, Keywords and Versions are on the right in Edit too. darktabl
 
 **One click:** in the Library, keys and buttons apply to the photo you clicked, not the one under the mouse (`plugins/lighttable/act_on=false`). In Edit, one click in the strip opens a photo, after darktable's double-click delay; Ctrl+click selects several. Preferences → lua options → *one click opens a photo in Edit* turns that off.
 
+**The strip stays put:** opening a photo doesn't move it to the middle of the strip (`filmstrip/ui/auto_scroll=false`). The strip scrolls only when the photo would be out of view.
+
 To change the layout, edit `config/layout.conf` and run the script again.
 
 ## All modules in tabs: preset `lightroom-like`
@@ -79,7 +81,7 @@ Lightroom's Basic panel has **Whites** and **Blacks**. darktable's default tone 
 
 - **New edits only:** only photos opened for the first time get AgX. Photos already edited keep sigmoid. To switch one, discard its history in the lighttable (*selected images → discard history*) and open it again; this loses its edits.
 - **No sigmoid or filmic in the quick panel:** touching their sliders would turn on a second tone mapper on top of AgX. They're kept in the *tone curve* tab for older edits.
-- **Auto tune levels:** AgX's *auto tune levels* sets Whites and Blacks from the photo. It's the nearest thing to Lightroom's Auto, but covers only those two.
+- **Auto tune levels:** AgX's *auto tune levels* sets Whites and Blacks from the photo. The Edit panel's Auto doesn't use it; it measures the photo itself and sets four more sliders.
 
 ## Panel behaviour (`config/lightroom.conf`)
 
@@ -133,7 +135,7 @@ Compared with Lightroom:
 | Ctrl+Shift+I | import | darktable default |
 | \ | before / after | compares with the last snapshot (see auto_snapshot) |
 | Tab | hide panels | darktable default |
-| Ctrl+U | Auto Tone: basic+'s *auto* (whites / blacks of the active tone mapper) | Edit. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
+| Ctrl+U | Auto: the Edit panel's *Auto* | Edit. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
 | Ctrl+Shift+R | Reset: clear the edit history | Edit: the history module's reset; Library: history stack's *discard history*. Both ask first (`ask_before_discard`), and Ctrl+Z undoes it. Not `views/thumbtable/discard history`, which discards without asking |
 | F6 / F7 / F8 | hide filmstrip / left panel / right panel | Lightroom's keys. darktable's right-panel toggle moved here from Ctrl+Shift+R; Ctrl+Shift+L / B / T still work |
 | Ctrl+[ / Ctrl+] | rotate 90° left / right | Edit: orientation module; Library: the selected photos |

@@ -29,7 +29,7 @@ Lightroom Classic's Develop sliders, panel by panel, with the darktable 5.8 cont
 | Texture, Clarity | contrast & texture: fine details, medium details | yes | |
 | Dehaze | haze removal: strength | yes | |
 | Vibrance, Saturation | color balance rgb: global vibrance, global saturation | yes | |
-| Auto | none for the whole panel (AgX *auto tune levels* covers whites and blacks) | partial | yes, by driving the module auto tools; see [plugins-plan.md](plugins-plan.md) |
+| Auto | none in darktable; the Edit panel's *Auto* measures the photo and sets six Light sliders | partial | done: [basic-plus.md](basic-plus.md) |
 
 ## Tone Curve
 

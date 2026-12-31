@@ -12,7 +12,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 ## The short list: biggest gaps
 
 1. **Whites and Blacks sliders.** Not available with the default sigmoid workflow. **Solved in this setup by switching to AgX**; see [below](#whites-and-blacks).
-2. **Auto sets only Whites and Blacks.** The Edit panel's Auto button runs AgX's *auto tune levels*; nothing sets the other sliders.
+2. **Auto has no AI.** The Edit panel's Auto sets Exposure, Contrast, Highlights, Shadows, Whites and Blacks from the photo's brightness. Lightroom's also sets Vibrance and Saturation, and learned from edited photos.
 3. **No parametric tone curve.** There are no Highlights / Lights / Darks / Shadows region sliders.
 4. **No one-click AI masks.** There's no Select Sky, Subject, Background or People. darktable 5.8 has an AI object mask, but you click on the object.
 5. **No content-aware or generative remove, and no red-eye tool.**
@@ -35,7 +35,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Clarity | contrast & texture: medium details (or local contrast) | yes | |
 | Dehaze | haze removal: strength | yes | |
 | Vibrance / Saturation | color balance rgb: global vibrance, global saturation | yes | Also *chroma* and *brilliance* |
-| **Auto** | Edit panel *Auto*: Whites and Blacks only | partial | Other auto tools in single modules: AgX *auto tune levels* (whites and blacks, in the quick panel), rgb levels *auto*, tone equalizer *auto-adjust* |
+| **Auto** | Edit panel *Auto*: Exposure, Contrast, Highlights, Shadows, Whites, Blacks | partial | Measures brightness only; no Vibrance or Saturation. See [basic-plus.md](basic-plus.md) |
 | Black & White (V) | basic+ *black & white* switch, key V (monochrome module) | yes | |
 
 ## Tone Curve

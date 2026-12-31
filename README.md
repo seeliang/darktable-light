@@ -62,7 +62,7 @@ All keys: [docs/lightroom-interface.md](docs/lightroom-interface.md#keyboard-sho
 
 ## What is different from Lightroom
 
-- **Auto** sets only Whites and Blacks.
+- **Auto** measures the photo and sets Exposure, Contrast, Highlights, Shadows, Whites and Blacks. It has no AI, so results differ from Lightroom's. On JPGs it sets only Exposure, Highlights and Shadows.
 - **Masks:** no Subtract, and no one-click subject, sky or people. A mask has no Whites, Blacks, Curve, Texture, Clarity, Dehaze or Sharpness.
 - **No** panorama merge, generative remove or Lens Blur.
 - Library and Edit are two views, so switching takes a moment.

@@ -107,18 +107,16 @@ end
 
 -- tone mappers the "tone mapper" switch offers (Lightroom's Profile spot). Exactly
 -- one should be on: picking one switches it on and every other tone mapper off.
--- contrast / whites / blacks / auto drive whichever is active.
+-- contrast / whites / blacks drive whichever is active.
 local TONE_MAPPERS = {
   { name = "AgX", module = "agx",
     contrast = "iop/agx/curve/contrast", contrast_base = 3.0,
     whites = "iop/agx/white relative exposure", whites_base = 6.5,
-    blacks = "iop/agx/black relative exposure", blacks_base = -10,
-    auto = "iop/agx/exposure range/auto tune levels" },
+    blacks = "iop/agx/black relative exposure", blacks_base = -10 },
   { name = "filmic", module = "filmicrgb",
     contrast = "iop/filmicrgb/contrast", contrast_base = 1.0,
     whites = "iop/filmicrgb/white relative exposure", whites_base = 4.0,
-    blacks = "iop/filmicrgb/black relative exposure", blacks_base = -8.0,
-    auto = "iop/filmicrgb/auto tune levels" },
+    blacks = "iop/filmicrgb/black relative exposure", blacks_base = -8.0 },
 }
 -- also tone curves over the whole image: switched off when a tone mapper is picked
 local OTHER_TONE_MODULES = { "sigmoid", "basecurve" }
@@ -597,15 +595,143 @@ end
 -- buttons
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+-- Auto: measure the photo, set the Light sliders, measure again. A plugin can't read
+-- pixels, but it can export: a 240 px copy takes about half a second and is read here.
+-- The numbers below are lightness, 0 (black) to 100 (white).
+local AUTO_PX = 240
+local AUTO_MIDDLE = 47        -- where the middle of the photo should end up...
+local AUTO_STRENGTH = 0.7     -- ...going this much of the way, so a night stays a night
+local auto_running = false
+
+local basic_by_label = {}
+for _, c in ipairs(BASIC) do basic_by_label[c.label] = c end
+
+-- the photo as it looks now, edits included: a function lightness(percent), or nil
+local function measure()
+  -- asking for the photo also saves its latest edits, which the export reads
+  local photo = dt.gui.views.darkroom.display_image()
+  if not photo then return nil end
+  local format = dt.new_format("ppm")
+  format.max_width, format.max_height = AUTO_PX, AUTO_PX
+  local name = dt.configuration.tmp_dir .. "/lightroom_auto_" .. photo.id .. ".ppm"
+  local ok, data = pcall(function()
+    if not format:write_image(photo, name, false) then return nil end
+    local f = io.open(name, "rb")
+    if not f then return nil end
+    local d = f:read("a")
+    f:close()
+    return d
+  end)
+  os.remove(name)
+  if not ok or not data then return nil end
+  local w, h, max, first = data:match("^P6%s+(%d+)%s+(%d+)%s+(%d+)%s()")
+  w, h, max = tonumber(w), tonumber(h), tonumber(max)
+  if not w then return nil end
+  local bytes = max > 255 and 6 or 3
+  local unpack_as = max > 255 and ">I2I2I2" or "BBB"
+  local pixels = math.min(w * h, (#data - first + 1) // bytes)
+  if pixels < 1 then return nil end
+  -- the export can be bigger when the user's own export setting is a scale
+  local stride = math.max(1, pixels // (AUTO_PX * AUTO_PX))
+  local function linear(v)
+    v = v / max
+    return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
+  end
+  local light = {}
+  for i = 0, pixels - 1, stride do
+    local r, g, b = string.unpack(unpack_as, data, first + bytes * i)
+    local y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    light[#light + 1] = y > 0.008856 and 116 * y ^ (1 / 3) - 16 or 903.3 * y
+  end
+  table.sort(light)
+  return function(percent) return light[clamp(math.ceil(#light * percent / 100), 1, #light)] end
+end
+
+local function auto_steps(photo)
+  -- darktable opens another photo with a delay: action_images names it at once, and
+  -- display_image() only when it's loaded. A change made in between lands on the new one
+  local function still_here()
+    local now = in_darkroom() and dt.gui.views.darkroom.display_image()
+    local asked = now and dt.gui.action_images[1]
+    if not now or now.id ~= photo.id or (asked and asked.id ~= photo.id) then error("stopped", 0) end
+  end
+  local value = {}
+  local function set(label, lr)
+    still_here()
+    lr = label == "exposure" and math.floor(lr * 20 + 0.5) / 20 or math.floor(lr + 0.5)
+    if value[label] ~= lr then
+      value[label] = lr
+      push(basic_by_label[label], lr)
+    end
+  end
+  local function look()
+    still_here()
+    local m = measure()
+    if not m then error("couldn't measure the photo", 0) end
+    return m
+  end
+
+  -- start from 0, so Auto gives the same result however often it's pressed.
+  -- contrast, whites and blacks belong to the tone mapper: a jpg has none
+  local toned = module_on(TONE_MAPPERS[tm_index].module)
+  forget_captured()
+  for _, label in ipairs({ "exposure", "contrast", "whites", "blacks" }) do
+    local c = basic_by_label[label]
+    if (label == "exposure" or toned) and not at_default(c.paths[1]) then act(c.paths[1], "value", "reset", 1) end
+    value[label] = 0
+  end
+  local detail_on = module_on("contrastntexture")
+  for _, label in ipairs({ "highlights", "shadows" }) do
+    if detail_on then set(label, 0) else value[label] = 0 end
+  end
+
+  -- exposure: the middle of the photo towards AUTO_MIDDLE. +1 is worth about 17
+  local m = look()
+  local before = m(50)
+  local want = before + (AUTO_MIDDLE - before) * AUTO_STRENGTH
+  local ev = clamp((want - before) / 17, -1.5, 1.5)
+  if math.abs(ev) >= 0.1 then
+    set("exposure", ev)
+    m = look()
+    local moved = m(50) - before
+    if moved * ev > 0 then set("exposure", clamp(ev * clamp((want - before) / moved, 0.5, 1.5), -2, 2)) m = look() end
+  end
+
+  -- highlights down where the bright parts are near white, shadows up where the dark
+  -- parts are near black. Going all the way moves them by about 10 and 13
+  set("highlights", -clamp((m(95) - 78) * 5, 0, 60))
+  set("shadows", clamp((10 - m(5)) * 5, 0, 50))
+  m = look()
+
+  if toned then
+    -- contrast: a flat photo gets more
+    set("contrast", clamp((68 - (m(95) - m(5))) * 1.5, 0, 30))
+    m = look()
+    -- the ends: something close to white and something close to black
+    set("whites", clamp((92 - m(99.5)) * 4, 0, 60))
+    set("blacks", -clamp((m(0.5) - 2) * 8, 0, 60))
+  end
+  return value, toned
+end
+
 local function auto()
-  if not in_darkroom() then return end
-  local tm = TONE_MAPPERS[tm_index]
-  dt.print("lightroom basic+: auto tune levels (" .. tm.name .. " whites / blacks)...")
-  act(tm.auto, "", "on", 1)
-  dt.control.sleep(2500)    -- give the pipeline time to deliver the picker data
-  act(tm.auto, "", "off", 1)
+  if not in_darkroom() or auto_running then return end
+  local photo = dt.gui.views.darkroom.display_image()
+  if not photo then return end
+  auto_running = true
+  dt.print("Auto: measuring the photo...")
+  local ok, value, toned = pcall(auto_steps, photo)
+  auto_running = false
   forget_captured()
   request_sync()
+  if ok then
+    local text = string.format("Auto: Exposure %+.2f, Highlights %+d, Shadows %+d", value.exposure, value.highlights, value.shadows)
+    if toned then text = text .. string.format(", Contrast %+d, Whites %+d, Blacks %+d", value.contrast, value.whites, value.blacks) end
+    dt.print(text)
+  else
+    dt.print("Auto: " .. tostring(value))
+  end
+  return ok and value or nil
 end
 
 local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS }
@@ -880,7 +1006,7 @@ restore_open()
 
 local auto_button = dt.new_widget("button"){
   label = cap("auto"),
-  tooltip = "auto tune levels of the active tone mapper (AgX or filmic):\nsets whites and blacks from the image",
+  tooltip = "sets the Light sliders from the photo: exposure, contrast,\nhighlights, shadows, whites and blacks. takes about 3 seconds",
   clicked_callback = function() auto() end,
 }
 local reset_button = dt.new_widget("button"){
@@ -1448,7 +1574,7 @@ local function toggle_bw()
 end
 
 -- Shortcut actions, bound in config/shortcuts-lightroom.txt:
---   lua/lightroom basic+ auto              Ctrl+U, Lightroom's Auto Tone
+--   lua/lightroom basic+ auto              Ctrl+U, Lightroom's Auto
 --   lua/lightroom basic+ black and white   V
 -- Registered a few seconds after start: darktable adds actions from the Lua
 -- thread without a lock, which can crash it while the GUI is still loading.
@@ -1515,7 +1641,7 @@ local function restart()
 end
 
 -- used by tests/probe.lua; harmless otherwise
-script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel,
+script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS, press_tool = press_tool }
 

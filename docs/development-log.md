@@ -79,6 +79,11 @@ How this project was made, on one computer: its setup, what was tried and what i
 - The first start of darktable 5.8 shows a welcome screen, which has to be finished before installing.
 - License: GPL-3.0 or later. A downloaded ZIP gets Windows' mark, and the extracted `install.cmd` then shows "Open File - Security Warning" (Run / Cancel). Unblocking the ZIP before extracting prevents it (both tested). Only a paid code-signing certificate would show a publisher.
 - 06:30: installed in your darktable (backup `backup-20270101-063018`).
+- Auto now measures the photo (a 240-pixel export) and sets six Light sliders instead of two. Tuned on 5 raws and tested on a JPG. Changes meant for one photo could have landed on the next one if you switched while it ran, so it stops as soon as another photo is asked for: 11 switches, none changed.
+- A darktable test copy crashed once at startup (0xc0000005), before the test began; the later starts were fine. Same kind as the startup crash above.
+- darktable itself sometimes tags a photo as changed when it's only opened, also with our panel stopped.
+- Edit's strip no longer moves the opened photo to the middle.
+- 06:53: installed in your darktable (backup `backup-20270101-065344`).
 
 ## Progress
 

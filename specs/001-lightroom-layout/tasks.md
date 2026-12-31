@@ -69,3 +69,8 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T043 License: GPL-3.0 or later, like darktable (owner)
 - [x] T045 Downloaded files: the steps avoid Windows' security warning; starting from inside the ZIP gives a clear message
 - [ ] T044 Try it on another person's computer
+
+## Asked for on 2027-01-01
+
+- [x] T046 Auto sets Exposure, Contrast, Highlights, Shadows, Whites and Blacks from the photo
+- [x] T047 Clicking a photo in Edit's strip doesn't move it to the middle
