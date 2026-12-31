@@ -145,7 +145,9 @@ Things that were not obvious and cost time:
 - Built the layout after a review in Lavish (`.lavish/lightroom-layout-plan.html`): panel order and hidden panels (`config/layout.conf`), a "Show all darktable panels" button, one click opens a photo in Edit, actions apply to the clicked photo, Edit panel regrouped into Light to Geometry with a tool row, keys E / D / Ctrl+1 to Ctrl+6. All panel tests pass in a throwaway darktable. Real clicks and key presses still need a person.
 - The startup crash of test copies (0xc0000374) also happens with darktable's default settings: 2 of 8 starts. This repo's panels don't cause it.
 - 18:59: installed the layout in your darktable (backup `backup-20261231-185914`). Hands-on review page: `.lavish/lightroom-layout-review.html`.
-- Review: everything worked except masking ("way too complex compare to lightroom"). Rebuilt it as Brush / Linear / Radial, one Exposure slider, Show mask, Invert and Delete mask; darktable's own mask panel is invisible. Not installed yet.
+- Review: everything worked except masking ("way too complex compare to lightroom"). Rebuilt it as Brush / Linear / Radial, one Exposure slider, Show mask, Invert and Delete mask; darktable's own mask panel is invisible. Never installed: "far from" Lightroom.
+- Masking again, after Lightroom's Masks panel (design page `.lavish/masking-design.html`): Create new mask, a list of masks, Add, Show overlay, Size, Feather and six sliders per mask; the other sections are hidden meanwhile. Subtract is left out (see [docs/basic-plus.md](docs/basic-plus.md)). Fixed an Albums error at startup. 20:25: installed in your darktable (backup `backup-20261231-202559`).
+- Crash found: after "Show all darktable panels" and "Hide", opening another photo could close darktable. darktable 5.8 frees the header of its *module order* panel twice (`src/libs/ioporder.c`, `_update`). Our button now leaves that panel hidden. Found with `tests/crash-watch.ps1` (`WATCH=1`). One-click opening was not the cause. Installed in your darktable (backup `backup-20261231-205624`).
 
 ## Progress
 

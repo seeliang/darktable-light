@@ -42,4 +42,8 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 ## From the hands-on review
 
 - [x] T021 Masking: few controls in the Edit panel, darktable's mask panel out of sight
-- [ ] T022 Install T021 in the owner's darktable (ask first), then masking by hand
+- [x] T023 Masking after Lightroom's Masks panel (replaces T021)
+- [x] T022 Install T023 in the owner's darktable (2026-12-31 20:25)
+- [ ] T024 Masking by hand (owner)
+- [x] T025 Find why darktable sometimes closes when switching photos: the module order panel, after "Show all" and "Hide"
+- [x] T026 Install the T025 fix in the owner's darktable (2026-12-31)

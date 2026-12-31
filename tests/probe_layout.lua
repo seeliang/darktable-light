@@ -28,7 +28,7 @@ local function check_panels(view, showing)
     if v == view and id ~= "ext_editor" then
       local lib
       for k, l in pairs(dt.gui.libs) do if k == id then lib = l end end
-      local want = state ~= "hidden" or (showing and id ~= "lightroom_basic_plus")
+      local want = state ~= "hidden" or (showing and id ~= "lightroom_basic_plus" and id ~= "ioporder")
       if not lib then bad[#bad + 1] = id .. " missing" elseif lib.visible ~= want then bad[#bad + 1] = id end
     end
   end
@@ -53,81 +53,91 @@ dt.control.dispatch(function()
     dt.gui.selection({ dt.database[1] })
     dt.gui.views.darkroom.display_image(dt.database[1])
     dt.gui.current_view(dt.gui.views.darkroom) dt.control.sleep(5500)
+    if PART == "mask" or PART == "brush" or PART == "linear" then
+    local M, T, C, SC, MC = P.mask, nil, {}, {}, {}
+    local CB = "iop/colorbalancergb/"
+    for _, x in ipairs(P.tools) do if x.name == "masking" then T = x end end
+    for _, s in ipairs(P.sections) do for _, c in ipairs(s.controls) do C[s.name .. "." .. c.label] = c end end
+    for _, c in ipairs(M.controls) do MC[c.label] = c end
+    for _, c in ipairs(M.shape_controls) do SC[c.label] = c end
+    local function get(n, i) return dt.gui.action(CB .. n, i, "value", "set", "") end
+    local function state(i) local t = {} for _, n in ipairs({ "power/luminance", "contrast", "gain/luminance", "lift/luminance", "global saturation", "global vibrance" }) do t[#t + 1] = string.format("%.4f", get(n, i)) end return table.concat(t, " ") end
+    local ZERO = "0.0000 0.0000 0.0000 0.0000 0.0000 0.0000"
+    local function armed(n) return dt.gui.action("iop/blend/shapes/add " .. n, 0, "", "", "") == 1 end
+    local function ctl(n) return dt.gui.action("iop/blend/controls/" .. n, 0, "value", "set", "") end
+    local function wait(ms) dt.control.sleep(ms or 900) end
+    local function start(shape) if M.adding ~= "new" then M.choose("new") end M.draw(shape) wait() end
+    local photo = state(1)
+    P.press_tool(T) wait()
+    check("opening Masking adds nothing and offers the shapes", #M.list == 0 and M.adding == "new")
     if PART == "mask" then
-    local M, E = P.mask, "iop/exposure/exposure"
-    local function ev(i) return dt.gui.action(E, i, "value", "set", "") end
-    local T, S, C = nil, {}, {}
-    for _, x in ipairs(P.tools) do if x.name == "masking" then T = x end end
-    for _, s in ipairs(P.sections) do S[s.name] = s for _, c in ipairs(s.controls) do C[s.name .. "." .. c.label] = c end end
-    local function armed(n) return dt.gui.action("iop/blend/shapes/add " .. n, 0, "", "", "") == 1 end
-    local base = ev(1)
-    check_panels("darkroom", false)
-    P.press_tool(T) dt.control.sleep(800)
-    check("opening Masking adds nothing", not M.exists and not M.ev.widget.sensitive and not M.ready())
-    shot("mask-start")
-    M.add("ellipse", "on") dt.control.sleep(900)
-    check("Radial starts a mask", M.exists and M.ready() and armed("ellipse"), tostring(M.exists) .. " " .. tostring(dt.gui.action("iop/blend/shapes/add ellipse", 0, "", "", "")))
-    check("a new mask changes nothing", near(ev(1), base) and near(ev(-1), 0), ev(1) .. " / " .. ev(-1))
-    check("darktable's modules stay folded", dt.gui.action("iop/exposure", -1, "show", "", "") == 0)
-    check_panels("darkroom", false)
-    shot("mask-armed")
-    tap("a", 1150, 700) dt.control.sleep(1200)
-    check("a click places the shape", dt.gui.action("iop/blend/tools/edit on canvas", 0, "", "", "") == 1 and not armed("ellipse"))
-    M.ev.widget.value = 2 dt.control.sleep(1800)
-    check("the slider moves the mask only", near(ev(-1), 2) and near(ev(1), base), ev(1) .. " / " .. ev(-1))
-    shot("mask-ev")
-    M.press("iop/blend/masks/invert output of selected group", "activate") dt.control.sleep(1800) shot("mask-invert")
-    M.press("iop/blend/masks/invert output of selected group", "activate") dt.control.sleep(600)
-    M.press("iop/blend/tools/display mask", "toggle") dt.control.sleep(1500) shot("mask-show")
-    M.press("iop/blend/tools/display mask", "toggle") dt.control.sleep(500)
-    P.press_tool(T) dt.control.sleep(700)
-    P.set_open(S.light, true) dt.control.sleep(1200)
-    C["light.exposure"].widget.value = 0.5 dt.control.sleep(1200)
-    check("Light > Exposure moves the photo, not the mask", not near(ev(1), base) and near(ev(-1), 2), ev(1) .. " / " .. ev(-1))
-    local now = ev(1)
-    P.press_tool(T) dt.control.sleep(1000)
-    check("Masking finds the mask again", M.exists and M.ready() and near(M.ev.widget.value, 2), M.ev.widget.value)
-    M.delete() dt.control.sleep(800)
-    check("Delete mask removes it, not the photo's exposure", not M.exists and not M.ready() and near(ev(1), now), ev(1))
-    M.ev.widget.value = 1 dt.control.sleep(800)
-    check("without a mask the slider does nothing", near(ev(1), now), ev(1))
-    elseif PART == "brush" or PART == "linear" then
-    local M, E, T = P.mask, "iop/exposure/exposure"
-    local function ev(i) return dt.gui.action(E, i, "value", "set", "") end
-    local function armed(n) return dt.gui.action("iop/blend/shapes/add " .. n, 0, "", "", "") == 1 end
-    for _, x in ipairs(P.tools) do if x.name == "masking" then T = x end end
-    local base = ev(1)
-    if PART == "brush" then
-    dt.gui.current_view(dt.gui.views.lighttable) dt.control.sleep(2000)
-    dt.gui.views.darkroom.display_image(dt.database[1])
-    dt.gui.current_view(dt.gui.views.darkroom) dt.control.sleep(3500)
-    P.press_tool(T) dt.control.sleep(600)
-    M.add("brush", "ctrl-on") dt.control.sleep(800)
-    check("Brush starts, on the second visit to Edit too", armed("brush"))
-    tap("b1", 700, 400, 1000, 420) dt.control.sleep(600)
+    check_panels("darkroom", false) shot("mask-start")
+    start("ellipse")
+    check("Radial makes a mask", #M.list == 1 and armed("ellipse"), #M.list)
+    check("sliders wait for a shape", not M.placed and not MC.exposure.widget.sensitive)
+    MC.exposure.widget.value = 2 wait()
+    check("moving a waiting slider changes nothing", state(2) == ZERO, state(2))
+    tap("a", 1150, 700) wait(1200)
+    check("a click places the shape", M.placed and MC.exposure.widget.sensitive and not armed("ellipse"))
+    check("darktable's modules stay folded", dt.gui.action("iop/colorbalancergb", -1, "show", "", "") == 0)
+    SC.size.widget.value = 50 wait() SC.feather.widget.value = 30 wait()
+    check("Size and Feather change the shape", near(ctl("size"), 0.25) and near(ctl("fade-out border"), 0.09), ctl("size") .. " " .. ctl("fade-out border"))
+    for l, v in pairs({ exposure = 1.5, contrast = 40, highlights = -30, shadows = 25, saturation = 60, vibrance = -20 }) do MC[l].widget.value = v end
+    wait(2000)
+    local one = state(2)
+    check("all six sliders reach the mask", one ~= ZERO and near(get("gain/luminance", 2), -0.15) and near(get("lift/luminance", 2), 0.125) and near(get("global saturation", 2), 0.3) and near(get("global vibrance", 2), -0.1), one)
+    check("the photo's own values don't move", state(1) == photo, state(1))
+    shot("mask-one")
+    start("gradient") tap("g", 1150, 1000) wait(1200)
+    check("a second mask starts at zero", #M.list == 2 and M.sel == 2 and M.placed and state(3) == ZERO and near(MC.exposure.widget.value, 0), state(3))
+    MC.exposure.widget.value = -2 wait(1500)
+    check("the second mask leaves the first alone", state(2) == one and state(3) ~= ZERO, state(2))
+    shot("mask-two")
+    M.select(1) wait(1200)
+    check("selecting mask 1 shows its values", M.sel == 1 and math.abs(MC.exposure.widget.value - 1.5) < 0.02 and math.abs(MC.contrast.widget.value - 40) < 1, MC.exposure.widget.value .. " " .. MC.contrast.widget.value)
+    M.overlay.value = true wait(1500)
+    check("Show overlay", dt.gui.action("iop/blend/tools/display mask", 0, "", "", "") == 1) shot("mask-overlay")
+    M.overlay.value = false wait()
+    P.press_tool(T) wait()
+    P.set_open(P.sections[1], true) wait(1200)
+    C["light.exposure"].widget.value = 0.5 wait(1200)
+    check("Light > Exposure leaves the masks alone", state(2) == one)
+    check_panels("darkroom", false) shot("mask-closed")
+    P.press_tool(T) wait(1200)
+    check("Masking finds both masks again", #M.list == 2 and M.placed, #M.list)
+    M.select(1) M.delete() wait()
+    check("Delete removes only that mask", #M.list == 1 and state(1) == photo and near(get("global saturation", 2), 0) and state(2) ~= ZERO, state(2))
+    M.delete() wait()
+    check("deleting the last one keeps the photo's values", #M.list == 0 and state(1) == photo and M.adding == "new")
+    elseif PART == "brush" then
+    start("brush")
+    check("Brush starts", armed("brush"))
+    tap("b1", 700, 400, 1000, 420) wait(600)
     check("Brush keeps painting after a stroke", armed("brush"))
-    tap("b2", 700, 480, 1000, 500) dt.control.sleep(600)
-    M.add("brush", "ctrl-on") dt.control.sleep(600)
-    check("pressing Brush again stops it", not armed("brush"))
-    M.ev.widget.value = -2 dt.control.sleep(1500)
-    M.press("iop/blend/tools/display mask", "toggle") dt.control.sleep(1200) shot("mask-brush")
+    tap("b2", 700, 480, 1000, 500) wait(1000)
+    check("sliders work while the brush is on", M.placed and MC.exposure.widget.sensitive)
+    MC.exposure.widget.value = -2 wait(1500)
+    check("and don't stop it", armed("brush") and state(2) ~= ZERO, state(2))
+    shot("mask-brush")
+    dt.gui.current_view(dt.gui.views.lighttable) wait(2000)
+    dt.gui.views.darkroom.display_image(dt.database[1])
+    dt.gui.current_view(dt.gui.views.darkroom) wait(4000)
+    if not M.on then P.press_tool(T) end wait(1500)
+    check("the mask is there on the next visit", #M.list == 1 and M.placed and math.abs(MC.exposure.widget.value + 2) < 0.02, #M.list .. " " .. MC.exposure.widget.value)
+    shot("mask-reopened")
     else
-    P.press_tool(T) dt.control.sleep(600)
-    M.add("ellipse", "on") dt.control.sleep(800)
-    tap("e", 800, 500) dt.control.sleep(600)
-    M.ev.widget.value = -2 dt.control.sleep(1000)
-    M.add("gradient", "on") dt.control.sleep(600)
-    local lin = armed("gradient")
-    tap("g", 1150, 1000) dt.control.sleep(1200)
-    check("Linear adds to the same mask", lin and not armed("gradient") and near(ev(-1), -2) and near(ev(1), base), ev(1) .. " / " .. ev(-1))
-    shot("mask-linear")
-    M.press("iop/blend/masks/invert output of selected group", "activate") dt.control.sleep(1200) shot("mask-inverted")
-    log("info", "before undo: mask", ev(-1))
-    tap("undo", 99999, 14)          -- 14 x undo with the keyboard
-    dt.control.sleep(800)
-    check("undo works with the mask open", not near(ev(-1), -2), ev(1) .. " / " .. ev(-1)) shot("mask-undone")
-    M.ev.widget.value = 1 dt.control.sleep(1000)
-    check("after undoing everything the slider can't touch the photo", near(ev(1), base), ev(1) .. " / copy: " .. tostring(M.ready()))
+    start("ellipse") tap("e", 800, 500) wait(1200)
+    MC.exposure.widget.value = -2 wait(1200)
+    M.choose("add") M.draw("gradient") wait()
+    local lin, before = armed("gradient"), state(2)
+    tap("g", 1150, 1000) wait(1200)
+    check("Add puts a second shape in the same mask", lin and #M.list == 1 and state(2) == before, #M.list)
+    shot("mask-linear") M.invert() wait(1200) shot("mask-inverted")
+    tap("undo", 99999, 14) wait(1500)       -- 14 x undo with the keyboard
+    check("undo takes the mask off the list", #M.list == 0 or state(2) == ZERO or not M.placed, #M.list)
+    shot("mask-undone")
+    MC.exposure.widget.value = 1 SC.size.widget.value = 80 wait(1200)
+    check("after undoing everything the sliders can't touch the photo", state(1) == photo, state(1))
     end
     elseif PART ~= "tools" then
     check_panels("darkroom", false) shot("edit")

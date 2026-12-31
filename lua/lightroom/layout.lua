@@ -23,6 +23,11 @@ script_data.metadata = {
 dt.preferences.register(MODULE, "one_click", "bool", "lightroom layout: one click opens a photo in Edit",
   "in the strip below the photo; ctrl+click still selects several. off = double click, like darktable", true)
 
+-- Never switched on: once shown and hidden again, darktable 5.8 can crash when the
+-- next photo opens. The panel destroys its header button (self->arrow) a second time
+-- (src/libs/ioporder.c, _update); a panel that was never shown has none
+local STAYS_HIDDEN = { ioporder = true }
+
 local function read_rules()
   local hidden = { lighttable = {}, darkroom = {} }
   local f = io.open(RULES)
@@ -32,7 +37,8 @@ local function read_rules()
   end
   for line in f:lines() do
     local view, panel, state = line:match("^(%w+)/([%w_]+)%s*=%s*(%w+)")
-    if view and state == "hidden" and hidden[view] and panel ~= "lightroom_basic_plus" then
+    if view and state == "hidden" and hidden[view] and panel ~= "lightroom_basic_plus"
+       and not STAYS_HIDDEN[panel] then
       hidden[view][#hidden[view] + 1] = panel
     end
   end

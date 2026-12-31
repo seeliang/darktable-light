@@ -23,7 +23,7 @@ In Lightroom, Info, Keywords and Versions are on the right in Edit too. darktabl
 **Hidden in Library:** selection, history stack, metadata editor, geotagging, collection filters, recently used collections, scripts, and the timeline (the bottom strip; **F6** shows it).
 **Hidden in Edit:** navigation preview, snapshots, color picker, module order.
 
-**To get them back:** click **Show all darktable panels** at the bottom left (panel *Layout*). It works per view, needs no restart, and is remembered. Click again to hide them.
+**To get them back:** click **Show all darktable panels** at the bottom left (panel *Layout*). It works per view, needs no restart, and is remembered. Click again to hide them. The *module order* panel stays hidden, because showing and hiding it can crash darktable 5.8.
 
 **All darktable modules in Edit:** the menu next to the module tabs → preset *lightroom-like*. *lightroom-tools* goes back to the short list. Modules in use on the open photo are always listed under the power button.
 

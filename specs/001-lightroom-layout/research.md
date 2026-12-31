@@ -34,6 +34,8 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 - **Rationale**: tested. The copy starts at 0 and the base exposure keeps its value.
 - **Risk**: tested. After a copy is made, darktable's default target becomes the newest copy. Our sliders use the default target, so Exposure would move the mask. The panel now always addresses the first copy (tested for Exposure and Vibrance, with a second copy present). Same check for color balance rgb, which Vibrance, Saturation and Color Grading use.
 
+- **Update (2026-12-31)**: each mask is a copy of color balance rgb instead of exposure, because that one module can do all six sliders. Tested: a new copy leaves the photo unchanged, and power luminance = contrast = EV / 12.44 is an exact gain. Subtract is not possible for a plugin: no action selects the group a new shape goes into.
+
 ## R6. Module list
 
 - **Decision**: replace the 8 tabs with one tab, "tools": crop, retouch, rotate and perspective, exposure, color balance rgb. No quick access panel.

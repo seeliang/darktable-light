@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test the Lightroom layout in a throw-away darktable: own settings written by the
 # real installer, in-memory library, copies of the photos (deleted afterwards).
+# WATCH=1 writes crash.txt: where in darktable a crash happened
 # PART=panels (default: layout, switch, one click), PART=tools (crop, sliders) mask, brush or linear
 #   tests/run-layout-probe.sh 'G:\My Drive\photos' _DSC9541.ARW _DSC9540.ARW
 # Screenshots go to the folder in OUT (default: a new temp folder).
@@ -57,9 +58,13 @@ foreach($m in @(@(0x200,0),@(0x200,0),@(0x201,1))){ [M]::PostMessage($h,$m[0],[I
 if($x2 -ne $x -or $y2 -ne $y){ foreach($i in 1..12){ $p=[IntPtr](([int]($y+($y2-$y)*$i/12) -shl 16) -bor [int]($x+($x2-$x)*$i/12)); [M]::PostMessage($h,0x200,[IntPtr]1,$p)|Out-Null; Start-Sleep -Milliseconds 40 } }
 [M]::PostMessage($h,0x202,[IntPtr]0,$e)|Out-Null; Start-Sleep -Milliseconds 120
 P
-powershell.exe -NoProfile -Command "(Start-Process -FilePath '$DT_EXE' -PassThru -RedirectStandardError '$T_WIN\err.txt' -RedirectStandardOutput '$T_WIN\out.txt' -ArgumentList @('-d','lua','--configdir','$T_WIN\\config','--cachedir','$T_WIN\\cache','--library',':memory:','--disable-opencl','--luacmd','require(''lightroom/probe'')','$T_WIN\\img')).Id | Out-File -Encoding ascii '$T_WIN\pid.txt'" >/dev/null 2>&1 </dev/null &
+powershell.exe -NoProfile -Command "\$p = (Start-Process -FilePath '$DT_EXE' -PassThru -RedirectStandardError '$T_WIN\err.txt' -RedirectStandardOutput '$T_WIN\out.txt' -ArgumentList @('-d','lua','--configdir','$T_WIN\\config','--cachedir','$T_WIN\\cache','--library',':memory:','--disable-opencl','--luacmd','require(''lightroom/probe'')','$T_WIN\\img')); \$null = \$p.Handle; \$p.Id | Out-File -Encoding ascii '$T_WIN\pid.txt'; \$p.WaitForExit(); '0x{0:x}' -f \$p.ExitCode | Out-File -Encoding ascii '$T_WIN\exit.txt'" >/dev/null 2>&1 </dev/null &
 for _ in $(seq 1 40); do [ -s "$T/pid.txt" ] && break; sleep 0.25; done
 PID=$(tr -d '\r\n' < "$T/pid.txt")
+if [ -n "${WATCH:-}" ]; then   # say where it crashes: see tests/crash-watch.ps1
+  cp "$REPO/tests/crash-watch.ps1" "$T/watch.ps1"
+  powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$T_WIN\\watch.ps1" "$PID" "$T_WIN\\crash.txt" >/dev/null 2>&1 </dev/null &
+fi
 i=0
 for _ in $(seq 1 110); do
   for f in "$T"/config/shot_*; do
@@ -76,7 +81,7 @@ for _ in $(seq 1 110); do
     touch "$T/config/tapped_$n"
   done
   grep -q '^DONE' "$T/config/probe.txt" 2>/dev/null && break
-  if [ $((++i % 8)) = 0 ] && ! tasklist.exe /FI "PID eq $PID" | grep -qi darktable; then echo "FAIL darktable closed by itself"; break; fi
+  if [ $((++i % 8)) = 0 ] && ! tasklist.exe /FI "PID eq $PID" | grep -qi darktable; then sleep 1; echo "FAIL darktable closed by itself, exit code $(tr -d '\r\n' < "$T/exit.txt" 2>/dev/null)"; break; fi
   if [ $i -ge 40 ] && [ ! -e "$T/config/probe.txt" ]; then
     echo "FAIL darktable hangs at startup"
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$T_WIN\\shot.ps1" "$PID" "$T_WIN\\hang.png" && cp "$T/hang.png" "$OUT/" || true
@@ -85,6 +90,7 @@ for _ in $(seq 1 110); do
   sleep 0.5
 done
 powershell.exe -NoProfile -Command "Stop-Process -Id $PID -ErrorAction SilentlyContinue" || true; sleep 1
+[ ! -e "$T/crash.txt" ] || cp "$T/crash.txt" "$OUT/"
 cat "$T/out.txt" "$T/err.txt" > "$OUT/darktable.log" 2>/dev/null || true
 cat "$T/config/probe.txt" 2>/dev/null || { echo "FAIL no output; end of darktable's log:"; tail -15 "$OUT/darktable.log"; }
 echo "screenshots: $OUT"

@@ -176,7 +176,7 @@ combo = dt.new_widget("combobox"){
   label = "Album",
   tooltip = "an album is a darktable tag: Collections|<name>",
   selected = 1,
-  changed_callback = function() if not filling and in_view("lighttable") then dt.control.dispatch(show) end end,
+  changed_callback = function() if combo and not filling and in_view("lighttable") then dt.control.dispatch(show) end end,
   NONE,
 }
 entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true }

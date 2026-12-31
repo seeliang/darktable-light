@@ -18,9 +18,9 @@
     optics         remove chromatic aberration, lens corrections
     geometry       rotate, vertical, horizontal (rotate and perspective)
 
-  Masks: a darktable mask limits a whole module, so "masking" makes a second
-  exposure module for the mask. Every slider here addresses the first copy of its
-  module (FIRST), never the mask's.
+  Masks: a darktable mask limits a whole module, so each mask is its own copy of
+  color balance rgb, which can do all the mask's sliders. Every slider in the
+  sections addresses the first copy of its module (FIRST), never a mask's.
 
   How it works
     Every slider moves a real darktable module through dt.gui.action(), so a
@@ -254,7 +254,7 @@ local tm_index = 1           -- tone mapper the panel drives (TONE_MAPPERS index
 local tm_shown = 1           -- entry the switch shows; #TONE_MAPPERS + 1 = "pick one"
 local tm_warn_pending = false
 local grade_range = 1
-local mask = { exists = false, on = false }   -- the masking tool; filled in below
+local mask = { on = false }  -- the masking tool; filled in below
 local top_controls = {}      -- shown above the sections; filled with the layout below
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -888,97 +888,276 @@ local buttons = dt.new_widget("box"){
 local TOOLS = {
   { name = "crop", module = "crop" },
   { name = "remove", module = "retouch" },
-  { name = "masking", module = "exposure", mask = true },
+  { name = "masking", module = "colorbalancergb", mask = true },
   { name = "geometry", module = "ashift" },
 }
--- - - masking: Lightroom's few controls. They drive darktable's mask tools on the
--- second exposure copy, which stays folded: darktable only needs it focused.
-local LAST = -1                -- the mask's copy
-local MASK_EV = "iop/exposure/exposure"
-mask.ev = { label = "exposure", soft = { -4, 4 }, digits = 2, step = 0.05 }
+-- - - masking: Lightroom's Masks panel. Each mask is a copy of color balance rgb
+-- that stays folded; darktable's mask tools work on the copy that has the focus.
+local MCB = "iop/colorbalancergb"
+local LAST = -1
+local MASK_MARK = 10           -- white fulcrum of our copies (EV), to tell them from the
+                               -- user's own; it changes nothing by itself
+local GAIN_EV = MASK_MARK - math.log(0.1845, 2)
+local MAX_MASKS = 8
+local DISPLAY = "iop/blend/tools/display mask"
+local EDIT = "iop/blend/tools/edit on canvas"
 
--- gives the mask's copy the focus. False when there is no copy: darktable then
--- answers with the first one, the photo's own exposure, which is let go again.
--- Every change below asks first: after ctrl+z the copy can be gone
-function mask.ready()
-  if dt.gui.action("iop/exposure", LAST, "focus", "", "") ~= 1 then
-    dt.gui.action("iop/exposure", LAST, "focus", "on", 1)
+mask.list = {}                 -- which copy each mask is
+mask.sel = 0                   -- the selected one, 0 = none
+mask.placed = false            -- it has a shape; without one a slider would change the whole photo
+
+local function shape_act(path, effect) return dt.gui.action(path, 0, "", effect or "", effect and 1 or "") end
+local function copy_focus(i, effect) return dt.gui.action(MCB, i, "focus", effect or "", effect and 1 or "") end
+local function copy_get(i, name) return dt.gui.action(MCB .. "/" .. name, i, "value", "set", "") end
+local function copy_set(i, name, v) dt.gui.action(MCB .. "/" .. name, i, "value", "set", v) end
+local function is_mask(i) return math.abs(copy_get(i, "white fulcrum") - MASK_MARK) < 1e-3 end
+local function ctl_get(name) return dt.gui.action("iop/blend/controls/" .. name, 0, "value", "set", "") end
+local function ctl_set(name, v) dt.gui.action("iop/blend/controls/" .. name, 0, "value", "set", v) end
+
+-- power p and contrast p together are a pure gain of p * GAIN_EV; real contrast k
+-- comes on top as (1 + p) * (1 + k) - 1 (process() in darktable's colorbalancergb.c)
+local function set_tone(i, p, k)
+  copy_set(i, "power/luminance", p)
+  copy_set(i, "contrast", clamp((1 + p) * (1 + k) - 1, -1, 1))
+end
+local function get_tone(i)
+  local p = copy_get(i, "power/luminance")
+  return p, (1 + copy_get(i, "contrast")) / (1 + p) - 1
+end
+local function plain(label, name, k)
+  return { label = label, get = function(i) return copy_get(i, name) / k end,
+           set = function(i, v) copy_set(i, name, v * k) end }
+end
+-- each kind of shape has its own name for the soft edge
+local FEATHER = {
+  { "hardness", function(v) return 100 * (1 - v) end, function(lr) return 1 - lr / 100 end },
+  { "fade-out border", function(v) return 100 * math.sqrt(v) end, function(lr) return (lr / 100) ^ 2 end },
+  { "compression", function(v) return 100 * v end, function(lr) return lr / 100 end } }
+
+mask.shape_controls = {        -- the shape being drawn, or the one picked on the photo
+  { label = "size", soft = { 1, 100 },
+    get = function() return 100 * math.sqrt(ctl_get("size")) end,
+    set = function(_, v) ctl_set("size", (v / 100) ^ 2) end },
+  { label = "feather", soft = { 0, 100 },
+    get = function()
+      for _, f in ipairs(FEATHER) do
+        local v = ctl_get(f[1])
+        if not is_nan(v) then return f[2](v) end
+      end
+    end,
+    set = function(_, v)
+      for _, f in ipairs(FEATHER) do
+        if not is_nan(ctl_get(f[1])) then ctl_set(f[1], clamp(f[3](v), 0.0001, 1)) return end
+      end
+    end } }
+mask.controls = {
+  { label = "exposure", soft = { -4, 4 }, digits = 2, step = 0.05,
+    get = function(i) return (get_tone(i)) * GAIN_EV end,
+    set = function(i, v) local _, k = get_tone(i) set_tone(i, v / GAIN_EV, k) end },
+  { label = "contrast",
+    get = function(i) local _, k = get_tone(i) return k * 200 end,
+    set = function(i, v) set_tone(i, (get_tone(i)), v / 200) end },
+  plain("highlights", "gain/luminance", 0.5 / 100),
+  plain("shadows", "lift/luminance", 0.5 / 100),
+  plain("saturation", "global saturation", 0.5 / 100),
+  plain("vibrance", "global vibrance", 0.5 / 100) }
+
+local function armed()
+  for _, n in ipairs({ "brush", "gradient", "ellipse" }) do
+    if shape_act("iop/blend/shapes/add " .. n) == 1 then return n end
   end
-  if dt.gui.action("iop/exposure", FIRST, "focus", "", "") ~= 1 then return true end
-  dt.gui.action("iop/exposure", FIRST, "focus", "off", 1)
-  return false
+end
+
+-- finds the masks again and gives the selected one the focus. Copies can only be
+-- counted by the focus: darktable answers for the wrong one past the last
+function mask.scan(want)
+  copy_focus(LAST, "on")
+  local n
+  for i = 1, 20 do if copy_focus(i) == 1 then n = i break end end
+  mask.list = {}
+  for i = FIRST + 1, n or 0 do if is_mask(i) then mask.list[#mask.list + 1] = i end end
+  mask.sel = clamp(want or mask.sel, math.min(1, #mask.list), #mask.list)
+  local i = mask.list[mask.sel]
+  if i then copy_focus(i, "on") elseif n then copy_focus(n, "off") end
+  for _, c in ipairs(mask.controls) do c.stale = true end
+  for _, c in ipairs(mask.shape_controls) do c.stale = true end
+  return n or 0
+end
+
+local function valid()
+  local i = mask.list[mask.sel]
+  return i ~= nil and copy_focus(i) == 1 and is_mask(i)
+end
+
+-- every change asks first: after ctrl+z the copy can be gone. If the masks aren't
+-- the ones on screen any more, the change is dropped and the panel read again
+function mask.ready()
+  if valid() then return true end
+  local count, sel = #mask.list, mask.sel
+  mask.scan()
+  local same = #mask.list == count and mask.sel == sel and valid()
+  if not same then mask.refresh() request_sync() end
+  return same
 end
 
 function mask.refresh()
-  mask.ev.widget.sensitive = mask.exists
-  for _, b in ipairs(mask.needs) do b.sensitive = mask.exists end
+  local n, m = #mask.list, mask
+  for i, b in ipairs(m.rows) do
+    b.visible = i <= n
+    b.label = (i == m.sel and "●  " or "") .. "Mask " .. i
+  end
+  m.chooser.active = m.adding and 2 or 1
+  m.details.active = n > 0 and 2 or 1
+  m.create_button.sensitive = n < MAX_MASKS
+  m.add_button.sensitive = n > 0
+  m.add_button.label = n > 0 and "Add to mask " .. m.sel or "Add"
+  for _, w in ipairs(m.needs) do w.sensitive = n > 0 and m.placed end
+  for _, c in ipairs(m.controls) do
+    c.widget.sensitive = n > 0 and m.placed
+    if n == 0 or not m.placed then set_widget(c, 0) c.stale = true end
+  end
+end
+
+local function read_controls(list, i)
+  for _, c in ipairs(list) do
+    if c.stale or math.abs(c.widget.value - c.last) <= 1e-4 then
+      local v = c.get(i)
+      if not is_nan(v) and (c.stale or math.abs(v - c.last) > tol_of(c)) then set_widget(c, v) end
+      if c.shape then c.widget.sensitive = not is_nan(v) end
+    end
+  end
+end
+
+function mask.check_placed()
+  local now = false
+  if valid() then
+    local drawing = armed()
+    if shape_act(EDIT) == 1 then now = true
+    elseif not drawing then now = shape_act(EDIT, "on") == 1
+    else now = mask.placed end
+    if mask.first_stroke and not drawing then                  -- done, or stopped with a right-click
+      mask.first_stroke = false
+      if now then shape_act("iop/blend/shapes/add brush", "ctrl-on") end
+    end
+  end
+  if now ~= mask.placed then
+    mask.placed = now
+    mask.refresh()
+    request_sync()
+  end
 end
 
 function mask.sync()
-  local c = mask.ev
-  if not mask.exists then set_widget(c, 0) return end
-  if dt.gui.action("iop/exposure", LAST, "focus", "", "") ~= 1 or not mask.ready() then return end
-  if not c.stale and math.abs(c.widget.value - c.last) > 1e-4 then return end
-  local v = dt.gui.action(MASK_EV, LAST, "value", "set", "")
-  if not is_nan(v) and (c.stale or math.abs(v - c.last) > tol_of(c)) then set_widget(c, v) end
+  if not valid() then
+    if #mask.list == 0 then return end
+    for _, m in ipairs({ "crop", "retouch", "ashift" }) do     -- the user went to another tool
+      if dt.gui.action("iop/" .. m, FIRST, "focus", "", "") == 1 then return end
+    end
+    mask.scan()
+    mask.check_placed()
+    mask.refresh()
+    if not valid() then return end
+  end
+  if mask.placed then read_controls(mask.controls, mask.list[mask.sel]) end
+  local shown = shape_act(DISPLAY) == 1
+  if mask.overlay.value ~= shown then mask.overlay.value = shown end
 end
 
 function mask.poll()
-  local c = mask.ev
-  if not mask.exists or c.stale then return end
-  local v = c.widget.value
-  if math.abs(v - c.last) <= 1e-4 then return end
-  c.last = v
-  if mask.ready() then dt.gui.action(MASK_EV, LAST, "value", "set", v) end
+  if not valid() then
+    for _, c in ipairs(mask.shape_controls) do c.widget.sensitive = false end
+  else
+    mask.check_placed()
+    for _, c in ipairs(mask.shape_controls) do
+      if not c.stale and math.abs(c.widget.value - c.last) > 1e-4 then
+        c.last = c.widget.value
+        c.set(0, c.last)
+      end
+    end
+    read_controls(mask.shape_controls, 0)
+  end
+  for _, c in ipairs(mask.controls) do
+    if syncing then return end
+    local v = c.widget.value
+    if not c.stale and mask.placed and math.abs(v - c.last) > 1e-4 then
+      c.last = v
+      if mask.ready() then c.set(mask.list[mask.sel], v) end
+    end
+  end
 end
 
-function mask.open()
-  mask.exists = mask.ready()
-  mask.ev.stale = true
-  if mask.exists then
-    dt.gui.action("iop/blend/tools/edit on canvas", 0, "", "on", 1)
-  end
+function mask.select(n)
+  if not mask.on then return end
+  local overlay = shape_act(DISPLAY) == 1
+  if overlay then shape_act(DISPLAY, "off") end
+  mask.adding = nil
+  mask.placed = false
+  mask.first_stroke = false
+  mask.scan(n)
+  if mask.sel == 0 then mask.adding = "new" end                -- nothing yet: offer the shapes
+  mask.check_placed()
+  if overlay and mask.placed then shape_act(DISPLAY, "on") end
   mask.refresh()
-  mask.sync()
+  request_sync()
 end
+
+function mask.open() mask.select(mask.sel) end
 
 function mask.close()
-  if mask.ready() then
-    dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1)
-    dt.gui.action("iop/exposure", LAST, "focus", "off", 1)
+  if valid() then
+    shape_act(DISPLAY, "off")
+    copy_focus(mask.list[mask.sel], "off")
   end
+  mask.adding = nil
 end
 
 local tool_open, tool_sections = nil, {}
 
--- the first shape makes the mask; more shapes add to it. the brush keeps painting
--- until it's pressed again
-function mask.add(shape, effect)
-  if not in_darkroom() or not (tool_open and tool_open.mask) then return end
-  if not mask.ready() then
-    dt.gui.action("iop/exposure", FIRST, "instance", "new", 1)
-    dt.control.sleep(400)
-    dt.gui.action("iop/exposure", LAST, "show", "off", 1)   -- darktable unfolds a new copy
-    if not mask.ready() then dt.print("masking: couldn't make a mask on this photo") return end
-    mask.exists = true
-    mask.ev.stale = true
-    mask.refresh()
-    mask.sync()
-  end
-  local path = "iop/blend/shapes/add " .. shape
-  local armed = dt.gui.action(path, 0, "", "", "") == 1
-  dt.gui.action(path, 0, "", armed and "off" or effect, 1)
+-- "Create new mask" and "Add" open the same list of shapes
+function mask.choose(what)
+  if not mask.on then return end
+  mask.adding = mask.adding ~= what and what or nil
+  mask.refresh()
 end
 
-function mask.press(path, effect)
-  if mask.exists and mask.ready() then dt.gui.action(path, 0, "", effect, 1) end
+-- a shape was picked: make a mask for it, or draw into the selected one
+function mask.draw(shape)
+  if not in_darkroom() or not mask.on then return end
+  local fresh = mask.adding ~= "add"
+  if fresh and #mask.list > 0 and mask.ready() and not mask.placed then fresh = false end  -- still empty: use it
+  if fresh then
+    local before = mask.scan()
+    if #mask.list >= MAX_MASKS then return end
+    dt.gui.action(MCB, LAST, "instance", "new", 1)
+    dt.control.sleep(400)
+    dt.gui.action(MCB, LAST, "show", "off", 1)                 -- darktable unfolds a new copy
+    local n = mask.scan()
+    if n ~= before + 1 then dt.print("masking: couldn't make a mask on this photo") return end
+    copy_set(n, "white fulcrum", MASK_MARK)
+    mask.placed = false
+    mask.scan(MAX_MASKS)
+  end
+  if not mask.ready() then return end
+  mask.adding = nil
+  mask.refresh()
+  local on = armed()
+  if on then shape_act("iop/blend/shapes/add " .. on, "off") end
+  -- darktable doesn't tell when a brush that keeps painting has made its first
+  -- stroke, so the first one is painted alone and check_placed() goes on from there
+  mask.first_stroke = shape == "brush" and not mask.placed
+  shape_act("iop/blend/shapes/add " .. shape, shape == "brush" and mask.placed and "ctrl-on" or "on")
+  request_sync()
+end
+
+function mask.invert()
+  if mask.placed and mask.ready() then shape_act("iop/blend/masks/invert output of selected group", "activate") end
 end
 
 function mask.delete()
-  if not mask.exists or not mask.ready() then return end   -- never the photo's own exposure
-  dt.gui.action("iop/exposure", LAST, "instance", "delete", 1)
+  if #mask.list == 0 or not mask.ready() then return end       -- never the photo's own copy
+  dt.gui.action(MCB, mask.list[mask.sel], "instance", "delete", 1)
   dt.control.sleep(400)
-  mask.open()
+  mask.select(mask.sel)
 end
 
 local function mask_button(label, tooltip, f, ...)
@@ -986,29 +1165,53 @@ local function mask_button(label, tooltip, f, ...)
   return dt.new_widget("button"){ label = label, tooltip = tooltip,
     clicked_callback = function() dt.control.dispatch(function() f(table.unpack(args)) end) end }
 end
-local SHAPE_TIP = "\nscroll = size, shift+scroll = soft edge, right-click = stop"
-mask.shapes = dt.new_widget("box"){ orientation = "horizontal",
-  mask_button("Brush", "paint the area to change; press again to stop" .. SHAPE_TIP, mask.add, "brush", "ctrl-on"),
-  mask_button("Linear", "linear gradient: click or drag on the photo", mask.add, "gradient", "on"),
-  mask_button("Radial", "radial gradient: click on the photo" .. SHAPE_TIP, mask.add, "ellipse", "on") }
-mask.needs = {
-  mask_button("Show mask", "show the masked area in color", mask.press, "iop/blend/tools/display mask", "toggle"),
-  mask_button("Invert", "change everything outside the shapes instead", mask.press,
-              "iop/blend/masks/invert output of selected group", "activate"),
-  mask_button("Delete mask", "remove all shapes and their exposure change", mask.delete) }
-mask.stack = dt.new_widget("stack"){
-  h_size_fixed = false,
-  v_size_fixed = false,
-  dt.new_widget("box"){ orientation = "vertical" },
-  dt.new_widget("box"){ orientation = "vertical", mask.shapes, make_slider(mask.ev),
-    dt.new_widget("box"){ orientation = "horizontal", table.unpack(mask.needs) } } }
+local function empty_box() return dt.new_widget("box"){ orientation = "vertical" } end
+mask.create_button = mask_button("+  Create new mask", "pick a shape for a new mask", mask.choose, "new")
+mask.chooser = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(),
+  dt.new_widget("box"){ orientation = "vertical",
+    mask_button("Brush", "paint the area to change; right-click stops", mask.draw, "brush"),
+    mask_button("Linear gradient", "for a sky or foreground: click or drag on the photo", mask.draw, "gradient"),
+    mask_button("Radial gradient", "an oval area: click on the photo", mask.draw, "ellipse") } }
+mask.rows = {}
+for i = 1, MAX_MASKS do mask.rows[i] = mask_button("Mask " .. i, "work on this mask", mask.select, i) end
+mask.add_button = mask_button("Add", "add another shape to the selected mask", mask.choose, "add")
+mask.overlay = dt.new_widget("check_button"){ label = "Show overlay", value = false,
+  tooltip = "show the masked area in yellow, on a gray photo",
+  clicked_callback = function(self)
+    local want = self.value
+    dt.control.dispatch(function()
+      if mask.on and mask.placed and valid() and (shape_act(DISPLAY) == 1) ~= want then
+        shape_act(DISPLAY, want and "on" or "off")
+      end
+    end)
+  end }
+mask.needs = { mask.overlay,
+  mask_button("Invert", "change everything outside the shapes instead", mask.invert) }
+mask.delete_button = mask_button("Delete", "remove this mask and its changes", mask.delete)
+
+local mask_page = dt.new_widget("box"){ orientation = "vertical", mask.create_button, mask.chooser }
+for _, b in ipairs(mask.rows) do mask_page[#mask_page + 1] = b end
+local page = mask_page
+mask_page = dt.new_widget("box"){ orientation = "vertical" }   -- only when there is a mask
+mask.details = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), mask_page }
+page[#page + 1] = mask.details
+mask_page[#mask_page + 1] = mask.add_button
+mask_page[#mask_page + 1] = mask.overlay
+for _, c in ipairs(mask.shape_controls) do c.shape = true mask_page[#mask_page + 1] = make_slider(c) end
+for i, c in ipairs(mask.controls) do
+  if i == 1 or i == 5 then mask_page[#mask_page + 1] = dt.new_widget("section_label"){ label = i == 1 and "Light" or "Color" } end
+  mask_page[#mask_page + 1] = make_slider(c)
+end
+mask_page[#mask_page + 1] = dt.new_widget("box"){ orientation = "horizontal", mask.needs[2], mask.delete_button,
+  mask_button("Done", "back to the whole photo", function() if mask.on then mask.done() end end) }
+mask.stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), page }
 mask.refresh()
 
 -- opens or closes darktable's module for the tool; masking has its own controls
 local function show_tool(t, on)
   if t.mask then
     mask.on = on
-    mask.stack.active = on and 2 or 1
+    mask.show()
     if on then mask.open() else mask.close() end
     return
   end
@@ -1050,11 +1253,13 @@ local function press_tool(t)
   show_tool(t, true)
 end
 
+function mask.done() for _, t in ipairs(TOOLS) do if t.mask and tool_open == t then press_tool(t) end end end
+
 local tool_buttons = {}
 for _, t in ipairs(TOOLS) do
   t.button = dt.new_widget("button"){
     label = cap(t.name),
-    tooltip = t.mask and "make part of the photo brighter or darker; press again to go back" or
+    tooltip = t.mask and "change only part of the photo; press again to go back" or
               "open the tool below; press again to go back",
     clicked_callback = function() dt.control.dispatch(press_tool, t) end,
   }
@@ -1063,15 +1268,23 @@ end
 -- children given to the constructor share the width; appended ones don't
 local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
 
-local top = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, buttons, make_toggle(top_controls[1]), tm_switch }
-local main = dt.new_widget("box"){ orientation = "vertical", top }
+-- everything for the whole photo: out of the way while masking, like Lightroom
+local whole = dt.new_widget("box"){ orientation = "vertical", buttons, make_toggle(top_controls[1]), tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
-    main[#main + 1] = s.header
-    main[#main + 1] = s.stack
+    whole[#whole + 1] = s.header
+    whole[#whole + 1] = s.stack
   end
 end
-main[#main + 1] = solo
+whole[#whole + 1] = solo
+local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole }
+local main = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, whole_stack }
+
+function mask.show()
+  mask.stack.active = mask.on and 2 or 1
+  whole_stack.active = mask.on and 1 or 2
+  if mask.on then mask.refresh() end
+end
 
 -- GtkStack only switches to a page that is already shown, so the fold state is
 -- applied again shortly after darktable has shown the panel
@@ -1079,7 +1292,7 @@ refold_later = function(ms)
   dt.control.dispatch(function()
     dt.control.sleep(ms)
     for _, s in ipairs(sections) do apply_fold(s) end
-    mask.stack.active = mask.on and 2 or 1
+    mask.show()
   end)
 end
 
