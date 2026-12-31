@@ -8,9 +8,9 @@ My darktable 5.8 setup on Windows: an interface that feels like Lightroom, and G
 | What darktable lacks compared with Lightroom (editing) | [docs/lightroom-gaps.md](docs/lightroom-gaps.md) |
 | Every Lightroom slider and where it is in darktable | [docs/lightroom-controls.md](docs/lightroom-controls.md) |
 | Plugins to fill those gaps: options and plan | [docs/plugins-plan.md](docs/plugins-plan.md) |
-| "lightroom basic+" panel: Basic, Tone Curve, HSL, Color Grading in one place | [docs/basic-plus.md](docs/basic-plus.md) |
-| "lightroom collections" panel: group photos, export a group to JPG | [docs/collections-export.md](docs/collections-export.md) |
-| "lightroom deleted" panel: a Deleted group, 30 days | [docs/deleted-group.md](docs/deleted-group.md) |
+| Edit panel ("basic+"): tools, Light, Color, Effects, Detail, Optics, Geometry | [docs/basic-plus.md](docs/basic-plus.md) |
+| Albums panel: group photos, export a group to JPG | [docs/collections-export.md](docs/collections-export.md) |
+| Deleted panel: a Deleted group, 30 days | [docs/deleted-group.md](docs/deleted-group.md) |
 | AMD GPU (OpenCL) fix | [docs/gpu-amd.md](docs/gpu-amd.md) |
 | Backing up photos and config to Google Drive | [docs/backup-google-drive.md](docs/backup-google-drive.md) |
 
@@ -51,19 +51,19 @@ python3 scripts/apply.py <config> --only lightroom,plugins
 python3 scripts/apply.py <config> --only panel   # the lightroom basic+ Lua panel
 ```
 
-Parts: `lightroom` (module groups, quick panel, shortcuts), `plugins` (bundled Lua scripts), `panel` (lightroom basic+), `gpu` (OpenCL on the RX 9060 XT), `names` (Lightroom names: the en@lightroom interface language).
+Parts: `lightroom` (module groups, quick panel, shortcuts), `plugins` (bundled Lua scripts), `panel` (the Edit, Albums and Deleted panels), `layout` (Lightroom's panel order, hidden panels, one click), `gpu` (OpenCL on the RX 9060 XT), `names` (Lightroom names: the en@lightroom interface language).
 
 Separate tool: `scripts/fix-tone-mappers.py <config> [--test|--dry-run]` leaves one tone mapper (AgX) in photos that have two or more on, by having darktable apply a small style to each. `--test` runs on a copy of the library.
 
 The script:
 
 - refuses to run while darktable's lock files exist;
-- backs up `darktablerc`, `darktablerc-common`, `shortcutsrc` and `data.db` to `backup-<timestamp>/` inside the config folder;
+- backs up `darktablerc`, `darktablerc-common`, `shortcutsrc`, `data.db` and `user.css` to `backup-<timestamp>/` inside the config folder;
 - is safe to run again.
 
 ## Undo
 
-Close darktable, then copy the three files from a `backup-*` folder back into the config folder.
+Close darktable, then copy the files from a `backup-*` folder back into the config folder.
 
 ## Findings
 
@@ -141,6 +141,11 @@ Things that were not obvious and cost time:
 
 **2026-12-31**
 - Set up [Spec Kit](https://github.com/github/spec-kit) 1.5.1 (`.specify/`, `.claude/skills/`), without its git extension, so it never creates branches. The project's rules are in [.specify/memory/constitution.md](.specify/memory/constitution.md).
+- Spec and plan for the Lightroom layout: [specs/001-lightroom-layout](specs/001-lightroom-layout/plan.md). It copies the newer Lightroom app, not Classic. Tried in a throwaway darktable, nothing installed yet. Found: a mask on the normal exposure module would limit the photo's base exposure to the mask, so masks need their own copy of the module.
+- Built the layout after a review in Lavish (`.lavish/lightroom-layout-plan.html`): panel order and hidden panels (`config/layout.conf`), a "Show all darktable panels" button, one click opens a photo in Edit, actions apply to the clicked photo, Edit panel regrouped into Light to Geometry with a tool row, keys E / D / Ctrl+1 to Ctrl+6. All panel tests pass in a throwaway darktable. Real clicks and key presses still need a person.
+- The startup crash of test copies (0xc0000374) also happens with darktable's default settings: 2 of 8 starts. This repo's panels don't cause it.
+- 18:59: installed the layout in your darktable (backup `backup-20261231-185914`). Hands-on review page: `.lavish/lightroom-layout-review.html`.
+- Review: everything worked except masking ("way too complex compare to lightroom"). Rebuilt it as Brush / Linear / Radial, one Exposure slider, Show mask, Invert and Delete mask; darktable's own mask panel is invisible. Not installed yet.
 
 ## Progress
 
@@ -148,6 +153,7 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 ### Waiting for you (try in darktable)
 
+- ⏳ New layout: click a photo once in the Library and in Edit's strip; press E, G, D, C and Ctrl+1 to Ctrl+6; try Crop, Remove and Masking.
 - ⏳ The Lightroom-style module tabs and quick panel show in darkroom.
 - ⏳ Whites and Blacks sliders appear in the quick panel (IDs fixed and applied 14:57).
 - ✅ Crop works (confirmed by you).

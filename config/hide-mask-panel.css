@@ -1,0 +1,21 @@
+/* darktable-light: Masking in the Edit panel works darktable's mask tools for you.
+   They have to stay in the window, so this makes their panel invisible and as small
+   as possible instead of closing it. Delete this block to get darktable's mask panel back. */
+.dt_masks_host_header,
+#masks-host-content
+{
+  opacity: 0;
+}
+.dt_masks_host_header,
+.dt_masks_host_header *,
+#masks-host-content,
+#masks-host-content *
+{
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 1px;
+}
+/* darktable-light: end */

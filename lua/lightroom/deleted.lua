@@ -256,7 +256,7 @@ local main = dt.new_widget("box"){
 }
 
 local reminded = false
-dt.register_lib(MODULE, "lightroom deleted", true, true,
+dt.register_lib(MODULE, "Deleted", true, true,
   -- in Edit darktable only allows the left column (or the crowded right top)
   { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 899 },
     [dt.gui.views.darkroom] = { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 1001 } }, main,

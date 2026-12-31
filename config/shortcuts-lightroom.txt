@@ -12,9 +12,20 @@
 -x;shift=views/lighttable/toggle culling mode;no restriction;toggle
 -x;ctrl=views/lighttable/toggle culling dynamic mode
 
-# G grid / E loupe
+# G grid / E Edit / D single photo (the newer Lightroom app's keys)
 +g=global/switch views/lighttable
-+e=views/lighttable/preview;toggle
+-e=views/lighttable/preview;toggle
+-e=iop/exposure/exposure
+-d=global/switch views/darkroom
++e=global/switch views/darkroom
++d=views/lighttable/preview;toggle
+# Ctrl+1 .. Ctrl+6 fold or unfold light, color, effects, detail, optics, geometry
++1;ctrl=lua/lightroom section 1
++2;ctrl=lua/lightroom section 2
++3;ctrl=lua/lightroom section 3
++4;ctrl=lua/lightroom section 4
++5;ctrl=lua/lightroom section 5
++6;ctrl=lua/lightroom section 6
 # X reject
 +x=views/thumbtable/rating;reject
 # N survey / compare (darktable culling, moved from X)

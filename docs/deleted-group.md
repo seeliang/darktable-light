@@ -1,6 +1,6 @@
 # Deleted group (30 days)
 
-The **lightroom deleted** panel (`lua/lightroom/deleted.lua`) works like "Recently deleted" on a phone. It's in the Library (right column) and in Edit (left column).
+The **Deleted** panel (`lua/lightroom/deleted.lua`) works like "Recently deleted" on a phone. It's in the left column, in the Library and in Edit.
 
 - **Move to Deleted** (key **Delete**): in Edit it takes the open photo and opens the next one; in the Library, the selected photos. **Undo** brings back what was moved last. The photos leave the current view. No file is touched: they get the tag `Deleted|<date>|<stars>` and are marked rejected.
 - **Show**, select photos, **Restore selected:** takes them out again; their stars come back. **Back** returns to the previous view.

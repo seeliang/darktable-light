@@ -25,7 +25,7 @@ dt.control.dispatch(function()
     log("darkroom after restart", lib.visible, "expect true")
     -- black & white: the switch, then the shortcut action
     local bw
-    for _, c in ipairs(sd.panel.sections[1].controls) do if c.module == "monochrome" then bw = c.widget end end
+    for _, c in ipairs(sd.panel.top_controls) do if c.module == "monochrome" then bw = c.widget end end
     local function on() return dt.gui.action("iop/monochrome", "enable", "", "") == 1 end
     log("b&w start", on(), bw.value, "expect false false")
     bw.value = true dt.control.sleep(1500)

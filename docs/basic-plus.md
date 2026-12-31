@@ -2,39 +2,46 @@
 
 A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one place, with Lightroom's names and order. Script: [`lua/lightroom/basic_plus.lua`](../lua/lightroom/basic_plus.lua). The design was reviewed beforehand in Lavish ([`.lavish/basic-plus-design.html`](../.lavish/basic-plus-design.html)).
 
-**Status:** v2, with 8 sections: basic, tone curve, hsl / color, color grading, detail, lens corrections, effects, calibration. Tested in a separate darktable 5.8.0 instance with `tests/run-probe.sh`:
-- every action path resolves (82 of 82);
-- 16 sliders push the right values to darktable;
-- modules that were off switch on;
-- the module switches work;
-- the tone mapper switch: AgX → filmic → (AgX switched on outside the panel: ⚠ pick one) → AgX;
-- reset panel returns to Lightroom's neutral;
-- the panel appears in the right column;
-- under the `en@lightroom` language all paths still resolve (`PROBE_RC_COMMON=$'ui_last/gui_language=en@lightroom'`).
+In darktable the panel is titled **Edit**. "basic+" is its internal name (files, settings, shortcuts).
 
-You've confirmed v1 shows in the right column. v2 is installed and takes effect the next time darktable starts.
+**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush` and `linear`.
 
 ## Where it is
 
-darkroom, **right column**: under the histogram, the module tabs and the module search box, above the module list. Click the panel header to collapse the whole panel.
+Edit view, **right column**, under the histogram and above the tools.
 
 ```
-┌ histogram ───────────────┐
-│ module tabs · search     │
-├ ▾ lightroom basic+ ──────┤
-│ [auto] [reset panel]     │
-│ ☑ one section at a time  │
-│ ▾ basic                  │
-│   temp (K)       5078    │
-│   …                      │
-│ ▸ tone curve             │
-│ ▸ hsl / color            │
-│ ▸ color grading          │
-├──────────────────────────┤
-│ darktable modules …      │
+┌ histogram ─────────────────────────┐
+├ ▾ Edit ────────────────────────────┤
+│ [Crop] [Remove] [Masking] [Geometry]│
+│ [Auto] [Reset panel]               │
+│ ☐ B&W                              │
+│ Profile                       AgX  │
+│ ▾ Light     exposure … blacks      │
+│     ▸ Curve                        │
+│ ▸ Color     (Color mixer, Color grading inside)
+│ ▸ Effects   ▸ Detail               │
+│ ▸ Optics    ▸ Geometry             │
+├────────────────────────────────────┤
+│ the open tool                      │
 ```
 
-**Right is the default**, in the script and in this setup (`config/panel.conf`). *One section at a time* is off, so several sections can be open, but the right column's top slot doesn't scroll. With all four open, the module list disappears and the panel's bottom gets cut off, so keep one to three open there. The setup starts with only basic open.
+**Tools:** a click folds the sections and opens darktable's own tool below. Click again to close it; the sections come back.
+
+**Masking** swaps the sections for a few controls:
+
+```
+│ [Brush] [Linear] [Radial]          │  click one, then draw on the photo
+│ Exposure                     +0.00 │  only the masked area
+│ [Show mask] [Invert] [Delete mask] │
+```
+
+- Scroll changes the size, Shift+scroll the soft edge, right-click stops. The brush keeps painting until you click **Brush** again. More shapes add to the same mask.
+- **Limits:** one mask per photo, with one exposure for all its shapes. No color, contrast or subject masks yet.
+- **How it works:** the first shape makes a second copy of darktable's *exposure* module, which holds the mask. The sliders in the sections always change the whole photo, never the mask.
+- **darktable's own mask panel** is made invisible, for every module, by a block in `user.css` (from [`config/hide-mask-panel.css`](../config/hide-mask-panel.css)); it can't be closed, because darktable's mask buttons only work while it's open. "Show all darktable panels" doesn't bring it back. To get it back, delete that block from `user.css` in darktable's config folder and restart.
+
+**Calibration** is no longer in the panel, because it isn't among the newer Lightroom's Edit sections. Photos that use it keep their look; the *rgb primaries* module is in the *lightroom-like* preset.
 
 **Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *image information*. To switch sides: Preferences (**Ctrl+,**, or the ⚙ at the right end of the toolbar above the photo; if the top bars are collapsed, click the ▾ arrow at the top centre first) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
 
@@ -48,7 +55,7 @@ This copies the script to `<config>\lua\lightroom\basic_plus.lua` and sets the k
 - `lua/script_manager/lightroom/basic_plus=TRUE` (start it);
 - `plugins/darkroom/lightroom_basic_plus/expanded=TRUE` (panel open);
 - `lua/lightroom_basic_plus/placement=right` (the script's default; written so it also undoes an earlier `left`);
-- `lua/lightroom_basic_plus/solo_off=TRUE` (several sections can be open) and `open_sections=basic` (start with basic only).
+- `lua/lightroom_basic_plus/solo_off=TRUE` (several sections can be open) and `open_sections=light` (start with Light only).
 
 After that it appears in the script manager under the folder **lightroom**, where it can be switched off.
 
@@ -57,13 +64,13 @@ After that it appears in the script manager under the folder **lightroom**, wher
 - **Folding:** click a section header (▸/▾). With *one section at a time* ticked (the script's default), opening a section folds the others, like Lightroom's solo mode. This setup unticks it, so sections open and close independently. The open sections are remembered.
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
 - **auto:** runs the active tone mapper's *auto tune levels* (AgX or filmic), which sets Whites and Blacks from the photo. No AI and no internet. It switches the picker on, waits 2.5 s, then switches it off.
-- **black & white** (top of basic, key **V**): switches darktable's *monochrome* module. Colour edits stay stored and come back when it's off. With it on, the HSL section's luminance sliders lighten or darken single colours, like Lightroom's B&W Mix. The module's own panel has a colour filter for more control.
-- **tone mapper** (top of basic): darktable's counterpart to Lightroom's *Profile*. A tone mapper fits the scene's brightness range into what the screen can show. **Exactly one should be on**: two squeeze the range twice, which gives a flat, greyish photo with muddy highlights. Picking **AgX** or **filmic** switches that one on and the other off, along with sigmoid and base curve. A toast lists what was switched off, and Ctrl+Z undoes it. Contrast, Whites, Blacks and auto drive whichever is active. The switch shows **⚠ pick one** when a photo has none or several on, and a toast says so when such a photo opens. Filmic keeps the photo's own filmic settings (for your Sony photos, the camera style's), so Whites / Blacks may not start at 0 there.
+- **B&W** (key **V**): switches darktable's *monochrome* module. Colour edits stay stored and come back when it's off. With it on, the HSL section's luminance sliders lighten or darken single colours, like Lightroom's B&W Mix. The module's own panel has a colour filter for more control.
+- **Profile**: darktable's counterpart to Lightroom's *Profile*. A tone mapper fits the scene's brightness range into what the screen can show. **Exactly one should be on**: two squeeze the range twice, which gives a flat, greyish photo with muddy highlights. Picking **AgX** or **filmic** switches that one on and the other off, along with sigmoid and base curve. A toast lists what was switched off, and Ctrl+Z undoes it. Contrast, Whites, Blacks and auto drive whichever is active. The switch shows **⚠ pick one** when a photo has none or several on, and a toast says so when such a photo opens. Filmic keeps the photo's own filmic settings (for your Sony photos, the camera style's), so Whites / Blacks may not start at 0 there.
 - **Labels** are shown in sentence case (*Exposure*, *Tone curve*), matching darktable's sentence-case languages (`en@truecase`, `en@lightroom`; see [lightroom-interface.md](lightroom-interface.md)). darktable translates Lua labels that match its own strings, so without this some labels came out capitalized and others not.
 - **Following darktable:** the panel re-reads darktable after every edit, so darktable's own sliders, Ctrl+Z and styles show up in the panel. A panel slider you're still dragging isn't overwritten.
 - **reset panel**, or the ↺ in the panel header: sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
-- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 15: basic alone). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Smaller sections can share the space, e.g. tone curve + color grading, or effects + calibration. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
-- **Module switches** (lens corrections): plain checkboxes that switch the *lens correction* and *chromatic aberrations* modules on or off, like Lightroom's checkboxes.
+- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 15). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
+- **Module switches** (Optics): plain checkboxes that switch the *lens correction* and *chromatic aberrations* modules on or off, like Lightroom's checkboxes.
 - **History, undo, copy/paste:** each slider moves a real darktable module, so the change is in the history stack, Ctrl+Z undoes it, and Ctrl+C / Ctrl+V and styles copy it.
 - **Two-way:** the panel reads darktable's values when an image opens and after every history change. So it follows when you edit the module directly, undo, or paste.
 
@@ -71,7 +78,7 @@ After that it appears in the script manager under the folder **lightroom**, wher
 
 | Section | Lightroom control | darktable action path | Mapping (`lr` = panel value) |
 |---|---|---|---|
-| basic | Temp | `iop/temperature/temperature` | K, as in darktable |
+| light, color, effects | Temp | `iop/temperature/temperature` | K, as in darktable |
 | | Tint | `iop/temperature/tint` | tint = 2^(−lr/150); + = magenta |
 | | Exposure | `iop/exposure/exposure` | EV, relative: 0 = darktable's starting exposure for the photo (+0.7 EV for raws), like Lightroom's 0 |
 | | Tone mapper | *agx* or *filmic rgb* on, the other (and *sigmoid*, *base curve*) off | switch; ⚠ when none or several are on |
@@ -85,14 +92,14 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | | Dehaze | `iop/hazeremoval/strength` | lr / 100 |
 | | Vibrance | `iop/colorbalancergb/global vibrance` | 50 % × lr/100 |
 | | Saturation | `iop/colorbalancergb/global saturation` | 50 % × lr/100 |
-| tone curve | Highlights | tone equalizer `simple/+0 EV`, `simple/-1 EV` | ±1 EV at ±100 |
+| curve (in light) | Highlights | tone equalizer `simple/+0 EV`, `simple/-1 EV` | ±1 EV at ±100 |
 | | Lights | `simple/-2 EV` | ±1 EV |
 | | Darks | `simple/-3 EV`, `simple/-4 EV` | ±1 EV |
 | | Shadows | `simple/-5 EV`, `simple/-6 EV` | ±1 EV |
-| hsl / color | Hue × 8 | `iop/colorequal/hue/<colour>` | ±30° at ±100 |
+| color mixer (in color) | Hue × 8 | `iop/colorequal/hue/<colour>` | ±30° at ±100 |
 | | Saturation × 8 | `iop/colorequal/saturation/<colour>` | ×(1 + lr/100) |
 | | Luminance × 8 | `iop/colorequal/brightness/<colour>` | ×(1 + 0.5·lr/100) |
-| color grading | Hue | `iop/colorbalancergb/<lift·power·gain·offset>/hue` | degrees |
+| color grading (in color) | Hue | `iop/colorbalancergb/<lift·power·gain·offset>/hue` | degrees |
 | | Saturation | `…/chroma` | 100 = top of darktable's own slider range for that wheel (50 / 10 / 20 / 1 %) |
 | | Luminance | `…/luminance` | ±100 = ±50 / 25 / 50 / 5 % |
 | | Blending | `shadows fall-off` and `highlights fall-off` | fall-off = lr / 50 (50 = darktable's default 1.0) |
@@ -101,9 +108,9 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | | Radius | `iop/sharpen/radius` | px, as in darktable |
 | | Masking | `iop/sharpen/threshold` | lr / 10 |
 | | Noise reduction (luminance) | `iop/denoiseprofile/strength` | lr / 50 (50 = darktable's default 1.0) |
-| lens corrections | Enable profile corrections | *lens correction* module on/off | checkbox |
+| optics | Enable profile corrections | *lens correction* module on/off | checkbox |
 | | Remove chromatic aberration | *chromatic aberrations* (`cacorrectrgb`) on/off | checkbox |
-| | Rotate | `iop/ashift/rotation` | degrees, same sign as darktable shows (stored with factor −1) |
+| geometry | Rotate | `iop/ashift/rotation` | degrees, same sign as darktable shows (stored with factor −1) |
 | | Vertical / Horizontal | `iop/ashift/lens shift (vertical)` / `(horizontal)` | ±100 → ±1.0, darktable's own slider range |
 | effects | Vignette amount | `iop/vignette/brightness` | lr / 100 (− = darker); also sets the vignette's saturation to 0 |
 | | Midpoint | `iop/vignette/fall-off start` | 1.6 × lr % (50 → darktable's default 80 %) |
@@ -111,8 +118,6 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | | Feather | `iop/vignette/fall-off radius` | lr % (50 = darktable's default) |
 | | Grain amount | `iop/grain/strength` | lr % |
 | | Grain size | `iop/grain/coarseness` | 100 × 2^(6·lr/100) ISO (0 → 100, 100 → 6400) |
-| calibration | Red / Green / Blue hue | `iop/primaries/<colour> hue` | ±100 → ±20°, darktable's own slider range |
-| | Red / Green / Blue saturation | `iop/primaries/<colour> purity` | ×(1 + 0.5·lr/100) |
 
 A few notes on the table:
 - **Colour names:** Lightroom's aqua and purple are darktable's cyan and lavender.

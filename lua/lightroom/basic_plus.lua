@@ -4,20 +4,23 @@
   Part of darktable-light (https://github.com/seeliang/darktable-light).
   See docs/basic-plus.md for what each slider drives and how to tune it.
 
-  Sections (they fold; "one section at a time" keeps only one open):
-    basic          temp, tint, exposure, contrast, highlights, shadows, whites,
-                   blacks, texture, clarity, dehaze, vibrance, saturation
-    tone curve     highlights, lights, darks, shadows   (tone equalizer zones)
-    hsl / color    hue / saturation / luminance x 8 colours (color equalizer)
-    tone mapper    AgX or filmic, exactly one on (at the top of basic)
-    color grading  shadows / midtones / highlights / global, blending, balance
-                   (color balance rgb)
+  Laid out like the newer Lightroom app's Edit panel:
+    tools          crop, remove, masking, geometry: opens darktable's own module
+                   below the panel and folds the sections; again = back
+    top            auto, reset, black & white, tone mapper (Lightroom's Profile)
+    light          exposure, contrast, highlights, shadows, whites, blacks
+      curve        highlights, lights, darks, shadows   (tone equalizer zones)
+    color          temp, tint, vibrance, saturation
+      color mixer    hue / saturation / luminance x 8 colours (color equalizer)
+      color grading  shadows / midtones / highlights / global (color balance rgb)
+    effects        texture, clarity, dehaze, vignette, grain
     detail         sharpening, radius, masking, noise reduction
-    lens corr.     enable profile corrections, remove chromatic aberration,
-                   rotate, vertical, horizontal (lens correction, chromatic
-                   aberrations, rotate and perspective)
-    effects        vignette amount / midpoint / roundness / feather, grain
-    calibration    red / green / blue primary hue and saturation (rgb primaries)
+    optics         remove chromatic aberration, lens corrections
+    geometry       rotate, vertical, horizontal (rotate and perspective)
+
+  Masks: a darktable mask limits a whole module, so "masking" makes a second
+  exposure module for the mask. Every slider here addresses the first copy of its
+  module (FIRST), never the mask's.
 
   How it works
     Every slider moves a real darktable module through dt.gui.action(), so a
@@ -42,6 +45,7 @@ local LABEL = "lightroom basic+"
 local POLL_MS = 150          -- how often the open section is checked in darkroom
 local IDLE_MS = 1000         -- how often the job wakes up outside darkroom
 local SYNC_DELAY_MS = 250    -- debounce for darktable -> panel sync
+local FIRST = 1               -- module copy the panel drives: the first one, not a mask's
 local AUTO_SHORTCUT = "lightroom basic+ auto"   -- action path lua/<this>
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -51,7 +55,7 @@ local AUTO_SHORTCUT = "lightroom basic+ auto"   -- action path lua/<this>
 local script_data = {}
 script_data.metadata = {
   name = "lightroom basic+",
-  purpose = "Lightroom-style basic, tone curve, HSL and color grading panel",
+  purpose = "Lightroom-style Edit panel: light, color, effects, detail, optics, geometry",
   author = "darktable-light",
   help = "https://github.com/seeliang/darktable-light/blob/main/docs/basic-plus.md",
 }
@@ -74,8 +78,8 @@ dt.preferences.register(MODULE, "max_rows", "integer",
   "lightroom basic+: most slider rows open at once (right side)",
   "the right column's top part doesn't scroll, so too many open sections push the\n" ..
   "module list off screen. opening a section past this folds the one opened longest ago.\n" ..
-  "a section counts its rows + 1 for the header (basic = 15). 15 leaves room for about\n" ..
-  "five module rows on a 2160 px screen. 0 = no limit. not used on the left side.",
+  "a section counts its rows + 1 for the header (light = 7). 0 = no limit.\n" ..
+  "not used on the left side.",
   15, 0, 200)
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -96,7 +100,7 @@ local LR = { -100, 100 }
 -- languages (en@truecase, en@lightroom); tables and tests keep lowercase names.
 -- (darktable translates a Lua label that matches one of its own strings, so
 -- without this some labels came out capitalized and others not)
-local SHOWN = { ["hsl / color"] = "HSL / color", ["temp (K)"] = "Temp (K)" }
+local SHOWN = { ["black & white"] = "B&W", ["temp (K)"] = "Temp (K)" }
 local function cap(s)
   return SHOWN[s] or (s:gsub("^%l", string.upper))
 end
@@ -235,16 +239,6 @@ local EFFECTS = {
     base = 100 / GRAIN_SCALE_FACTOR, k = 6 / 100, soft = { 0, 100 }, no_reset = true },
 }
 
--- calibration: rgb primaries (hue +-100 -> +-20 degrees, saturation +-100 -> purity x0.5..x1.5)
-local DEG20 = 20 * math.pi / 180
-local CALIB = {}
-for _, col in ipairs({ "red", "green", "blue" }) do
-  CALIB[#CALIB + 1] = { label = col .. " hue", paths = { "iop/primaries/" .. col .. " hue" },
-    kind = "linear", base = 0, k = DEG20 / 100, module = "primaries" }
-  CALIB[#CALIB + 1] = { label = col .. " saturation", paths = { "iop/primaries/" .. col .. " purity" },
-    kind = "linear", base = 1, k = 0.5 / 100, module = "primaries" }
-end
-
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- state
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -260,6 +254,8 @@ local tm_index = 1           -- tone mapper the panel drives (TONE_MAPPERS index
 local tm_shown = 1           -- entry the switch shows; #TONE_MAPPERS + 1 = "pick one"
 local tm_warn_pending = false
 local grade_range = 1
+local mask = { exists = false, on = false }   -- the masking tool; filled in below
+local top_controls = {}      -- shown above the sections; filled with the layout below
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- darktable access
@@ -270,16 +266,21 @@ local function in_darkroom()
   return v ~= nil and v.id == "darkroom"
 end
 
+-- every module access goes through here, so it always means the first copy
+local function act(path, element, effect, size)
+  return dt.gui.action(path, FIRST, element, effect, size)
+end
+
 local function read_value(path)
-  return dt.gui.action(path, "value", "set", "")        -- read only
+  return act(path, "value", "set", "")        -- read only
 end
 
 local function at_default(path)
-  return dt.gui.action(path, "value", "reset", "") == 0  -- 1 = differs
+  return act(path, "value", "reset", "") == 0  -- 1 = differs
 end
 
 local function module_on(module)
-  return dt.gui.action("iop/" .. module, "enable", "", "") == 1
+  return act("iop/" .. module, "enable", "", "") == 1
 end
 
 local function is_nan(v) return v == nil or v ~= v end
@@ -319,19 +320,19 @@ end
 local function push(c, lr)
   local v = to_dt(c, lr)
   for _, path in ipairs(c.paths) do
-    dt.gui.action(path, "value", "set", v)
+    act(path, "value", "set", v)
   end
   for path, fixed in pairs(c.also or {}) do
     local cur = read_value(path)
     if not is_nan(cur) and math.abs(cur - fixed) > 1e-6 then
-      dt.gui.action(path, "value", "set", fixed)
+      act(path, "value", "set", fixed)
     end
   end
 end
 
 local function set_module(module, on)
   if module_on(module) ~= on then
-    dt.gui.action("iop/" .. module, "enable", on and "on" or "off", 1)
+    act("iop/" .. module, "enable", on and "on" or "off", 1)
   end
 end
 
@@ -493,7 +494,7 @@ local function sync_tone_mapper(on)
       dt.print("lightroom basic+: " .. (#names == 0 and "no tone mapper is on" or
         (table.concat(names, " + ") .. (#names == 1 and " is on" or #names == 2 and " are both on (tone-mapped twice)"
           or (" are all on (tone-mapped " .. #names .. " times)")))) ..
-        ". pick one in basic > tone mapper")
+        ". pick one at the top of the panel")
     end
   end
 end
@@ -504,11 +505,13 @@ local function sync_open()
   sync_gen = sync_gen + 1
   local on = {}
   sync_tone_mapper(on)
+  for _, c in ipairs(top_controls) do sync_control(c, on) end
   for _, s in ipairs(sections) do
-    if s.open then
+    if s.open and (not s.parent or s.parent.open) then
       for _, c in ipairs(s.controls) do sync_control(c, on) end
     end
   end
+  if mask.on then mask.sync() end
   sync_gen = sync_gen + 1
   syncing = false
 end
@@ -555,6 +558,7 @@ end
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local function poll_once()
+  if mask.on and not syncing then mask.poll() end
   for _, s in ipairs(sections) do
     if s.open then
       for _, c in ipairs(s.controls) do
@@ -592,14 +596,14 @@ local function auto()
   if not in_darkroom() then return end
   local tm = TONE_MAPPERS[tm_index]
   dt.print("lightroom basic+: auto tune levels (" .. tm.name .. " whites / blacks)...")
-  dt.gui.action(tm.auto, "", "on", 1)
+  act(tm.auto, "", "on", 1)
   dt.control.sleep(2500)    -- give the pipeline time to deliver the picker data
-  dt.gui.action(tm.auto, "", "off", 1)
+  act(tm.auto, "", "off", 1)
   forget_captured()
   request_sync()
 end
 
-local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS, CALIB }
+local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS }
 
 -- reset = Lightroom's neutral, not darktable's module default (vignette -50 %,
 -- grain 25 %, dehaze 0.2 and sharpen 0.5 are darktable defaults with a visible effect)
@@ -616,7 +620,7 @@ local function reset_panel()
       if c.kind ~= "toggle" and not c.no_reset and is_on(c.module) then
         if c.kind == "native" then
           for _, path in ipairs(c.paths) do
-            if not at_default(path) then dt.gui.action(path, "value", "reset", 1); n = n + 1 end
+            if not at_default(path) then act(path, "value", "reset", 1); n = n + 1 end
           end
         else
           local neutral = c.off_value or 0
@@ -636,7 +640,7 @@ local function reset_panel()
   end
   for _, item in ipairs(shared) do
     if is_on(item[2]) and not at_default(item[1]) then
-      dt.gui.action(item[1], "value", "reset", 1); n = n + 1
+      act(item[1], "value", "reset", 1); n = n + 1
     end
   end
   dt.print("lightroom basic+: reset " .. n .. " control(s); ctrl+z undoes it")
@@ -658,7 +662,7 @@ local solo = dt.new_widget("check_button"){
 }
 
 local function apply_fold(s)
-  s.header.label = (s.open and "▾  " or "▸  ") .. cap(s.title)
+  s.header.label = (s.parent and "    " or "") .. (s.open and "▾  " or "▸  ") .. cap(s.title)
   s.stack.active = s.open and 2 or 1
 end
 
@@ -683,9 +687,9 @@ local function enforce_cap(keep)
   while true do
     local rows, oldest = 0, nil
     for _, o in ipairs(sections) do
-      if o.open then
+      if o.open and (not o.parent or o.parent.open) then
         rows = rows + rows_of(o)
-        if o ~= keep and (oldest == nil or o.opened_at < oldest.opened_at) then oldest = o end
+        if o ~= keep and o ~= keep.parent and (oldest == nil or o.opened_at < oldest.opened_at) then oldest = o end
       end
     end
     if rows <= cap or oldest == nil then return folded end
@@ -695,10 +699,14 @@ local function enforce_cap(keep)
   end
 end
 
-local function set_open(s, open)
+local refold_later             -- defined with the panel below
+
+local set_open
+set_open = function(s, open)
+  if open and s.parent and not s.parent.open then set_open(s.parent, true) end
   if open and solo.value then
     for _, o in ipairs(sections) do
-      if o ~= s and o.open then o.open = false; apply_fold(o) end
+      if o ~= s and o ~= s.parent and o.open then o.open = false; apply_fold(o) end
     end
   end
   s.open = open
@@ -713,16 +721,25 @@ local function set_open(s, open)
   end
   apply_fold(s)
   save_open()
-  if open then request_sync() end
+  if open then
+    refold_later(100)          -- curve, mixer and grading sit inside their parent
+    request_sync()
+  end
 end
 
-local function add_section(name, title, controls, extra_top)
+-- subs = sections shown inside this one, below its sliders
+local function add_section(name, title, controls, extra_top, subs)
   local s = { name = name, title = title, controls = controls, open = false,
               extra_top = extra_top, opened_at = 0 }
   local body = dt.new_widget("box"){ orientation = "vertical" }
   if extra_top then body[#body + 1] = extra_top end
   for _, c in ipairs(controls) do
     body[#body + 1] = (c.kind == "toggle") and make_toggle(c) or make_slider(c)
+  end
+  for _, sub in ipairs(subs or {}) do
+    sub.parent = s
+    body[#body + 1] = sub.header
+    body[#body + 1] = sub.stack
   end
   s.stack = dt.new_widget("stack"){
     h_size_fixed = false,
@@ -736,7 +753,6 @@ local function add_section(name, title, controls, extra_top)
     tooltip = "click to fold / unfold",
     clicked_callback = function() set_open(s, not s.open) end,
   }
-  sections[#sections + 1] = s
   return s
 end
 
@@ -744,7 +760,7 @@ local tm_entries = {}
 for _, tm in ipairs(TONE_MAPPERS) do tm_entries[#tm_entries + 1] = cap(tm.name) end
 tm_entries[#tm_entries + 1] = "⚠ pick one (none or two on)"
 tm_switch = dt.new_widget("combobox"){
-  label = cap("tone mapper"),
+  label = cap("profile"),
   tooltip = "darktable's counterpart to Lightroom's profile: the module that fits the\n" ..
             "scene into the screen's range. exactly one should be on; picking one\n" ..
             "switches the others (and sigmoid / base curve) off. contrast, whites,\n" ..
@@ -794,18 +810,45 @@ local grade_all = {}
 for _, c in ipairs(grade_controls) do grade_all[#grade_all + 1] = c end
 for _, c in ipairs(GRADE_FIXED) do grade_all[#grade_all + 1] = c end
 
-add_section("basic", "basic", BASIC, tm_switch)
-add_section("tone", "tone curve", TONE)
-add_section("hsl", "hsl / color", hsl_controls, hsl_combo)
-add_section("grade", "color grading", grade_all, grade_combo)
-add_section("detail", "detail", DETAIL)
-add_section("lens", "lens corrections", LENS)
-add_section("effects", "effects", EFFECTS)
-add_section("calib", "calibration", CALIB)
+-- pick controls by label out of the tables above
+local function pick(tbl, labels)
+  local out = {}
+  for _, l in ipairs(labels) do
+    for _, c in ipairs(tbl) do if c.label == l then out[#out + 1] = c end end
+  end
+  assert(#out == #labels, "lightroom panel: unknown control label")
+  return out
+end
+
+local curve = add_section("curve", "curve", TONE)
+local mixer = add_section("mixer", "color mixer", hsl_controls, hsl_combo)
+local grading = add_section("grading", "color grading", grade_all, grade_combo)
+local effects = pick(BASIC, { "texture", "clarity", "dehaze" })
+for _, c in ipairs(EFFECTS) do effects[#effects + 1] = c end
+
+sections = {
+  add_section("light", "light", pick(BASIC, { "exposure", "contrast", "highlights", "shadows",
+                                              "whites", "blacks" }), nil, { curve }),
+  curve,
+  add_section("color", "color", pick(BASIC, { "temp (K)", "tint", "vibrance", "saturation" }), nil,
+              { mixer, grading }),
+  mixer, grading,
+  add_section("effects", "effects", effects),
+  add_section("detail", "detail", DETAIL),
+  add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "enable profile corrections" })),
+  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal" })),
+}
+
+-- always visible, above the sections
+top_controls = pick(BASIC, { "black & white" })
+
+-- section names before the 2026-12-31 layout
+local OLD_NAMES = { basic = "light", tone = "curve", hsl = "mixer", grade = "grading", lens = "optics" }
 
 local function restore_open()
   local saved = dt.preferences.read(MODULE, "open_sections", "string")
-  if saved == nil or saved == "" then saved = "basic" end
+  if saved == nil or saved == "" then saved = "light" end
+  saved = saved:gsub("%a+", OLD_NAMES)
   for _, s in ipairs(sections) do
     s.open = string.find("," .. saved .. ",", "," .. s.name .. ",", 1, true) ~= nil
     if s.open then open_counter = open_counter + 1; s.opened_at = open_counter end
@@ -816,7 +859,7 @@ local function restore_open()
   if cap > 0 then
     local rows = 0
     for _, s in ipairs(sections) do
-      if s.open then
+      if s.open and (not s.parent or s.parent.open) then
         if rows > 0 and rows + rows_of(s) > cap then s.open = false else rows = rows + rows_of(s) end
       end
     end
@@ -838,18 +881,205 @@ local buttons = dt.new_widget("box"){
   },
 }
 
-local main = dt.new_widget("box"){ orientation = "vertical", buttons, solo }
-for _, s in ipairs(sections) do
-  main[#main + 1] = s.header
-  main[#main + 1] = s.stack
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+-- tools: darktable's own modules, opened below the panel
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+local TOOLS = {
+  { name = "crop", module = "crop" },
+  { name = "remove", module = "retouch" },
+  { name = "masking", module = "exposure", mask = true },
+  { name = "geometry", module = "ashift" },
+}
+-- - - masking: Lightroom's few controls. They drive darktable's mask tools on the
+-- second exposure copy, which stays folded: darktable only needs it focused.
+local LAST = -1                -- the mask's copy
+local MASK_EV = "iop/exposure/exposure"
+mask.ev = { label = "exposure", soft = { -4, 4 }, digits = 2, step = 0.05 }
+
+-- gives the mask's copy the focus. False when there is no copy: darktable then
+-- answers with the first one, the photo's own exposure, which is let go again.
+-- Every change below asks first: after ctrl+z the copy can be gone
+function mask.ready()
+  if dt.gui.action("iop/exposure", LAST, "focus", "", "") ~= 1 then
+    dt.gui.action("iop/exposure", LAST, "focus", "on", 1)
+  end
+  if dt.gui.action("iop/exposure", FIRST, "focus", "", "") ~= 1 then return true end
+  dt.gui.action("iop/exposure", FIRST, "focus", "off", 1)
+  return false
 end
+
+function mask.refresh()
+  mask.ev.widget.sensitive = mask.exists
+  for _, b in ipairs(mask.needs) do b.sensitive = mask.exists end
+end
+
+function mask.sync()
+  local c = mask.ev
+  if not mask.exists then set_widget(c, 0) return end
+  if dt.gui.action("iop/exposure", LAST, "focus", "", "") ~= 1 or not mask.ready() then return end
+  if not c.stale and math.abs(c.widget.value - c.last) > 1e-4 then return end
+  local v = dt.gui.action(MASK_EV, LAST, "value", "set", "")
+  if not is_nan(v) and (c.stale or math.abs(v - c.last) > tol_of(c)) then set_widget(c, v) end
+end
+
+function mask.poll()
+  local c = mask.ev
+  if not mask.exists or c.stale then return end
+  local v = c.widget.value
+  if math.abs(v - c.last) <= 1e-4 then return end
+  c.last = v
+  if mask.ready() then dt.gui.action(MASK_EV, LAST, "value", "set", v) end
+end
+
+function mask.open()
+  mask.exists = mask.ready()
+  mask.ev.stale = true
+  if mask.exists then
+    dt.gui.action("iop/blend/tools/edit on canvas", 0, "", "on", 1)
+  end
+  mask.refresh()
+  mask.sync()
+end
+
+function mask.close()
+  if mask.ready() then
+    dt.gui.action("iop/blend/tools/display mask", 0, "", "off", 1)
+    dt.gui.action("iop/exposure", LAST, "focus", "off", 1)
+  end
+end
+
+local tool_open, tool_sections = nil, {}
+
+-- the first shape makes the mask; more shapes add to it. the brush keeps painting
+-- until it's pressed again
+function mask.add(shape, effect)
+  if not in_darkroom() or not (tool_open and tool_open.mask) then return end
+  if not mask.ready() then
+    dt.gui.action("iop/exposure", FIRST, "instance", "new", 1)
+    dt.control.sleep(400)
+    dt.gui.action("iop/exposure", LAST, "show", "off", 1)   -- darktable unfolds a new copy
+    if not mask.ready() then dt.print("masking: couldn't make a mask on this photo") return end
+    mask.exists = true
+    mask.ev.stale = true
+    mask.refresh()
+    mask.sync()
+  end
+  local path = "iop/blend/shapes/add " .. shape
+  local armed = dt.gui.action(path, 0, "", "", "") == 1
+  dt.gui.action(path, 0, "", armed and "off" or effect, 1)
+end
+
+function mask.press(path, effect)
+  if mask.exists and mask.ready() then dt.gui.action(path, 0, "", effect, 1) end
+end
+
+function mask.delete()
+  if not mask.exists or not mask.ready() then return end   -- never the photo's own exposure
+  dt.gui.action("iop/exposure", LAST, "instance", "delete", 1)
+  dt.control.sleep(400)
+  mask.open()
+end
+
+local function mask_button(label, tooltip, f, ...)
+  local args = { ... }
+  return dt.new_widget("button"){ label = label, tooltip = tooltip,
+    clicked_callback = function() dt.control.dispatch(function() f(table.unpack(args)) end) end }
+end
+local SHAPE_TIP = "\nscroll = size, shift+scroll = soft edge, right-click = stop"
+mask.shapes = dt.new_widget("box"){ orientation = "horizontal",
+  mask_button("Brush", "paint the area to change; press again to stop" .. SHAPE_TIP, mask.add, "brush", "ctrl-on"),
+  mask_button("Linear", "linear gradient: click or drag on the photo", mask.add, "gradient", "on"),
+  mask_button("Radial", "radial gradient: click on the photo" .. SHAPE_TIP, mask.add, "ellipse", "on") }
+mask.needs = {
+  mask_button("Show mask", "show the masked area in color", mask.press, "iop/blend/tools/display mask", "toggle"),
+  mask_button("Invert", "change everything outside the shapes instead", mask.press,
+              "iop/blend/masks/invert output of selected group", "activate"),
+  mask_button("Delete mask", "remove all shapes and their exposure change", mask.delete) }
+mask.stack = dt.new_widget("stack"){
+  h_size_fixed = false,
+  v_size_fixed = false,
+  dt.new_widget("box"){ orientation = "vertical" },
+  dt.new_widget("box"){ orientation = "vertical", mask.shapes, make_slider(mask.ev),
+    dt.new_widget("box"){ orientation = "horizontal", table.unpack(mask.needs) } } }
+mask.refresh()
+
+-- opens or closes darktable's module for the tool; masking has its own controls
+local function show_tool(t, on)
+  if t.mask then
+    mask.on = on
+    mask.stack.active = on and 2 or 1
+    if on then mask.open() else mask.close() end
+    return
+  end
+  local inst = FIRST
+  dt.gui.action("iop/" .. t.module, inst, "show", on and "on" or "off", 1)
+  dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
+end
+
+local function close_tool(reopen)
+  if not tool_open then return end
+  local t = tool_open
+  tool_open = nil
+  t.button.label = cap(t.name)
+  if in_darkroom() then show_tool(t, false) end
+  if reopen then
+    for _, s in ipairs(tool_sections) do s.open = true; apply_fold(s) end
+    refold_later(100)
+    save_open()
+    request_sync()
+  end
+  tool_sections = {}
+end
+
+local function press_tool(t)
+  if not in_darkroom() then return end
+  if tool_open == t then close_tool(true) return end
+  local keep = tool_open and tool_sections or nil
+  close_tool(false)
+  tool_sections = keep or {}
+  for _, s in ipairs(sections) do
+    if s.open then
+      if not keep then tool_sections[#tool_sections + 1] = s end
+      s.open = false
+      apply_fold(s)
+    end
+  end
+  tool_open = t
+  t.button.label = "● " .. cap(t.name)
+  show_tool(t, true)
+end
+
+local tool_buttons = {}
+for _, t in ipairs(TOOLS) do
+  t.button = dt.new_widget("button"){
+    label = cap(t.name),
+    tooltip = t.mask and "make part of the photo brighter or darker; press again to go back" or
+              "open the tool below; press again to go back",
+    clicked_callback = function() dt.control.dispatch(press_tool, t) end,
+  }
+  tool_buttons[#tool_buttons + 1] = t.button
+end
+-- children given to the constructor share the width; appended ones don't
+local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
+
+local top = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, buttons, make_toggle(top_controls[1]), tm_switch }
+local main = dt.new_widget("box"){ orientation = "vertical", top }
+for _, s in ipairs(sections) do
+  if not s.parent then
+    main[#main + 1] = s.header
+    main[#main + 1] = s.stack
+  end
+end
+main[#main + 1] = solo
 
 -- GtkStack only switches to a page that is already shown, so the fold state is
 -- applied again shortly after darktable has shown the panel
-local function apply_all_folds_later(ms)
+refold_later = function(ms)
   dt.control.dispatch(function()
     dt.control.sleep(ms)
     for _, s in ipairs(sections) do apply_fold(s) end
+    mask.stack.active = mask.on and 2 or 1
   end)
 end
 
@@ -867,20 +1097,21 @@ local container = placement == "left"
   or { "DT_UI_CONTAINER_PANEL_RIGHT_TOP", 1000 }
 
 dt.register_lib(
-  MODULE, LABEL, true, true,
+  MODULE, "Edit", true, true,
   { [dt.gui.views.darkroom] = container },
   main,
   function(self, old_view, new_view)   -- view_enter
-    apply_all_folds_later(300)
+    refold_later(300)
     request_sync()
   end,
   nil
 )
 
 main.reset_callback = function() reset_panel() end
-apply_all_folds_later(300)
+refold_later(300)
 
 local function on_image_loaded(event, clean, image)
+  dt.control.dispatch(close_tool, true)
   tm_warn_pending = true
   forget_captured()
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
@@ -902,6 +1133,9 @@ end
 --   lua/lightroom basic+ black and white   V
 -- Registered a few seconds after start: darktable adds actions from the Lua
 -- thread without a lock, which can crash it while the GUI is still loading.
+--   lua/lightroom section 1 .. 6            Ctrl+1 .. Ctrl+6, light to geometry
+--   lua/lightroom tool crop / remove / masking / geometry
+local SHORT_SECTIONS = { "light", "color", "effects", "detail", "optics", "geometry" }
 local shortcuts_on = false
 local function register_shortcuts()
   dt.control.sleep(5000)
@@ -910,6 +1144,16 @@ local function register_shortcuts()
   dt.register_event(MODULE .. "_auto", "shortcut",
     function() if in_darkroom() then dt.control.dispatch(auto) end end, AUTO_SHORTCUT)
   dt.register_event(MODULE .. "_bw", "shortcut", function() toggle_bw() end, "lightroom basic+ black and white")
+  for i, name in ipairs(SHORT_SECTIONS) do
+    dt.register_event(MODULE .. "_section" .. i, "shortcut", function()
+      if not in_darkroom() then return end
+      for _, s in ipairs(sections) do if s.name == name then set_open(s, not s.open) end end
+    end, "lightroom section " .. i)
+  end
+  for _, t in ipairs(TOOLS) do
+    dt.register_event(MODULE .. "_tool_" .. t.name, "shortcut",
+      function() dt.control.dispatch(press_tool, t) end, "lightroom tool " .. t.name)
+  end
 end
 
 local function start()
@@ -937,6 +1181,8 @@ local function destroy()
   if shortcuts_on then
     dt.destroy_event(MODULE .. "_auto", "shortcut")
     dt.destroy_event(MODULE .. "_bw", "shortcut")
+    for i = 1, #SHORT_SECTIONS do dt.destroy_event(MODULE .. "_section" .. i, "shortcut") end
+    for _, t in ipairs(TOOLS) do dt.destroy_event(MODULE .. "_tool_" .. t.name, "shortcut") end
     shortcuts_on = false
   end
 end
@@ -950,7 +1196,8 @@ end
 
 -- used by tests/probe.lua; harmless otherwise
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel,
-                      tm_switch = tm_switch, toggle_bw = toggle_bw }
+                      tm_switch = tm_switch, toggle_bw = toggle_bw,
+                      mask = mask, top_controls = top_controls, tools = TOOLS, press_tool = press_tool }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

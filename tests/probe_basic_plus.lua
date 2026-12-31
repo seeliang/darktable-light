@@ -101,22 +101,21 @@ local function probe()
     log("enabled", m, dt.gui.action("iop/" .. m, "enable", "", ""))
   end
 
-  push_test("basic", "exposure", 0.5, "iop/exposure/exposure")
-  push_test("basic", "contrast", 50, "iop/agx/curve/contrast")
-  push_test("basic", "whites", 40, "iop/agx/white relative exposure")
-  push_test("basic", "dehaze", 30, "iop/hazeremoval/strength")
-  push_test("basic", "vibrance", 40, "iop/colorbalancergb/global vibrance")
-  push_test("tone", "shadows", 50, "iop/toneequal/simple/-5 EV")
-  push_test("hsl", "blue", 40, "iop/colorequal/hue/blue")
-  push_test("grade", "saturation", 30, "iop/colorbalancergb/lift/chroma")
+  push_test("light", "exposure", 0.5, "iop/exposure/exposure")
+  push_test("light", "contrast", 50, "iop/agx/curve/contrast")
+  push_test("light", "whites", 40, "iop/agx/white relative exposure")
+  push_test("effects", "dehaze", 30, "iop/hazeremoval/strength")
+  push_test("color", "vibrance", 40, "iop/colorbalancergb/global vibrance")
+  push_test("curve", "shadows", 50, "iop/toneequal/simple/-5 EV")
+  push_test("mixer", "blue", 40, "iop/colorequal/hue/blue")
+  push_test("grading", "saturation", 30, "iop/colorbalancergb/lift/chroma")
   push_test("detail", "sharpening", 40, "iop/sharpen/amount")
   push_test("detail", "noise reduction", 25, "iop/denoiseprofile/strength")
-  push_test("lens", "rotate", 2.5, "iop/ashift/rotation")
-  push_test("lens", "vertical", 20, "iop/ashift/lens shift (vertical)")
+  push_test("geometry", "rotate", 2.5, "iop/ashift/rotation")
+  push_test("geometry", "vertical", 20, "iop/ashift/lens shift (vertical)")
   push_test("effects", "vignette amount", -30, "iop/vignette/brightness")
   log("also", "iop/vignette/saturation", read("iop/vignette/saturation"))
   push_test("effects", "grain amount", 20, "iop/grain/strength")
-  push_test("calib", "red hue", 50, "iop/primaries/red hue")
 
   -- tone mapper switch: AgX -> filmic -> (both on) -> AgX
   local function tm_state(tag)
@@ -124,7 +123,7 @@ local function probe()
         "agx", dt.gui.action("iop/agx", "enable", "", ""),
         "filmicrgb", dt.gui.action("iop/filmicrgb", "enable", "", ""),
         "sigmoid", dt.gui.action("iop/sigmoid", "enable", "", ""),
-        "contrast-path", find("basic", "contrast").paths[1])
+        "contrast-path", find("light", "contrast").paths[1])
   end
   local basic_sec = sd.panel.sections[1]
   if not basic_sec.open then sd.panel.set_open(basic_sec, true) end
@@ -132,7 +131,7 @@ local function probe()
   tm_state("tm-start")
   sd.panel.tm_switch.selected = 2; dt.control.sleep(2500)
   tm_state("tm-filmic")
-  push_test("basic", "contrast", 50, "iop/filmicrgb/contrast")
+  push_test("light", "contrast", 50, "iop/filmicrgb/contrast")
   dt.gui.action("iop/agx", "enable", "on", 1); dt.control.sleep(4000)  -- outside the panel: needs the preview refresh
   tm_state("tm-both")
   sd.panel.tm_switch.selected = 1; dt.control.sleep(2500)
@@ -148,7 +147,7 @@ local function probe()
   log("action", "flip enabled", dt.gui.action("iop/flip", "enable", "", ""))
 
   -- module switch: setting the check button clicks it -> callback switches the module
-  local tg = find("lens", "enable profile corrections")
+  local tg = find("optics", "enable profile corrections")
   log("toggle-before", "lens", dt.gui.action("iop/lens", "enable", "", ""), "button", tg.widget.value)
   tg.widget.value = not tg.widget.value
   dt.control.sleep(1500)
@@ -178,7 +177,7 @@ local function probe()
   local open = {}
   for _, s in ipairs(sd.panel.sections) do if s.open then open[#open + 1] = s.name end end
   -- after reset, exposure shows 0 at darktable's starting value (basic is open now)
-  log("exposure-widget", find("basic", "exposure").widget.value, "dt", read("iop/exposure/exposure"))
+  log("exposure-widget", find("light", "exposure").widget.value, "dt", read("iop/exposure/exposure"))
   log("open-at-end", table.concat(open, ","), "max_rows", dt.preferences.read("lightroom_basic_plus", "max_rows", "integer"))
   log("DONE")
   out:close()

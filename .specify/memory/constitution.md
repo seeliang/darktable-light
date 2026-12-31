@@ -1,13 +1,3 @@
-<!--
-Sync Impact Report (temporary: remove before committing)
-- Version: template -> 1.0.0 (first adoption) -> 1.1.0 (III now requires a plugin review of
-  every feature; was "Plugins That Serve the UI Goal")
-- Principles added: I. Lightroom Parity, II. Hide What Isn't Lightroom,
-  III. Plugin First, IV. Plug and Play
-- Sections added: Agreed Differences and Limits, Workflow and Checks, Governance
-- Sections removed: none (the template's fifth principle slot isn't used)
-- Deferred TODOs: none
--->
 
 # darktable-light Constitution
 
@@ -15,8 +5,9 @@ Sync Impact Report (temporary: remove before committing)
 
 ### I. Lightroom Parity
 
-The goal of this project is to make darktable's interface as close to Lightroom Classic as
-darktable allows, in both **what** is shown and **where** it is shown.
+The goal of this project is to make darktable's interface as close to Lightroom as darktable
+allows, in both **what** is shown and **where** it is shown. "Lightroom" means the newer desktop
+app, not Lightroom Classic.
 
 - Every UI spec MUST name the Lightroom panel, control or key it copies, and say where Lightroom
   puts it (view, side, order, group).
@@ -79,11 +70,11 @@ Rationale: changes that only work on one computer can't be published.
 
 Choices by the project owner that override Principle I:
 
-- The Develop view is called **Edit**.
-- Deleted photos go to a **Deleted** group and can be removed for good after 30 days.
+- Photos in **Deleted** are kept for 30 days, and are removed for good only when the user confirms.
 
 Known darktable 5.8 limits, which a spec may cite as a reason for a difference:
 
+- The photo grid and Edit are two separate views. Switching can be made quick but not removed.
 - In Edit, a Lua panel can only sit in the left column or at the top of the right column.
 - Lua can't process pixels, create masks or add a right-click menu to thumbnails.
 - darktable rewrites its settings when it exits, so settings are only changed while it is closed.
@@ -111,4 +102,4 @@ that document changes, or this constitution is amended first.
 - **Compliance** is checked in every plan and again before a feature is called done. A violation
   MUST be fixed or listed with its reason in the plan's Complexity Tracking table.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Version**: 2.0.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31

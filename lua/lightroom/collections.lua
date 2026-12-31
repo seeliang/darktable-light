@@ -12,14 +12,14 @@ local dt = require "darktable"
 
 local MODULE = "lightroom_collections"
 local PREFIX = "Collections|"
-local NONE = "(no collections yet)"
+local NONE = "(no albums yet)"
 
 local names = {}          -- collection names, in the order of the combobox
 local previous_rules      -- what the lighttable showed before "show"
 local combo, entry
 local filling = false
 
-local function say(fmt, ...) dt.print("collections: " .. string.format(fmt, ...)) end
+local function say(fmt, ...) dt.print("albums: " .. string.format(fmt, ...)) end
 
 local function in_view(id)
   local v = dt.gui.current_view()
@@ -63,7 +63,7 @@ end
 
 local function current()
   local name = names[combo.selected]
-  if not name then say("make a collection first") return end
+  if not name then say("make an album first") return end
   local tag = dt.tags.find(PREFIX .. name)
   if not tag then refresh() say("'%s' no longer exists", name) return end
   return name, tag
@@ -173,33 +173,33 @@ local function button(label, tooltip, fn)
 end
 
 combo = dt.new_widget("combobox"){
-  label = "Collection",
-  tooltip = "a collection is a darktable tag: Collections|<name>",
+  label = "Album",
+  tooltip = "an album is a darktable tag: Collections|<name>",
   selected = 1,
   changed_callback = function() if not filling and in_view("lighttable") then dt.control.dispatch(show) end end,
   NONE,
 }
-entry = dt.new_widget("entry"){ text = "", placeholder = "new collection name", editable = true }
+entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true }
 
 local main = dt.new_widget("box"){
   orientation = "vertical",
   combo,
   dt.new_widget("box"){ orientation = "horizontal",
-    button("Show", "show only this collection in the Library", show),
+    button("Show", "show only this album in the Library", show),
     button("Back", "show what was there before", back) },
   dt.new_widget("box"){ orientation = "horizontal",
     button("Add photo", "add the open photo (Edit) or the selected photos (Library)",
            function() local n = current(); if n then add_selected(n) end end),
-    button("Remove photo", "take the open or selected photos out of this collection.\nno files are deleted",
+    button("Remove photo", "take the open or selected photos out of this album.\nno files are deleted",
            remove_selected) },
   button("Export all to JPG",
-         "export every photo in this collection as JPG, with the size, quality and\n" ..
+         "export every photo in this album as JPG, with the size, quality and\n" ..
          "folder set in the export module", export_all),
   entry,
-  button("Create collection", "new collection with the open photo (Edit) or the selected photos (Library)", create),
+  button("Create album", "new album with the open photo (Edit) or the selected photos (Library)", create),
 }
 
-dt.register_lib(MODULE, "lightroom collections", true, true,
+dt.register_lib(MODULE, "Albums", true, true,
   { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 900 },
     [dt.gui.views.darkroom] = { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 1000 } },
   main, function() refresh() end, nil)
@@ -207,8 +207,8 @@ refresh()
 
 local script_data = {}
 script_data.metadata = {
-  name = "lightroom collections",
-  purpose = "Lightroom-style collections with export to JPG",
+  name = "lightroom albums",
+  purpose = "Lightroom-style albums with export to JPG",
   author = "darktable-light",
   help = "",
 }

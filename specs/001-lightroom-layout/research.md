@@ -1,0 +1,59 @@
+# Research: Lightroom Layout
+
+Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 raw photos, 2400 x 1500 window), or read in the 5.8.0 source. Each item says which.
+
+## R1. Panel order and side
+
+- **Decision**: the installer writes `plugins/<view>/[0/]<panel>_position` and `_visible`. A negative position moves a panel to the other side.
+- **Rationale**: tested. Library showed exactly the order in the spec, with Info on the right and Albums and Deleted on the left. A Lua plugin can change `visible`, but `position` is read-only to it.
+- **Limits**: in Edit, every movable panel stays in the left column. Equal or neighbouring numbers mix with darktable's own panels when all are shown (snapshots landed between Albums and Deleted), so our numbers must stay clear of darktable's.
+- **Alternatives**: changing the position inside our plugins only covers our own panels.
+
+## R2. One switch for all panels
+
+- **Decision**: a small Lua plugin, `lua/lightroom/layout.lua`, sets `visible` on a fixed list per view.
+- **Rationale**: tested. 8 panels in Library and 11 in Edit switched in 1 to 2 seconds, in both directions, without a restart. darktable saves the state itself.
+- **Alternatives**: a second settings file needs a restart (fails FR-007). darktable's own right-click menu does one panel at a time.
+
+## R3. Panels that ignore the hide setting
+
+- **Timeline**: darktable switches it back on whenever the photo grid opens (`views/lighttable.c`). **Decision**: hide the bottom strip in Library instead, and keep the filmstrip in Edit. Tested. F6 shows it.
+- **Masking panel**: reports itself as visible, but takes no space in its default setting. **Decision**: leave it alone.
+
+## R4. Crop, Remove and Masking don't fit
+
+- **Finding**: tested. The right column's top part doesn't scroll. With today's Basic section open, our panel fills the column and the module list is off the screen.
+- **Decision**: a tool row with Crop, Remove, Masking and Geometry at the top of our panel. Pressing one folds our sections and opens the tool below. Leaving the tool opens the sections again.
+- **Rationale**: tested by hand from a script. With the sections folded, crop fits completely on screen.
+- **Alternatives**: a plain module list below the panel is only reachable after folding sections by hand (fails SC-003).
+
+## R5. Masks need their own adjustment
+
+- **Finding**: in darktable a mask limits the whole module. A mask on the normal exposure module would also limit the photo's base exposure to the mask.
+- **Decision**: Masking creates a second copy of the module, or opens the one that is there.
+- **Rationale**: tested. The copy starts at 0 and the base exposure keeps its value.
+- **Risk**: tested. After a copy is made, darktable's default target becomes the newest copy. Our sliders use the default target, so Exposure would move the mask. The panel now always addresses the first copy (tested for Exposure and Vibrance, with a second copy present). Same check for color balance rgb, which Vibrance, Saturation and Color Grading use.
+
+## R6. Module list
+
+- **Decision**: replace the 8 tabs with one tab, "tools": crop, retouch, rotate and perspective, exposure, color balance rgb. No quick access panel.
+- **Rationale**: tested. darktable's "active modules" button stays next to it and lists every module in use, also hidden ones (read in the source).
+- **Compatibility**: today's 8 tabs stay available as a second preset, "lightroom-like (all modules)".
+
+## R7. Undo and before/after with panels hidden
+
+- Undo works while history and snapshots are hidden (tested). Before/after uses darktable's own key and doesn't need the snapshots panel (assumed).
+
+## R8. Keys
+
+- G already opens the grid, D opens Edit and C crops. E is a full-size preview today. Ctrl+1 to Ctrl+6 have to be checked against darktable's defaults and by a real key press, which scripts can't do.
+
+## R9. One click on a thumbnail
+
+- **Library**: one click already selects, but keys and buttons act on the photo under the mouse. **Decision**: the setting `plugins/lighttable/act_on=false`.
+- **Strip in Edit**: one click only selects, a double click opens (`src/dtgtk/thumbtable.c`). **Decision**: `layout.lua` opens the photo. A click sends 3 selection events at once, Ctrl+click sends 1, which is how it tells them apart. Can be switched off in preferences.
+- darktable waits for the double-click time (about half a second) before it reports a single click, so opening has that delay.
+
+## R10. Startup crash in test copies
+
+- Test copies sometimes die at startup with heap corruption (0xc0000374). It also happens with none of this repo's panels loaded.

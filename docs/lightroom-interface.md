@@ -9,9 +9,31 @@ darktable's layout already matches Lightroom's Develop module:
 
 What differs is how the modules are organised, the keyboard shortcuts, and a few behaviours. This setup changes those. Apply it with `scripts/apply.py --only lightroom,plugins`.
 
-> The panel only appears in the **darkroom** (editing) view. Import a folder, then double-click a photo. The lighttable (library grid) barely changes.
+## Layout (`config/layout.conf`, `--only layout`)
 
-## Module panel: preset `lightroom-like`
+The layout follows the **newer Lightroom app**, not Lightroom Classic. Spec and reasons: [specs/001-lightroom-layout](../specs/001-lightroom-layout/spec.md).
+
+| | Left column | Right column |
+|---|---|---|
+| **Library** | import, collections (all photos and folders), Albums, Deleted | Presets, Info, Keywords, export, Denoise, actions on selection, external editors |
+| **Edit** | Albums, Deleted, Versions, Info, Keywords, history, Denoise, export | histogram, the Edit panel, the tools |
+
+In Lightroom, Info, Keywords and Versions are on the right in Edit too. darktable only allows its own panels in the left column there.
+
+**Hidden in Library:** selection, history stack, metadata editor, geotagging, collection filters, recently used collections, scripts, and the timeline (the bottom strip; **F6** shows it).
+**Hidden in Edit:** navigation preview, snapshots, color picker, module order.
+
+**To get them back:** click **Show all darktable panels** at the bottom left (panel *Layout*). It works per view, needs no restart, and is remembered. Click again to hide them.
+
+**All darktable modules in Edit:** the menu next to the module tabs → preset *lightroom-like*. *lightroom-tools* goes back to the short list. Modules in use on the open photo are always listed under the power button.
+
+**One click:** in the Library, keys and buttons apply to the photo you clicked, not the one under the mouse (`plugins/lighttable/act_on=false`). In Edit, one click in the strip opens a photo, after darktable's double-click delay; Ctrl+click selects several. Preferences → lua options → *one click opens a photo in Edit* turns that off.
+
+To change the layout, edit `config/layout.conf` and run the script again.
+
+## All modules in tabs: preset `lightroom-like`
+
+Not the default since 2026-12-31: `lightroom-tools` is (crop, retouch, rotate and perspective, exposure and color balance rgb).
 
 `apply.py` writes a module-group preset into `data.db` and selects it through `plugins/darkroom/modulegroups_preset`. You can also pick it from the presets menu at the top of the right-hand module panel.
 
@@ -88,13 +110,14 @@ Compared with Lightroom:
 | Key | Action | Note |
 |---|---|---|
 | G | library grid (lighttable) | darktable used G for guide lines (now O) |
-| D | develop (darkroom) | darktable default |
-| E / F | loupe / full preview | |
+| E | Edit (darkroom) | the newer Lightroom app's key |
+| D | single photo (full preview) | hold F for the same |
+| Ctrl+1 … Ctrl+6 | fold or unfold Light, Color, Effects, Detail, Optics, Geometry | Edit |
 | X | reject | darktable used R; X used to be culling (now N) |
 | 0–5 | star rating | darktable default |
 | 6 7 8 9 | red, yellow, green, blue label | F1–F5 still work |
 | N | culling, Lightroom's Survey / Compare | |
-| R | crop | |
+| C / R | crop | C is the newer Lightroom app's key |
 | Enter | apply the crop | Being tested. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
 | Q | retouch (spot removal) | |
 | J | clipping warning | darktable used O |

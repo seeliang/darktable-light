@@ -14,6 +14,13 @@
 lighttable = Library
 darkroom = Edit
 
+# panels (Lightroom's names; used for the panel title, or also its progress bar)
+duplicate manager = Versions
+image information = Info
+tagging = Keywords
+neural restore = Denoise
+styles = Presets
+
 # modules
 haze removal = Dehaze
 color equalizer = HSL / color

@@ -71,9 +71,14 @@ GROUPS = [
 ]
 
 
-def preset_params():
-    s = "1|0" + SEP + "1|||" + "|".join(QAP)
-    for name, icon, mods in GROUPS:
+# what the "lightroom basic+" panel can't do itself; the default preset
+TOOLS_PRESET = "lightroom-tools"
+TOOLS = [("tools", "technical", ["crop", "retouch", "ashift", "exposure", "colorbalancergb"])]
+
+
+def preset_params(groups=GROUPS, quick=QAP):
+    s = "1|0" + SEP + ("1" if quick else "0") + "|||" + "|".join(quick)
+    for name, icon, mods in groups:
         s += SEP + f"{name}|{icon}||" + "|".join(mods)
     return s.encode("utf-8")
 
@@ -121,17 +126,19 @@ def add_preset(cfg):
         if tmpl is None:
             sys.exit("data.db has no built-in module-group presets; start darktable once first")
         cols = [c[1] for c in con.execute("pragma table_info(presets)")]
-        row = dict(zip(cols, tmpl))
-        row.update(name=PRESET, description="Lightroom-style develop panels",
-                   op_params=preset_params(), writeprotect=0)
-        con.execute("delete from presets where operation='modulegroups' and name=?", (PRESET,))
-        con.execute(f"insert into presets ({','.join(cols)}) "
-                    f"values ({','.join('?' * len(cols))})", [row[c] for c in cols])
+        for name, desc, params in (
+                (PRESET, "all modules in Lightroom-style tabs", preset_params()),
+                (TOOLS_PRESET, "only the tools the Edit panel can't replace", preset_params(TOOLS, []))):
+            row = dict(zip(cols, tmpl))
+            row.update(name=name, description=desc, op_params=params, writeprotect=0)
+            con.execute("delete from presets where operation='modulegroups' and name=?", (name,))
+            con.execute(f"insert into presets ({','.join(cols)}) "
+                        f"values ({','.join('?' * len(cols))})", [row[c] for c in cols])
         con.commit()
         assert con.execute("pragma integrity_check").fetchone()[0] == "ok"
         con.close()
         shutil.copy2(work, cfg / "data.db")
-    print(f"  data.db: preset '{PRESET}' written")
+    print(f"  data.db: presets '{PRESET}' and '{TOOLS_PRESET}' written")
 
 
 def install_panel(cfg):
@@ -139,10 +146,41 @@ def install_panel(cfg):
     scans the user lua folder) and return the darktablerc keys that enable it."""
     dst = cfg / "lua" / "lightroom"
     dst.mkdir(parents=True, exist_ok=True)
-    for f in ("basic_plus.lua", "collections.lua", "deleted.lua"):
+    for f in ("basic_plus.lua", "collections.lua", "deleted.lua", "layout.lua"):
         shutil.copy2(REPO / "lua" / "lightroom" / f, dst / f)
         print(f"  lua: {dst / f}")
     return read_conf(CONF / "panel.conf")
+
+
+def install_layout(cfg):
+    """Panel order, side and visibility from config/layout.conf, as darktablerc keys."""
+    dst = cfg / "lua" / "lightroom"
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(CONF / "layout.conf", dst / "layout.conf")
+    shutil.copy2(REPO / "lua" / "lightroom" / "layout.lua", dst / "layout.lua")
+    rc = read_conf(CONF / "layout-settings.conf")
+    for key, rule in read_conf(CONF / "layout.conf").items():
+        view, panel = key.strip().split("/")
+        state, pos = (x.strip() for x in rule.split(",")[:2])
+        if state not in ("open", "folded", "hidden"):
+            sys.exit(f"layout.conf: {key.strip()}: unknown state '{state}'")
+        # darkroom keeps visibility and order per layout (0 = the normal one)
+        base = f"plugins/{view}/" + ("0/" if view == "darkroom" else "") + panel
+        rc[base + "_visible"] = "FALSE" if state == "hidden" else "TRUE"
+        if pos != "-":
+            rc[base + "_position"] = str(int(pos))
+        if state != "hidden":
+            rc[f"plugins/{view}/{panel}/expanded"] = "TRUE" if state == "open" else "FALSE"
+    # our block in user.css, replaced on every run; the user's own rules stay
+    block = (CONF / "hide-mask-panel.css").read_text(encoding="utf-8")
+    first, last = block.splitlines()[0], block.splitlines()[-1]
+    css = cfg / "user.css"
+    own = css.read_text(encoding="utf-8") if css.exists() else ""
+    if first in own and last in own:
+        own = own[:own.index(first)] + own[own.index(last) + len(last):].lstrip("\n")
+    css.write_text(own.rstrip("\n") + ("\n\n" if own.strip() else "") + block, encoding="utf-8", newline="\n")
+    print(f"  layout: {dst / 'layout.conf'}, user.css")
+    return rc
 
 
 def apply_shortcuts(cfg):
@@ -166,7 +204,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     default = Path(os.environ["LOCALAPPDATA"]) / "darktable" if os.name == "nt" else None
     ap.add_argument("config_dir", nargs="?", type=Path, default=default)
-    ap.add_argument("--only", default="lightroom,plugins,panel,gpu,names")
+    ap.add_argument("--only", default="lightroom,plugins,panel,layout,gpu,names")
     ap.add_argument("--force", action="store_true", help="ignore darktable lock files")
     a = ap.parse_args()
     if a.config_dir is None:
@@ -185,7 +223,7 @@ def main():
     while bak.exists():
         bak, n = cfg / f"backup-{stamp}-{n}", n + 1
     bak.mkdir()
-    for f in ("darktablerc", "darktablerc-common", "shortcutsrc", "data.db"):
+    for f in ("darktablerc", "darktablerc-common", "shortcutsrc", "data.db", "user.css"):
         if (cfg / f).exists():
             shutil.copy2(cfg / f, bak / f)
     print(f"backup: {bak}")
@@ -199,6 +237,9 @@ def main():
         rc.update(read_conf(CONF / "plugins.conf"))
     if "panel" in parts:
         rc.update(install_panel(cfg))
+    if "layout" in parts:
+        rc.update(install_layout(cfg))
+        set_rc(cfg, {"themes/usercss": "TRUE"}, "darktablerc-common")   # darktable reads user.css
     if "gpu" in parts:
         rc.update(read_conf(CONF / "gpu-9060xt.conf"))
     if rc:
