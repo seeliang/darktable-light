@@ -47,7 +47,7 @@ Edit view, **right column**, under the histogram and above the tools.
 - **Not like Lightroom:** no Subtract, no subject, sky, people or object masks, no names or small pictures for masks, no Texture, Clarity or Dehaze per mask. At most 8 masks per photo.
 - **Why no Subtract:** darktable can subtract, but a plugin can't choose which group the next shape goes into. After reopening a photo, Add would have subtracted.
 - **How it works:** each mask is its own copy of darktable's *color balance rgb* module, marked by a white fulcrum of 10 EV, which changes nothing by itself. Exposure sets power luminance and contrast together, which is an exact gain (`mask` in `basic_plus.lua`). The sliders in the sections always change the whole photo, never a mask.
-- **darktable's own mask panel** is made invisible, for every module, by a block in `user.css` (from [`config/hide-mask-panel.css`](../config/hide-mask-panel.css)); it can't be closed, because darktable's mask buttons only work while it's open. "Show all darktable panels" doesn't bring it back. To get it back, delete that block from `user.css` in darktable's config folder and restart.
+- **darktable's own mask panel** is made invisible, for every module, by a block in `user.css` (from [`config/hide-darktable.css`](../config/hide-darktable.css)); it can't be closed, because darktable's mask buttons only work while it's open. "Show all darktable panels" doesn't bring it back. To get it back, delete that block from `user.css` in darktable's config folder and restart.
 
 **Calibration** is no longer in the panel, because it isn't among the newer Lightroom's Edit sections. Photos that use it keep their look; the *rgb primaries* module is in the *lightroom-like* preset.
 

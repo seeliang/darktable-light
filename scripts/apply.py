@@ -73,7 +73,11 @@ GROUPS = [
 
 # what the "lightroom basic+" panel can't do itself; the default preset
 TOOLS_PRESET = "lightroom-tools"
-TOOLS = [("tools", "technical", ["crop", "retouch", "ashift", "exposure", "colorbalancergb"])]
+# one page per tool, so the list shows only the open one. The first page is the one shown
+# without a tool: its module (external raster masks) is made invisible by hide-darktable.css
+TOOLS = [("no tool", "basic", ["rasterfile"]), ("masking", "favorites", ["colorbalancergb"]),
+         ("crop", "technical", ["crop"]), ("remove", "correct", ["retouch"]),
+         ("geometry", "effect", ["ashift"])]
 
 
 def preset_params(groups=GROUPS, quick=QAP):
@@ -172,7 +176,7 @@ def install_layout(cfg):
         if state != "hidden":
             rc[f"plugins/{view}/{panel}/expanded"] = "TRUE" if state == "open" else "FALSE"
     # our block in user.css, replaced on every run; the user's own rules stay
-    block = (CONF / "hide-mask-panel.css").read_text(encoding="utf-8")
+    block = (CONF / "hide-darktable.css").read_text(encoding="utf-8")
     first, last = block.splitlines()[0], block.splitlines()[-1]
     css = cfg / "user.css"
     own = css.read_text(encoding="utf-8") if css.exists() else ""
@@ -184,14 +188,16 @@ def install_layout(cfg):
 
 
 def apply_shortcuts(cfg):
-    remove, add = set(), []
+    remove, old, add = set(), set(), []
     for line in (CONF / "shortcuts-lightroom.txt").read_text(encoding="utf-8").splitlines():
         if line.startswith("-"):
             remove.add(line[1:])
+        elif line.startswith("~"):
+            old.add(line[1:])
         elif line.startswith("+"):
             add.append(line[1:])
     sc = cfg / "shortcutsrc"
-    lines = [l for l in sc.read_text(encoding="utf-8").splitlines() if l not in remove]
+    lines = [l for l in sc.read_text(encoding="utf-8").splitlines() if l not in remove | old]
     # a default that is simply missing gets re-added by darktable on start;
     # "key=disabled;action" is how darktable itself records a removed default
     disabled = ["{0}=disabled;{1}".format(*l.split("=", 1)) for l in sorted(remove)]

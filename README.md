@@ -148,6 +148,7 @@ Things that were not obvious and cost time:
 - Review: everything worked except masking ("way too complex compare to lightroom"). Rebuilt it as Brush / Linear / Radial, one Exposure slider, Show mask, Invert and Delete mask; darktable's own mask panel is invisible. Never installed: "far from" Lightroom.
 - Masking again, after Lightroom's Masks panel (design page `.lavish/masking-design.html`): Create new mask, a list of masks, Add, Show overlay, Size, Feather and six sliders per mask; the other sections are hidden meanwhile. Subtract is left out (see [docs/basic-plus.md](docs/basic-plus.md)). Fixed an Albums error at startup. 20:25: installed in your darktable (backup `backup-20261231-202559`).
 - Crash found: after "Show all darktable panels" and "Hide", opening another photo could close darktable. darktable 5.8 frees the header of its *module order* panel twice (`src/libs/ioporder.c`, `_update`). Our button now leaves that panel hidden. Found with `tests/crash-watch.ps1` (`WATCH=1`). One-click opening was not the cause. Installed in your darktable (backup `backup-20261231-205624`).
+- Edit is closer to Lightroom: Crop, Remove and Geometry take over the column and end with Done, darktable's module list and tabs are hidden, names are aligned left, and C, R and Q open the same tools. All layout tests pass. Not installed yet.
 
 ## Progress
 

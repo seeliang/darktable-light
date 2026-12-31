@@ -118,7 +118,7 @@ Compared with Lightroom:
 | 6 7 8 9 | red, yellow, green, blue label | F1–F5 still work |
 | N | culling, Lightroom's Survey / Compare | |
 | C / R | crop | C is the newer Lightroom app's key |
-| Enter | apply the crop | Being tested. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
+| Enter | apply the crop | Closes the Crop tool too. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
 | Q | retouch (spot removal) | |
 | J | clipping warning | darktable used O |
 | O | crop guide overlay | |

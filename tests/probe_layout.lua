@@ -159,15 +159,22 @@ dt.control.dispatch(function()
 
     local T = {} for _, x in ipairs(P.tools) do T[x.name] = x end
     local function shown(m, i) return dt.gui.action("iop/" .. m, i or 1, "show", "", "") end
-    local function open_n() local n = 0 for _, s in ipairs(P.sections) do if s.open then n = n + 1 end end return n end
-    local before = open_n()
+    shot("tool-none")
     for _, x in ipairs({ "crop", "remove", "geometry" }) do
       P.press_tool(T[x]) dt.control.sleep(900)
-      check(x .. " opens, sections fold", shown(T[x].module) == 1 and open_n() == 0, shown(T[x].module) .. " " .. open_n())
-      if x == "crop" then shot("crop") end
+      local others = 0
+      for _, y in ipairs({ "crop", "remove", "geometry" }) do if y ~= x then others = others + shown(T[y].module) end end
+      check(x .. " takes over the column", shown(T[x].module) == 1 and others == 0 and P.view() == 3, shown(T[x].module) .. " " .. others .. " " .. P.view())
+      shot("tool-" .. x)
     end
-    P.press_tool(T.geometry) dt.control.sleep(600)
-    check("sections come back", open_n() == before, open_n() .. " of " .. before)
+    P.press_tool(T.crop) dt.control.sleep(1500)
+    check("crop stays open", P.view() == 3)
+    dt.gui.action("iop/crop", 1, "focus", "off", 1) dt.control.sleep(1500)      -- what Enter does
+    check("applying the crop closes the tool", P.view() == 2, P.view())
+    P.press_tool(T.geometry) dt.control.sleep(900)
+    P.mask.done() dt.control.sleep(900)
+    check("Done brings the sliders back", P.view() == 2 and shown("ashift") == 0, P.view())
+    shot("tool-done")
 
     local V = "iop/colorbalancergb/global vibrance"
     dt.gui.action("iop/colorbalancergb", 1, "instance", "new", 1) dt.control.sleep(1200)

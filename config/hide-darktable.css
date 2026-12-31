@@ -18,4 +18,16 @@
   border: none;
   font-size: 1px;
 }
+/* The one module on the "empty" page of the module list (TOOLS in scripts/apply.py). */
+.dt_iop_rasterfile { opacity: 0; }
+.dt_iop_rasterfile,
+.dt_iop_rasterfile *
+{
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 1px;
+}
 /* darktable-light: end */

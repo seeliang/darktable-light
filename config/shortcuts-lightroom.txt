@@ -2,6 +2,7 @@
 # Applied by scripts/apply.py (component: lightroom).
 #   -line  remove this darktable default
 #   +line  add this binding
+#   ~line  drop this binding, which an earlier version of this file added
 # Format of a binding: key[;modifiers]=action path
 
 # darktable defaults that clash with Lightroom keys
@@ -37,11 +38,16 @@
 +7=views/thumbtable/color label;yellow
 +8=views/thumbtable/color label;green
 +9=views/thumbtable/color label;blue
-# R crop / Q spot removal
-+r=iop/crop
-+q=iop/retouch
-# Enter applies the crop: darktable commits a crop when the crop module loses
-# focus, so Enter turns the crop module's focus off (does nothing otherwise)
+# C and R crop / Q remove: the buttons of the Edit panel, so the tool takes over the column
+-c=iop/crop
+~r=iop/crop
+~q=iop/retouch
++c=lua/lightroom tool crop
++r=lua/lightroom tool crop
++q=lua/lightroom tool remove
+# Enter applies the crop: darktable commits a crop when the crop module loses focus.
+# The Edit panel notices and brings the sliders back. Not bound to the panel itself:
+# plugin keys apply in every view, and Enter would stop selecting photos in the Library
 +Return=iop/crop;focus;off
 +KP_Enter=iop/crop;focus;off
 # J clipping warning (moved from O) / O crop guide overlay (moved from G)

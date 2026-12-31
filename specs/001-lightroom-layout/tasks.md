@@ -45,5 +45,9 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T023 Masking after Lightroom's Masks panel (replaces T021)
 - [x] T022 Install T023 in the owner's darktable (2026-12-31 20:25)
 - [ ] T024 Masking by hand (owner)
+- [x] T027 A tool takes over the column (Crop, Remove, Geometry, with Done); no module list or tabs below the panel; names aligned left; C, R and Q open these tools
+- [ ] T028 Install T027 in the owner's darktable (ask first)
+- [ ] T029 While masking, darktable's "Color grading" rows still show below the panel
+- [ ] T030 Color Range mask: `iop/blend/shapes/<channel>` plus the picker `iop/blend/pickers/set range` (read in the source, not tried)
 - [x] T025 Find why darktable sometimes closes when switching photos: the module order panel, after "Show all" and "Hide"
 - [x] T026 Install the T025 fix in the owner's darktable (2026-12-31)

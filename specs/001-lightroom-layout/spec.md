@@ -128,7 +128,7 @@ One click on a thumbnail picks that photo, as in Lightroom.
 
 Versions, Info, Keywords, History and Export are on the right or at the top in Lightroom. darktable keeps these panels in the left column in Edit, so they are folded there.
 
-**Hidden in Edit:** navigation preview, snapshots, color picker, module order, all module tabs except the tools, and our Calibration section, which isn't among the Edit sections found for the newer Lightroom.
+**Hidden in Edit:** navigation preview, snapshots, color picker, module order, darktable's module tabs and search, and our Calibration section, which isn't among the Edit sections found for the newer Lightroom.
 
 Before/after and undo must keep working while snapshots are hidden.
 
@@ -190,7 +190,7 @@ Delete and V keep what they do now. R stays as a second key for crop.
 | Hide panels | yes | tested; the timeline needs another route (see research.md) |
 | Reorder panels, move panels to the other side in Library | yes, with darktable settings | tested |
 | Reduce the module list to the missing tools | yes, darktable's module layout preset | tested |
-| Keep modules in use reachable | yes, darktable's "active modules" button stays visible | read in the source, not tested |
+| Keep modules in use reachable | yes, but only after "Show all darktable panels" (1 click), because the "active modules" button is hidden with the module tabs. **Differs from FR-006, owner to confirm** | not tested |
 | One switch for all panels | yes, our own | tested, 1 to 2 seconds per view |
 | Act on the clicked photo | yes, a darktable setting | read in the source; needs a real click to confirm |
 | One click opens a photo in Edit | yes, our own | tested with simulated selections; needs a real click to confirm |

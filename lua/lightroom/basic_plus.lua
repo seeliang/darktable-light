@@ -5,8 +5,8 @@
   See docs/basic-plus.md for what each slider drives and how to tune it.
 
   Laid out like the newer Lightroom app's Edit panel:
-    tools          crop, remove, masking, geometry: opens darktable's own module
-                   below the panel and folds the sections; again = back
+    tools          crop, remove, masking, geometry: hides the sections and opens
+                   darktable's own module below the buttons; done = back
     top            auto, reset, black & white, tone mapper (Lightroom's Profile)
     light          exposure, contrast, highlights, shadows, whites, blacks
       curve        highlights, lights, darks, shadows   (tone equalizer zones)
@@ -577,10 +577,12 @@ local function poll_once()
   end
 end
 
+local check_applied            -- defined with the tools below
 local function poll_loop()
   while running and not dt.control.ending do
     if in_darkroom() then
       poll_once()
+      check_applied()
       dt.control.sleep(POLL_MS)
     else
       dt.control.sleep(IDLE_MS)
@@ -661,8 +663,13 @@ local solo = dt.new_widget("check_button"){
   end,
 }
 
+local function left_label(button, text)     -- a changed label is a new one, centered again
+  button.label = text
+  button.halign = "start"
+end
+
 local function apply_fold(s)
-  s.header.label = (s.parent and "    " or "") .. (s.open and "▾  " or "▸  ") .. cap(s.title)
+  left_label(s.header, (s.parent and "    " or "") .. (s.open and "▾  " or "▸  ") .. cap(s.title))
   s.stack.active = s.open and 2 or 1
 end
 
@@ -1004,7 +1011,7 @@ function mask.refresh()
   local n, m = #mask.list, mask
   for i, b in ipairs(m.rows) do
     b.visible = i <= n
-    b.label = (i == m.sel and "●  " or "") .. "Mask " .. i
+    left_label(b, (i == m.sel and "●  " or "     ") .. "Mask " .. i)
   end
   m.chooser.active = m.adding and 2 or 1
   m.details.active = n > 0 and 2 or 1
@@ -1111,7 +1118,7 @@ function mask.close()
   mask.adding = nil
 end
 
-local tool_open, tool_sections = nil, {}
+local tool_open = nil
 
 -- "Create new mask" and "Add" open the same list of shapes
 function mask.choose(what)
@@ -1162,16 +1169,19 @@ end
 
 local function mask_button(label, tooltip, f, ...)
   local args = { ... }
-  return dt.new_widget("button"){ label = label, tooltip = tooltip,
+  local b = dt.new_widget("button"){ label = label, tooltip = tooltip,
     clicked_callback = function() dt.control.dispatch(function() f(table.unpack(args)) end) end }
+  if label:sub(1, 1) == " " then b.halign = "start" end        -- indented: a list entry
+  return b
 end
 local function empty_box() return dt.new_widget("box"){ orientation = "vertical" } end
 mask.create_button = mask_button("+  Create new mask", "pick a shape for a new mask", mask.choose, "new")
 mask.chooser = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(),
   dt.new_widget("box"){ orientation = "vertical",
-    mask_button("Brush", "paint the area to change; right-click stops", mask.draw, "brush"),
-    mask_button("Linear gradient", "for a sky or foreground: click or drag on the photo", mask.draw, "gradient"),
-    mask_button("Radial gradient", "an oval area: click on the photo", mask.draw, "ellipse") } }
+    mask_button("     Brush", "paint the area to change; right-click stops", mask.draw, "brush"),
+    mask_button("     Linear gradient", "for a sky or foreground: click or drag on the photo", mask.draw, "gradient"),
+    mask_button("     Radial gradient", "an oval area: click on the photo", mask.draw, "ellipse") } }
+mask.create_button.halign = "start"
 mask.rows = {}
 for i = 1, MAX_MASKS do mask.rows[i] = mask_button("Mask " .. i, "work on this mask", mask.select, i) end
 mask.add_button = mask_button("Add", "add another shape to the selected mask", mask.choose, "add")
@@ -1220,40 +1230,48 @@ local function show_tool(t, on)
   dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
 end
 
-local function close_tool(reopen)
+-- darktable turns to the page of a module that is shown or folded. The first page holds one
+-- module nobody needs here, made invisible by config/hide-darktable.css, so it is empty
+-- (page order: TOOLS in scripts/apply.py)
+local EMPTY_PAGE = "iop/rasterfile"
+local function empty_list()
+  dt.gui.action(EMPTY_PAGE, FIRST, "show", "on", 1)
+  dt.gui.action(EMPTY_PAGE, FIRST, "show", "off", 1)
+  dt.gui.action(EMPTY_PAGE, FIRST, "focus", "off", 1)
+end
+
+local function close_tool(done)
   if not tool_open then return end
   local t = tool_open
   tool_open = nil
   t.button.label = cap(t.name)
-  if in_darkroom() then show_tool(t, false) end
-  if reopen then
-    for _, s in ipairs(tool_sections) do s.open = true; apply_fold(s) end
-    refold_later(100)
-    save_open()
-    request_sync()
+  if in_darkroom() then
+    show_tool(t, false)
+    if done then empty_list() end
   end
-  tool_sections = {}
+  if done then refold_later(100) request_sync() end
 end
 
 local function press_tool(t)
   if not in_darkroom() then return end
   if tool_open == t then close_tool(true) return end
-  local keep = tool_open and tool_sections or nil
   close_tool(false)
-  tool_sections = keep or {}
-  for _, s in ipairs(sections) do
-    if s.open then
-      if not keep then tool_sections[#tool_sections + 1] = s end
-      s.open = false
-      apply_fold(s)
-    end
-  end
   tool_open = t
   t.button.label = "● " .. cap(t.name)
+  mask.show()
+  t.opening = true             -- it hasn't got the focus yet
   show_tool(t, true)
+  t.opening = false
 end
 
-function mask.done() for _, t in ipairs(TOOLS) do if t.mask and tool_open == t then press_tool(t) end end end
+-- Enter applies the crop by taking the focus from it: then the tool is done
+check_applied = function()
+  local t = tool_open
+  if t and t.module == "crop" and not t.opening
+     and dt.gui.action("iop/crop", FIRST, "focus", "", "") == 0 then close_tool(true) end
+end
+
+function mask.done() if tool_open then press_tool(tool_open) end end
 
 local tool_buttons = {}
 for _, t in ipairs(TOOLS) do
@@ -1268,7 +1286,7 @@ end
 -- children given to the constructor share the width; appended ones don't
 local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
 
--- everything for the whole photo: out of the way while masking, like Lightroom
+-- everything for the whole photo: out of the way while a tool is open, like Lightroom
 local whole = dt.new_widget("box"){ orientation = "vertical", buttons, make_toggle(top_controls[1]), tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
@@ -1277,12 +1295,14 @@ for _, s in ipairs(sections) do
   end
 end
 whole[#whole + 1] = solo
-local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole }
+local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole,
+  mask_button("Done", "back to the sliders", function() mask.done() end) }
 local main = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, whole_stack }
 
 function mask.show()
   mask.stack.active = mask.on and 2 or 1
-  whole_stack.active = mask.on and 1 or 2
+  mask.page = mask.on and 1 or tool_open and 3 or 2
+  whole_stack.active = mask.page
   if mask.on then mask.refresh() end
 end
 
@@ -1360,6 +1380,7 @@ local function register_shortcuts()
   for i, name in ipairs(SHORT_SECTIONS) do
     dt.register_event(MODULE .. "_section" .. i, "shortcut", function()
       if not in_darkroom() then return end
+      dt.control.dispatch(close_tool, true)
       for _, s in ipairs(sections) do if s.name == name then set_open(s, not s.open) end end
     end, "lightroom section " .. i)
   end
@@ -1410,7 +1431,7 @@ end
 -- used by tests/probe.lua; harmless otherwise
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
-                      mask = mask, top_controls = top_controls, tools = TOOLS, press_tool = press_tool }
+                      mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS, press_tool = press_tool }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

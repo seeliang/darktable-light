@@ -59,3 +59,9 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 ## R10. Startup crash in test copies
 
 - Test copies sometimes die at startup with heap corruption (0xc0000374). It also happens with none of this repo's panels loaded.
+
+## R11. One tool in the column (2026-12-31)
+
+- **Finding**: darktable's module list always shows one page, and only a module's "show" action turns the page ("focus" doesn't).
+- **Decision**: one page per tool, and a first page with one unneeded module (external raster masks) that `config/hide-darktable.css` makes invisible, so the list looks empty.
+- **Keys**: plugin keys apply in every view. Enter stays on `iop/crop;focus;off`, or it would stop selecting photos in the Library. The panel closes the crop tool when crop loses the focus.
