@@ -96,7 +96,7 @@ What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). S
 
 The panels are Lua plugins in `lua/lightroom/`, the settings are in `config/`, and `scripts/apply.py` installs them (`--help` shows its options, such as single parts). Tested on Windows 11 with darktable 5.8.0; the tests in `tests/` run from WSL in a separate darktable with its own settings.
 
-- [Project rules](.specify/memory/constitution.md) and [the layout's specification](specs/001-lightroom-layout/spec.md)
+- [Project rules](.specify/memory/constitution.md), and the specifications of [the layout](specs/001-lightroom-layout/spec.md) and [the window](specs/002-lightroom-window/spec.md)
 - [Notes on darktable 5.8](docs/darktable-notes.md)
 - [Development log](docs/development-log.md)
 

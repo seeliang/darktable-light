@@ -12,7 +12,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Step | What you get | Size | How sure |
 |---|---|---|---|
-| **1. The Lightroom window** | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Built and tested. It is being added in small commits |
+| **1. The Lightroom window** | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | [Specification](../specs/002-lightroom-window/spec.md). Built and tested, being added in small commits |
 | **2. Sliders and Crop** | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | White balance, Upright, Aspect and Crop are tested |
 | **3. Presets and versions** | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Presets and version names are tested. The original needs a trial |
 | **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |
