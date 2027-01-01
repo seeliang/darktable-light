@@ -27,7 +27,11 @@ local function run(until_ms)
 end
 local TURNS = debug.getinfo(1, "S").source:match("^@(.*[\\/])") .. "lightroom/lib/turns.lua"
 local T = dofile(TURNS) run(5100) view, shown = "lighttable", 1
-local function check(n, ok, i) print((ok and "PASS\t" or "FAIL\t") .. n .. (i and ("\t" .. tostring(i)) or "")) end
+local failed = 0
+local function check(n, ok, i)
+  if not ok then failed = failed + 1 end
+  print((ok and "PASS\t" or "FAIL\t") .. n .. (i and ("\t" .. tostring(i)) or ""))
+end
 
 -- a job that "calls the window" in steps, and commands that must never overlap it
 local busy, overlap, order, polls = 0, 0, {}, 0
@@ -139,3 +143,4 @@ w = close(function() events["darkroom-image-loaded"]("darkroom-image-loaded", tr
 check("closing: waits for a snapshot", between(w, 200, 320), w)
 dt.control.dispatch(function() T.dispatch(function() more = true end) end) run(now + 500)
 check("closing: a job that comes later doesn't start, and there are no error messages", not more and #errors == quiet, errors[quiet + 1])
+if failed > 0 then error(failed .. " check(s) failed", 0) end

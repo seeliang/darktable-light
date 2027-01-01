@@ -15,4 +15,4 @@ Nothing is deleted without that click; darktable shows a reminder when photos ha
 - **Collections:** *Export all to JPG* skips photos in Deleted.
 - **Safety check:** darktable's delete prefers the photo under the mouse and can include hidden group members. The panel compares darktable's list with the expired photos first, and deletes nothing if they differ.
 
-Test: `PROBE=deleted tests/run-panel-probe.sh` (throwaway darktable, copies of photos).
+Test: `tests/run.sh deleted` (throwaway darktable, copies of photos).

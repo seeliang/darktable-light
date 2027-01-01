@@ -1,4 +1,4 @@
-# Attached to the test darktable by run-layout-probe.sh (WATCH=1). On an access
+# Attached to the test darktable by tests/run.sh (WATCH=1). On an access
 # violation it writes the address and the code addresses on that thread's stack as
 # module+offset. Needed because darktable's libraries swallow the crash before
 # Windows can log it.

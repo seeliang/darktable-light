@@ -14,9 +14,8 @@
 #   shot_NAME                take a picture of the window; done_NAME appears when it's ready
 #   tap_NAME                 a click ("X Y"), a drag ("X Y X2 Y2") or a key ("key CODE N"), see
 #                            win/tap.ps1; tapped_NAME appears when it's done
-#   probe.txt                its results. First line BEGAN: a crash before it is darktable's own.
-#                            Last line DONE; or AGAIN if it quits darktable and wants to be
-#                            started once more with the same settings (start.txt counts);
+#   probe.txt                its results. Last line DONE; or AGAIN if it quits darktable and wants
+#                            to be started once more with the same settings (start.txt counts);
 #                            or CLOSE, which is the same, but the window is closed with its X
 #                            (CLOSE 2: that takes two clicks)
 #
@@ -50,8 +49,7 @@ d.commit()
 P
   cp "$USER_CFG/shortcutsrc.defaults" "$T/config/shortcutsrc"
   [ ! -f "$USER_CFG/darktablerc-common" ] || cp "$USER_CFG/darktablerc-common" "$T/config/"
-  # act_on: the photo you selected, not the one under this computer's real mouse
-  bench_rc write_sidecar_files=never ui_last/maximized=FALSE plugins/lighttable/act_on=false
+  bench_rc write_sidecar_files=never ui_last/maximized=FALSE
 }
 bench_rc() { printf '%s\n' "$@" >> "$T/config/darktablerc"; }
 bench_install() {
@@ -60,7 +58,7 @@ bench_install() {
 }
 bench_lua() {
   for f in "$@"; do cp "$REPO/lua/lightroom/$f" "$T/config/lua/lightroom/"; done
-  for d in lib icons; do [ ! -d "$REPO/lua/lightroom/$d" ] || cp -r "$REPO/lua/lightroom/$d" "$T/config/lua/lightroom/"; done
+  cp -r "$REPO"/lua/lightroom/{lib,icons} "$T/config/lua/lightroom/"
 }
 bench_photos() {
   if [ "$1" = drawn ]; then ps1 draw.ps1 "$T_WIN\\img"; return; fi
@@ -79,8 +77,7 @@ bench_start() {
   powershell.exe -NoProfile -Command "\$p = Start-Process -FilePath '$DT_EXE' -PassThru -RedirectStandardError '$T_WIN\err.txt' -RedirectStandardOutput '$T_WIN\out.txt' -ArgumentList @('-d','lua'$more,'--configdir','$T_WIN\\config','--cachedir','$T_WIN\\cache','--library',':memory:','--disable-opencl','--luacmd','${LUACMD:-require(''lightroom/probe'')}','$T_WIN\\${OPEN:-img}'); \$null = \$p.Handle; \$p.Id | Out-File -Encoding ascii '$T_WIN\pid.txt'; \$p.WaitForExit(); '0x{0:x}' -f \$p.ExitCode | Out-File -Encoding ascii '$T_WIN\exit.txt'" >/dev/null 2>&1 </dev/null &
   for _ in $(seq 60); do [ -s "$T/pid.txt" ] && break; sleep 0.25; done
   PID=$(tr -d '\r\n' < "$T/pid.txt")
-  if [ -n "${WATCH:-}" ]; then   # see tests/crash-watch.ps1
-    cp "$REPO/tests/crash-watch.ps1" "$T/win/"
+  if [ -n "${WATCH:-}" ]; then   # see tests/win/crash-watch.ps1
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$T_WIN\\win\\crash-watch.ps1" "$PID" "$T_WIN\\crash.txt" >/dev/null 2>&1 </dev/null &
   fi
 }
@@ -111,25 +108,30 @@ bench_serve() {
 # keeps the log, and reports errors of our plugins in it
 bench_errors() {
   bench_log darktable-$1
-  [ -n "${BREAK:-}" ] || grep "LUA ERROR" "$OUT/darktable-$1.log" | sort | uniq -c | head -5 | sed 's/^ */FAIL	in the log: /' || true
+  if [ -z "${BREAK:-}" ] && grep -q "LUA ERROR" "$OUT/darktable-$1.log" 2>/dev/null; then
+    grep "LUA ERROR" "$OUT/darktable-$1.log" | sort | uniq -c | head -5 | sed 's/^ */FAIL	in the log: /'
+    BENCH_FAIL=1
+  fi
 }
 
 bench_run() {
   local start=1 try=1 code
+  BENCH_FAIL=0
   cp "$1" "$T/config/lua/lightroom/probe.lua"
   mkdir -p "$T/config/lua/lightroom/lib"; cp "$REPO/tests/win/probe_tools.lua" "$T/config/lua/lightroom/lib/"
   while :; do
     echo $start > "$T/config/start.txt"; rm -f "$T/config/probe.txt"
     bench_start; bench_serve
     code=$(cat "$T/exit.txt" 2>/dev/null | tr -d '\r\n' || true)   # no such file while it still runs
-    # darktable 5.8 sometimes crashes while it starts, also with its default settings: then once
-    # more. But only as long as the test hasn't begun
+    # darktable 5.8 sometimes crashes while it starts, before any plugin runs, also with its
+    # default settings: then once more
     if [ ! -s "$T/config/probe.txt" ] && [ $try -lt 3 ] && { [[ $code =~ ^0xc0000(374|005|409)$ ]] || [ $STATE = hangs ]; }; then
-      echo "(darktable stopped before the test began: ${code:-it hangs}. Trying again)"
+      echo "(darktable itself stopped at the start: ${code:-it hangs}. Trying again)"
       bench_log stopped-$try
       try=$((try + 1)); bench_stop; continue
     fi
-    grep -v '^BEGAN\|^DONE\|^AGAIN\|^CLOSE' "$T/config/probe.txt" 2>/dev/null || true
+    grep -v '^DONE\|^AGAIN\|^CLOSE' "$T/config/probe.txt" 2>/dev/null || true
+    ! grep -q '^FAIL' "$T/config/probe.txt" 2>/dev/null || BENCH_FAIL=1
     case $STATE in
       again|close)
         if [ $STATE = close ]; then
@@ -137,23 +139,25 @@ bench_run() {
           for _ in $(seq ${code:-1}); do timeout -k 2 10 taskkill.exe /PID "$PID" >/dev/null 2>&1 </dev/null || true; sleep 1; done
         fi
         for _ in $(seq 40); do bench_open || break; sleep 0.5; done
-        if bench_open; then echo "FAIL	darktable didn't quit"; break; fi
+        if bench_open; then echo "FAIL	darktable didn't quit"; BENCH_FAIL=1; break; fi
         for _ in $(seq 10); do [ -s "$T/exit.txt" ] && break; sleep 0.3; done
         code=$(tr -d '\r\n' < "$T/exit.txt" 2>/dev/null || true)
         if [ "$code" != 0x0 ]; then
           echo "FAIL	darktable ended with ${code:-?} when it was closed, so it didn't save its settings"
           cp "$T/crash.txt" "$OUT/crash-$start.txt" 2>/dev/null || true
+          BENCH_FAIL=1
         fi
         bench_errors $start
         start=$((start + 1)); PID=; continue;;
-      closed) echo "FAIL	darktable closed by itself, exit code $code";;
-      hangs) echo "FAIL	darktable hangs at startup";;
-      slow) echo "FAIL	not finished in time";;
+      closed) echo "FAIL	darktable closed by itself, exit code $code"; BENCH_FAIL=1;;
+      hangs) echo "FAIL	darktable hangs at startup"; BENCH_FAIL=1;;
+      slow) echo "FAIL	not finished in time"; BENCH_FAIL=1;;
     esac
     bench_errors $start
-    [ -s "$T/config/probe.txt" ] || { echo "FAIL	no output; end of darktable's log:"; tail -15 "$OUT/darktable-$start.log"; }
+    [ -s "$T/config/probe.txt" ] || { echo "FAIL	no output; end of darktable's log:"; tail -15 "$OUT/darktable-$start.log"; BENCH_FAIL=1; }
     break
   done
   [ ! -e "$T/crash.txt" ] || cp "$T/crash.txt" "$OUT/"
   echo "pictures and log: $OUT"
+  return $BENCH_FAIL
 }

@@ -51,7 +51,6 @@ local function probe()
     dt.control.sleep(500)
   end
   dt.control.sleep(8000)
-  log("BEGAN")
   local lib = dt.gui.libs["lightroom_basic_plus"]
   if lib then lib.expanded = true end
   dt.control.sleep(1000)

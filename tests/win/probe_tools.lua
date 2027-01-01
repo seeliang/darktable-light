@@ -45,7 +45,6 @@ function M.run(parts, start_ms)                  -- the part named in PART, once
   local part = dt.preferences.read("probe", "part", "string")
   dt.control.dispatch(function()
     M.wait(start_ms or 6500)
-    M.log("BEGAN")
     local ok, err = xpcall(parts[part] or function() error("no such part: " .. part) end, debug.traceback)
     if not ok then M.log("FAIL", "error", err) end
     if ok and err and err:find("^CLOSE") then    -- the same, but bench.sh closes the window

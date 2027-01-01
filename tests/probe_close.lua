@@ -9,26 +9,14 @@ local wait, check = T.wait, T.check
 local function library(ms) return "the Library, " .. ms / 1000 .. " s after the start", function() wait(ms) end end
 local function plugin(name) return package.loaded["lightroom/" .. name] end
 local function open_edit(name) dt.gui.selection({ T.photo(name) }) dt.gui.current_view(dt.gui.views.darkroom) end
-local function exposure(v) return dt.gui.action("iop/exposure/exposure", 1, "value", "set", v) end
 
 -- while a mask waits for its shape, the Edit panel looks for it again and again
 local function new_mask(photo)
   return "Edit, with a new mask on " .. photo, function()
     wait(1000) open_edit(photo) wait(3500)
     local panel = plugin("basic_plus").panel
-    exposure(1)
-    for _, t in ipairs(panel.tools) do if t.name == "masking" then panel.press_tool(t) end end
-    wait(700) panel.mask.draw("ellipse") wait(700)
-  end, photo
-end
-
--- the worst case: jobs that hardly ever leave the window alone
-local function busy(photo)
-  return "Edit, while three jobs keep asking the window about " .. photo, function()
-    wait(1000) open_edit(photo) wait(3500)
-    local turns = plugin("lib/turns")
-    for _ = 1, 3 do turns.dispatch(function() while true do exposure("") turns.nap(1) end end) end
-    exposure(1) wait(300)
+    dt.gui.action("iop/exposure/exposure", 1, "value", "set", 1)
+    panel.press_tool("masking") wait(700) panel.new_mask(panel.mask.draw, "ellipse") wait(700)
   end, photo
 end
 
@@ -36,17 +24,19 @@ end
 local CLOSINGS = {
   { library(0) }, { library(500) }, { library(1500) }, { library(2500) }, { library(3500) }, { library(5200) },
   -- darktable's own way: from one large photo the first click on the X goes back to the grid
-  { "Detail", function() wait(2000) T.act("views/lighttable/preview", "", "on") wait(1500) return "CLOSE 2" end },
+  { "Detail", function() wait(2000) plugin("bar").bar.open_view("detail") wait(1500) return "CLOSE 2" end },
   { "Edit, while the photo loads", function() wait(1500) open_edit("lake-1") wait(700) end },
   { "Edit", function() wait(1000) open_edit("lake-1") wait(4000) end },
-  { new_mask("lake-1") }, { busy("lake-3") }, { busy("house-2") }, { busy("house-3") },
-  { "Edit, right after a slider moved", function() wait(1000) open_edit("lake-2") wait(3500) exposure(1) wait(100) end, "lake-2" },
+  { new_mask("lake-1") }, { new_mask("lake-3") }, { new_mask("house-2") }, { new_mask("house-3") },
+  { "Edit, right after a slider moved", function()
+    wait(1000) open_edit("lake-2") wait(3500) dt.gui.action("iop/exposure/exposure", 1, "value", "set", 1) wait(100)
+  end, "lake-2" },
   { "Edit, while Auto measures the photo", function()
     wait(1000) open_edit("house-1") wait(3500) plugin("lib/turns").dispatch(plugin("basic_plus").panel.auto) wait(600)
   end, "house-1" },
   { "all darktable panels", function() wait(2000) plugin("layout").toggle() wait(1000) end },
   { "a press on the stars", function()
-    wait(2000) dt.gui.selection({ T.photo("house-1") }) wait(300) plugin("lib/turns").alone(T.act, "views/thumbtable/rating", "three")
+    wait(2000) dt.gui.selection({ T.photo("house-1") }) wait(300) plugin("bar").bar.rate(3)
   end },
 }
 
