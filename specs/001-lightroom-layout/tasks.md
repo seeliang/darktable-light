@@ -38,7 +38,7 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 - [x] T018 Install in the owner's darktable (ask first)
 - [x] T019 By hand: real clicks, E, G, D, V, Ctrl+2, crop with a real mouse (owner, 2026-12-31; masking failed, see T021)
 - [x] T020 Place of Auto, B&W and Profile, from Adobe's Academy guide "Editing Foundations": B&W next to Auto at the top, Profile right above Light
-- [ ] T033 Order of the tool icons in the real Lightroom app (no source found; needs a look at the app)
+- [x] T033 Order of the tool icons in the real Lightroom app: Crop, Remove, Masking, as built (source: Lightroom Queen, November 2026). In Lightroom 10 they are icons at the right edge, see the [roadmap](../../docs/lightroom-roadmap.md)
 
 ## From the hands-on review
 

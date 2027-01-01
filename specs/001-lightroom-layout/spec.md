@@ -128,7 +128,7 @@ One click on a thumbnail picks that photo, as in Lightroom.
 
 Versions, Info, Keywords, History and Export are on the right or at the top in Lightroom. darktable keeps these panels in the left column in Edit, so they are folded there.
 
-**Hidden in Edit:** navigation preview, snapshots, color picker, module order, darktable's module tabs and search, and our Calibration section, which isn't among the Edit sections found for the newer Lightroom.
+**Hidden in Edit:** navigation preview, snapshots, color picker, module order, darktable's module tabs and search, and our Calibration section, which wasn't among the Edit sections found for the newer Lightroom. (2027-01-01: Lightroom 10 has it. Bringing it back is on the [roadmap](../../docs/lightroom-roadmap.md).)
 
 Before/after and undo must keep working while snapshots are hidden.
 
@@ -213,7 +213,7 @@ Delete and V keep what they do now. R stays as a second key for crop.
 ## Assumptions
 
 - "Lightroom" is the current desktop app. Adobe's search results confirm the section order Light to Geometry and the keys E, G, D, C and Ctrl+1 to Ctrl+6. Other published guides confirm most of the contents of the sections.
-- **To check in the real app:** the order of the right-hand tool icons. Adobe's Academy guide "Editing Foundations" confirms the rest: B&W next to Auto at the top, Profile right above Light. The owner wants B&W on its own row, below Auto.
+- **Order of the tool icons:** Lightroom 10 shows Favorites, Edit, Presets, Versions, Crop, Remove, Masking (Lightroom Queen, November 2026), so Crop, Remove, Masking is right. Adobe's Academy guide "Editing Foundations" confirms the rest: B&W next to Auto at the top, Profile right above Light. The owner wants B&W on its own row, below Auto.
 - Lens Blur, generative remove and one-click sky or subject masks are not part of this feature. They are known gaps.
 - Renaming our panel's sections doesn't change what the sliders do.
 - Tone mapper is darktable's nearest match for Profile, so it stays visible.

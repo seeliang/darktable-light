@@ -84,6 +84,11 @@ How this project was made, on one computer: its setup, what was tried and what i
 - darktable itself sometimes tags a photo as changed when it's only opened, also with our panel stopped.
 - Edit's strip no longer moves the opened photo to the middle.
 - 06:53: installed in your darktable (backup `backup-20270101-065344`).
+- Listed every layout element and feature of the newer Lightroom app (10.1) with a plan in 7 steps: [lightroom-roadmap.md](lightroom-roadmap.md). Remove and clean-up come last, as you asked. Nothing was built or installed for it.
+- Tried the uncertain parts in a separate darktable. **Work from a plugin:** dark compact look, icon strip at the right edge, own bars at the top and below the photo, hiding darktable's bars and bringing them back, Upright, Aspect, Crop, white balance, Glow, presets in Edit, version names, date filters, sort order, thumbnail size, second window, healing, an AI model that removes an object. **Didn't at first:** names and stars on Edit's strip, and darktable's copy and paste from a plugin in Edit (both work in step 1). **Don't:** the object-removing model on the AMD card.
+- Corrected: Lightroom 10 does have Color Calibration, icons at the side are possible, and darktable's AI does start on an AMD card.
+- One of these test copies crashed at startup again, before any plugin had loaded.
+- You chose icons at the right edge, dark colors, Lightroom's keys, and Color Calibration folded at the bottom (step 2).
 
 ## Progress
 

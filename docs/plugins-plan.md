@@ -1,6 +1,8 @@
 # Plugins to fill the Lightroom gaps: options and plan
 
-This covers what can be built to close the gaps in [lightroom-gaps.md](lightroom-gaps.md): how darktable 5.8 can be extended, what each gap would need, and the order to build in. Nothing here is built yet.
+> **Older plan, from 2026-12-27.** What comes next is now in [lightroom-roadmap.md](lightroom-roadmap.md). This page stays for its notes on how darktable can be extended.
+
+This covers what can be built to close the gaps in [lightroom-gaps.md](lightroom-gaps.md): how darktable 5.8 can be extended, what each gap would need, and the order to build in.
 
 **Status:**
 - **verified:** checked against the installed darktable 5.8.0 files.
@@ -17,11 +19,12 @@ The same kind of plugin as auto_snapshot and the other bundled scripts. They're 
 - **drive any existing control**, sliders and buttons included, through `dt.gui.action(path, instance, element, effect, value)`. Verified: `lua-scripts/examples/gui_action.lua` demonstrates it, with paths like those in `shortcutsrc` (`iop/exposure/exposure`, `lib/filter/view`);
 - register shortcuts and react to events (view changed, image imported, mouse over an image, …);
 - apply and create styles; read and write ratings, labels, tags and metadata;
-- export, run external programs (`dt.control.execute`), and import the results.
+- export, run external programs (`dt.control.execute`), and import the results;
+- run AI models on a photo (`dt.ai`, new in 5.8).
 
 **They can't:**
-- process pixels (no new image modules);
-- create or edit masks;
+- add new image modules;
+- create masks by themselves. They can only press darktable's own mask buttons, as our Masking panel does;
 - add a right-click menu to thumbnails;
 - draw on the darkroom image.
 

@@ -68,7 +68,7 @@ All keys: [docs/lightroom-interface.md](docs/lightroom-interface.md#keyboard-sho
 - Library and Edit are two views, so switching takes a moment.
 - Versions, Info, Keywords and History are on the left in Edit.
 
-The full list: [docs/lightroom-gaps.md](docs/lightroom-gaps.md).
+What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). Slider by slider: [docs/lightroom-gaps.md](docs/lightroom-gaps.md).
 
 ## If something goes wrong
 

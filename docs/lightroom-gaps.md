@@ -1,6 +1,6 @@
 # darktable vs Lightroom: what's missing for photo editing
 
-This compares Lightroom Classic's Develop module with darktable 5.8, panel by panel, for the edits people use most.
+This compares Lightroom Classic's Develop module with darktable 5.8, panel by panel, for the edits people use most. What this setup has compared with the newer Lightroom app, and what comes next: [lightroom-roadmap.md](lightroom-roadmap.md).
 
 **Status:**
 - **yes:** a direct equivalent exists.
@@ -13,7 +13,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 1. **Whites and Blacks sliders.** Not available with the default sigmoid workflow. **Solved in this setup by switching to AgX**; see [below](#whites-and-blacks).
 2. **Auto has no AI.** The Edit panel's Auto sets Exposure, Contrast, Highlights, Shadows, Whites and Blacks from the photo's brightness. Lightroom's also sets Vibrance and Saturation, and learned from edited photos.
-3. **No parametric tone curve.** There are no Highlights / Lights / Darks / Shadows region sliders.
+3. **Parametric tone curve.** darktable has none. **Solved in this setup:** the Edit panel's Curve section has Highlights, Lights, Darks and Shadows, but no graph.
 4. **No one-click AI masks.** There's no Select Sky, Subject, Background or People. darktable 5.8 has an AI object mask, but you click on the object.
 5. **No content-aware or generative remove, and no red-eye tool.**
 6. **No panorama merge** and no Lens Blur.
@@ -42,7 +42,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
-| **Parametric curve** (Highlights / Lights / Darks / Shadows) | none | **missing** | Closest: the tone equalizer's *simple* tab, which has one slider per exposure zone (−8 EV … 0 EV) |
+| **Parametric curve** (Highlights / Lights / Darks / Shadows) | Edit panel *Curve*: four sliders | partial | They move the tone equalizer's exposure zones. No graph |
 | Point curve, R/G/B channels | rgb curve | yes | |
 | Targeted adjustment (drag on the photo) | tone equalizer: scroll over the photo | yes | Brightens or darkens the tones under the pointer |
 
@@ -67,7 +67,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Sharpening: Amount / Radius / Detail | sharpen (amount, radius, threshold); diffuse or sharpen presets | yes | |
 | Sharpening: Masking (Alt-drag edge mask) | blending: parametric mask with *details threshold* | partial | Not a single slider |
 | Noise Reduction: luminance / colour | denoise (profiled), using camera-specific noise profiles | yes | |
-| Denoise (AI), Raw Details, Super Resolution | **AI restore** (new in 5.8, lighttable utility module): denoise, raw denoise, upscale | yes | Writes a new file, like Lightroom's Enhance. Models download on first use. On Windows, darktable's AI runtime list (`share/darktable/ort_gpu.json`) has GPU packages for NVIDIA and Intel only, so on this AMD machine it will probably run on the CPU and be slow |
+| Denoise (AI), Raw Details, Super Resolution | **AI restore** (new in 5.8, lighttable utility module): denoise, raw denoise, upscale | yes | Writes a new file, like Lightroom's Enhance. Models download on first use. In a test, darktable's AI also started on an AMD card (DirectML, comes with darktable); its speed isn't measured yet |
 
 ## Optics
 
@@ -114,7 +114,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
 | Spot removal: Heal / Clone | retouch (heal, clone, fill, blur) | yes | `Q` |
-| Content-aware Remove, Generative Remove | none | missing | |
+| Content-aware Remove, Generative Remove | none | missing | A free AI model removed an object inside darktable in a test. Planned as the last step of the [roadmap](lightroom-roadmap.md) |
 | Red Eye / Pet Eye | none | missing | No red-eye module in 5.8. Use retouch *fill* |
 
 ## Workflow tools
