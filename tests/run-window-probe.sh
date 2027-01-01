@@ -2,6 +2,7 @@
 # Test the Lightroom window (specs/002-lightroom-window) in a throw-away darktable with drawn
 # photos, set up by the real installer.
 #   PART=leave tests/run-window-probe.sh
+# freeze   stars and labels while the Edit panel is busy
 # leave    Edit closed right after a photo was opened
 # W and H set the size of the window, DPI the size of everything in it (96 is 100 % in
 # Windows, 192 is 200 %). More options: tests/win/bench.sh

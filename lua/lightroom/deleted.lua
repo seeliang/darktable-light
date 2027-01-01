@@ -8,6 +8,7 @@
 ]]
 
 local dt = require "darktable"
+local turns = require "lightroom/lib/turns"
 local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_deleted"
@@ -67,7 +68,7 @@ end
 local function to_library()
   if in_view("lighttable") then return end
   dt.gui.current_view(dt.gui.views.lighttable)
-  dt.control.sleep(1000)
+  turns.nap(1000)
 end
 
 local function rule(mode)
@@ -97,8 +98,8 @@ local function open_photo(img)
   loaded_id = nil
   photos.show(img)
   for _ = 1, 150 do                        -- at most 15 s
-    if loaded_id == img.id or not in_view("darkroom") then dt.control.sleep(300) return true end
-    dt.control.sleep(100)
+    if loaded_id == img.id or not in_view("darkroom") then turns.nap(300) return true end
+    turns.nap(100)
   end
   return false
 end
@@ -190,7 +191,7 @@ local function show()
   local before = dt.gui.libs.collect.filter()
   if not (#before == 1 and is_ours(before[1])) then previous_rules = before end
   dt.gui.libs.collect.filter({ rule("DT_LIB_COLLECT_MODE_AND") })
-  dt.control.sleep(500)
+  turns.nap(500)
 end
 
 local function back()
@@ -220,21 +221,21 @@ local function delete_expired()
   if #old == 0 then say("nothing is older than %d days", days()) return end
   show()
   dt.gui.selection(old)
-  dt.control.sleep(300)
+  turns.nap(300)
   if not would_delete_only(old) then
     dt.gui.selection({})
     say("nothing deleted: clear the top bar's filters, ungroup or expand groups, keep the mouse on the button, try again")
     return
   end
   dt.gui.action("lib/image/delete", 0, "", "", 1.0)
-  dt.control.sleep(1500)
-  if previous_rules then back() dt.control.sleep(500) end   -- don't stay in an empty view
+  turns.nap(1500)
+  if previous_rules then back() turns.nap(500) end   -- don't stay in an empty view
   refresh()
 end
 
 local function button(label, tooltip, fn)
   return dt.new_widget("button"){ label = label, tooltip = tooltip,
-                                  clicked_callback = function() fn() end }
+                                  clicked_callback = turns.callback(function() fn() end) }
 end
 
 info = dt.new_widget("label"){ label = "", halign = "start" }
@@ -261,20 +262,20 @@ dt.register_lib(MODULE, "Deleted", true, true,
   -- in Edit darktable only allows the left column (or the crowded right top)
   { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 899 },
     [dt.gui.views.darkroom] = { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 1001 } }, main,
-  function()
+  turns.callback(function()
     local old = refresh()
     if old > 0 and not reminded then
       reminded = true
       say("%d photo(s) are older than %d days: use 'Delete expired'", old, days())
     end
-  end, nil)
+  end), nil)
 -- "lua/lightroom move to Deleted": the Delete key. Registered after the start,
 -- like basic_plus.lua's shortcuts
-dt.control.dispatch(function()
-  dt.control.sleep(5000)
-  dt.register_event(MODULE .. "_move", "shortcut", function()
+turns.dispatch(function()
+  turns.nap(5000)
+  dt.register_event(MODULE .. "_move", "shortcut", turns.callback(function()
     if in_view("darkroom") or in_view("lighttable") then move() end
-  end, "lightroom move to Deleted")
+  end), "lightroom move to Deleted")
 end)
 refresh()
 

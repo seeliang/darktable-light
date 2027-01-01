@@ -4,6 +4,7 @@
 -- PART=slow    like direct, but waits until the photo is loaded and calm
 -- PART=panels  like click, after switching "Show all darktable panels" on and off
 -- PART=first   like click, each photo once: opening one for the first time is the risky moment
+-- PART=quick   a second click while the first photo is still opening
 -- PROBE=switch PART=click tests/run-layout-probe.sh 'G:\My Drive\photos' a.ARW b.ARW
 local dt = require "darktable"
 dt.preferences.register("probe", "part", "string", "probe part", "", "panels")
@@ -31,7 +32,13 @@ dt.control.dispatch(function()
         local layout = require "lightroom/layout"
         layout.toggle() log("shown") layout.toggle() log("hidden")
       end
-      if part == "click" or part == "panels" or part == "first" then dt.gui.selection({}) dt.gui.selection({ a, b }) else room.display_image(b) end
+      if part == "click" or part == "panels" or part == "first" then dt.gui.selection({}) dt.gui.selection({ a, b })
+      elseif part == "quick" then
+        dt.gui.selection({}) dt.gui.selection({ a, b }) dt.control.sleep(150 + n * 37 % 600)
+        local now = room.display_image()
+        for _, i in ipairs(dt.database) do if i.id ~= a.id and i.id ~= b.id then b = i break end end
+        dt.gui.selection({}) dt.gui.selection({ now, b })
+      else room.display_image(b) end
       dt.control.sleep(part == "slow" and 4000 or 1300)
       if room.display_image().id == b.id then moved = moved + 1 end
     end

@@ -48,6 +48,8 @@ Found while building the [Lightroom window](../specs/002-lightroom-window/resear
 
 | Don't use | What happens | Instead |
 |---|---|---|
+| stars, color labels, undo, and everything with a progress bar, while another job uses the window | darktable freezes for good | one job at a time: [lib/turns.lua](../lua/lightroom/lib/turns.lua) |
+| waiting in an event handler | the events after it wait too | start a job |
 | `dt.gui.action_images` several times a second | darktable frees the list while its window may be reading it. No crash seen | [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
 | `display_image()` to ask which photo is open | right after Edit was closed it answers with a photo number 0, and any question about that one, even its name, crashes darktable. It also saves the edits | `photos.open()` in [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
 | asking whether Edit is open, and then doing something there | keys go first, so Edit can be closed between two lines of a plugin | ask and do it in one step in the window's thread, as in lib/photos.lua |

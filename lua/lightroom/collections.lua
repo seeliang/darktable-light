@@ -9,6 +9,7 @@
 ]]
 
 local dt = require "darktable"
+local turns = require "lightroom/lib/turns"
 local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_collections"
@@ -37,7 +38,7 @@ end
 local function to_library()
   if in_view("lighttable") then return end
   dt.gui.current_view(dt.gui.views.lighttable)
-  dt.control.sleep(1000)
+  turns.nap(1000)
 end
 
 local function clean(name)
@@ -128,7 +129,7 @@ local function show()
   hide.item = "DT_COLLECTION_PROP_TAG"
   hide.data = "Deleted|%"
   collect.filter({ rule, hide })
-  dt.control.sleep(500)          -- the lighttable refreshes after the callback
+  turns.nap(500)          -- the lighttable refreshes after the callback
   return members(tag), name
 end
 
@@ -166,14 +167,14 @@ local function export_all()
     end
   end
   dt.gui.selection(images)
-  dt.control.sleep(300)
+  turns.nap(300)
   say("exporting %d photo(s) from '%s' to JPG", #images, name)
   dt.gui.action("lib/export/start export", 0, "", "", 1.0)
 end
 
 local function button(label, tooltip, fn)
   return dt.new_widget("button"){ label = label, tooltip = tooltip,
-                                  clicked_callback = function() fn() end }
+                                  clicked_callback = turns.callback(function() fn() end) }
 end
 
 combo = dt.new_widget("combobox"){
@@ -181,12 +182,12 @@ combo = dt.new_widget("combobox"){
   tooltip = "an album is a darktable tag: Collections|<name>",
   selected = 1,
   -- darktable also calls this, a moment later, when we fill the list: not a pick
-  changed_callback = function()
+  changed_callback = turns.callback(function()
     local name = combo and names[combo.selected]
     if filling > 0 or not name or name == chosen then return end
     chosen = name
-    if in_view("lighttable") then dt.control.dispatch(show) end
-  end,
+    if in_view("lighttable") then show() end
+  end),
   NONE,
 }
 entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true }
@@ -212,7 +213,7 @@ local main = dt.new_widget("box"){
 dt.register_lib(MODULE, "Albums", true, true,
   { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_RIGHT_CENTER", 900 },
     [dt.gui.views.darkroom] = { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 1000 } },
-  main, function() refresh() end, nil)
+  main, turns.callback(function() refresh() end), nil)
 refresh()
 
 local script_data = {}

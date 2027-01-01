@@ -39,6 +39,7 @@
 ]]
 
 local dt = require "darktable"
+local turns = require "lightroom/lib/turns"     -- every job and callback that talks to the window
 local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_basic_plus"
@@ -361,9 +362,9 @@ local function make_toggle(c)
   c.widget = dt.new_widget("check_button"){
     label = cap(c.label),
     value = false,
-    clicked_callback = function(self)
+    clicked_callback = turns.callback(function(self)
       if in_darkroom() then set_module(c.module, self.value) end
-    end,
+    end),
   }
   return c.widget
 end
@@ -521,8 +522,8 @@ end
 local function request_sync()
   if sync_pending then return end
   sync_pending = true
-  dt.control.dispatch(function()
-    dt.control.sleep(SYNC_DELAY_MS)
+  turns.dispatch(function()
+    turns.nap(SYNC_DELAY_MS)
     sync_pending = false
     sync_open()
   end)
@@ -585,9 +586,9 @@ local function poll_loop()
     if in_darkroom() then
       poll_once()
       check_applied()
-      dt.control.sleep(POLL_MS)
+      turns.nap(POLL_MS)
     else
-      dt.control.sleep(IDLE_MS)
+      turns.nap(IDLE_MS)
     end
   end
 end
@@ -615,7 +616,7 @@ local function measure()
   local format = dt.new_format("ppm")
   format.max_width, format.max_height = AUTO_PX, AUTO_PX
   local name = dt.configuration.tmp_dir .. "/lightroom_auto_" .. photo.id .. ".ppm"
-  local ok, data = pcall(function()
+  local ok, data = pcall(turns.outside, function()
     if not format:write_image(photo, name, false) then return nil end
     local f = io.open(name, "rb")
     if not f then return nil end
@@ -788,9 +789,9 @@ local solo = dt.new_widget("check_button"){
   label = cap("one section at a time"),
   value = not dt.preferences.read(MODULE, "solo_off", "bool"),
   tooltip = "opening a section folds the others, like Lightroom's solo mode",
-  clicked_callback = function(self)
+  clicked_callback = turns.callback(function(self)
     dt.preferences.write(MODULE, "solo_off", "bool", not self.value)
-  end,
+  end),
 }
 
 local function left_label(button, text)     -- a changed label is a new one, centered again
@@ -888,7 +889,7 @@ local function add_section(name, title, controls, extra_top, subs)
     label = "▸  " .. cap(title),
     halign = "start",
     tooltip = "click to fold / unfold",
-    clicked_callback = function() set_open(s, not s.open) end,
+    clicked_callback = turns.callback(function() set_open(s, not s.open) end),
   }
   return s
 end
@@ -904,16 +905,17 @@ tm_switch = dt.new_widget("combobox"){
             "switches the others (and sigmoid / base curve) off. contrast, whites,\n" ..
             "blacks and auto follow it. ctrl+z undoes a switch.",
   selected = 1,
-  changed_callback = function(self)
+  changed_callback = turns.callback(function(self)
     local i = self.selected
     if i == tm_shown then return end           -- our own update from sync
     if i > #TONE_MAPPERS then                  -- "pick one" and "Original" only report
-      dt.control.dispatch(function() tm_shown = -1; request_sync() end)
+      tm_shown = -1
+      request_sync()
       return
     end
     tm_shown = i
-    dt.control.dispatch(pick_tone_mapper, i)
-  end,
+    pick_tone_mapper(i)
+  end),
   table.unpack(tm_entries),
 }
 
@@ -921,12 +923,12 @@ local hsl_combo = dt.new_widget("combobox"){
   label = cap("adjust"),
   tooltip = "which HSL page the 8 colour sliders change",
   selected = 1,
-  changed_callback = function(self)
+  changed_callback = turns.callback(function(self)
     hsl_page = self.selected
     point_hsl()
     mark_stale(hsl_controls)
     request_sync()
-  end,
+  end),
   cap("hue"), cap("saturation"), cap("luminance"),
 }
 
@@ -934,12 +936,12 @@ local grade_combo = dt.new_widget("combobox"){
   label = cap("range"),
   tooltip = "which colour wheel the hue / saturation / luminance sliders change",
   selected = 1,
-  changed_callback = function(self)
+  changed_callback = turns.callback(function(self)
     grade_range = self.selected
     point_grade()
     mark_stale(grade_controls)
     request_sync()
-  end,
+  end),
   cap("shadows"), cap("midtones"), cap("highlights"), cap("global"),
 }
 
@@ -1008,12 +1010,12 @@ restore_open()
 local auto_button = dt.new_widget("button"){
   label = cap("auto"),
   tooltip = "sets the Light sliders from the photo: exposure, contrast,\nhighlights, shadows, whites and blacks. takes about 3 seconds",
-  clicked_callback = function() auto() end,
+  clicked_callback = turns.callback(auto),
 }
 local reset_button = dt.new_widget("button"){
   label = cap("reset panel"),
   tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
-  clicked_callback = function() reset_panel() end,
+  clicked_callback = turns.callback(reset_panel),
 }
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1323,7 +1325,7 @@ function mask.prepare()
     local before = mask.scan()
     if #mask.list >= MAX_MASKS then return end
     dt.gui.action(MCB, LAST, "instance", "new", 1)
-    dt.control.sleep(400)
+    turns.nap(400)
     dt.gui.action(MCB, LAST, "show", "off", 1)                 -- darktable unfolds a new copy
     local n = mask.scan()
     if n ~= before + 1 then dt.print("masking: couldn't make a mask on this photo") return end
@@ -1356,7 +1358,7 @@ function mask.range(kind)
   mask.first_stroke = false
   shape_act("iop/blend/shapes/" .. RANGES[kind], "activate")
   for _ = 1, 50 do                                             -- takes longer while the photo is being drawn
-    dt.control.sleep(100)
+    turns.nap(100)
     if has_range() then break end
   end
   if not has_range() then dt.print("masking: couldn't add a range on this photo") return end
@@ -1379,7 +1381,7 @@ end
 function mask.delete()
   if #mask.list == 0 or not mask.ready() then return end       -- never the photo's own copy
   dt.gui.action(MCB, mask.list[mask.sel], "instance", "delete", 1)
-  dt.control.sleep(400)
+  turns.nap(400)
   empty_list()
   mask.select(mask.sel)
 end
@@ -1387,7 +1389,7 @@ end
 local function mask_button(label, tooltip, f, ...)
   local args = { ... }
   local b = dt.new_widget("button"){ label = label, tooltip = tooltip,
-    clicked_callback = function() dt.control.dispatch(function() f(table.unpack(args)) end) end }
+    clicked_callback = turns.callback(function() f(table.unpack(args)) end) }
   if label:sub(1, 1) == " " then b.halign = "start" end        -- indented: a list entry
   return b
 end
@@ -1406,14 +1408,12 @@ for i = 1, MAX_MASKS do mask.rows[i] = mask_button("Mask " .. i, "work on this m
 mask.add_button = mask_button("Add", "add another shape to the selected mask", mask.choose, "add")
 mask.overlay = dt.new_widget("check_button"){ label = "Show overlay", value = false,
   tooltip = "show the masked area in yellow, on a gray photo",
-  clicked_callback = function(self)
+  clicked_callback = turns.callback(function(self)
     local want = self.value
-    dt.control.dispatch(function()
-      if mask.on and mask.placed and valid() and (shape_act(DISPLAY) == 1) ~= want then
-        shape_act(DISPLAY, want and "on" or "off")
-      end
-    end)
-  end }
+    if mask.on and mask.placed and valid() and (shape_act(DISPLAY) == 1) ~= want then
+      shape_act(DISPLAY, want and "on" or "off")
+    end
+  end) }
 mask.pick_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(),
   mask_button("Pick from photo", "drag a box over the color or brightness to select; a bigger box selects more.\npress again to stop", mask.pick) }
 mask.needs = { mask.overlay,
@@ -1491,7 +1491,7 @@ for _, t in ipairs(TOOLS) do
     label = cap(t.name),
     tooltip = t.mask and "change only part of the photo; press again to go back" or
               "open the tool below; press again to go back",
-    clicked_callback = function() dt.control.dispatch(press_tool, t) end,
+    clicked_callback = turns.callback(function() press_tool(t) end),
   }
   tool_buttons[#tool_buttons + 1] = t.button
 end
@@ -1522,8 +1522,8 @@ end
 -- GtkStack only switches to a page that is already shown, so the fold state is
 -- applied again shortly after darktable has shown the panel
 refold_later = function(ms)
-  dt.control.dispatch(function()
-    dt.control.sleep(ms)
+  turns.dispatch(function()
+    turns.nap(ms)
     for _, s in ipairs(sections) do apply_fold(s) end
     mask.show()
   end)
@@ -1553,11 +1553,11 @@ dt.register_lib(
   nil
 )
 
-main.reset_callback = function() reset_panel() end
+main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
-  dt.control.dispatch(close_tool, true)
+  turns.dispatch(close_tool, true)
   tm_warn_pending = true
   forget_captured()
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
@@ -1584,22 +1584,22 @@ end
 local SHORT_SECTIONS = { "light", "color", "effects", "detail", "optics", "geometry" }
 local shortcuts_on = false
 local function register_shortcuts()
-  dt.control.sleep(5000)
+  turns.nap(5000)
   if shortcuts_on or not running then return end
   shortcuts_on = true
   dt.register_event(MODULE .. "_auto", "shortcut",
-    function() if in_darkroom() then dt.control.dispatch(auto) end end, AUTO_SHORTCUT)
-  dt.register_event(MODULE .. "_bw", "shortcut", function() toggle_bw() end, "lightroom basic+ black and white")
+    turns.callback(auto), AUTO_SHORTCUT)
+  dt.register_event(MODULE .. "_bw", "shortcut", turns.callback(toggle_bw), "lightroom basic+ black and white")
   for i, name in ipairs(SHORT_SECTIONS) do
-    dt.register_event(MODULE .. "_section" .. i, "shortcut", function()
+    dt.register_event(MODULE .. "_section" .. i, "shortcut", turns.callback(function()
       if not in_darkroom() then return end
-      dt.control.dispatch(close_tool, true)
+      close_tool(true)
       for _, s in ipairs(sections) do if s.name == name then set_open(s, not s.open) end end
-    end, "lightroom section " .. i)
+    end), "lightroom section " .. i)
   end
   for _, t in ipairs(TOOLS) do
     dt.register_event(MODULE .. "_tool_" .. t.name, "shortcut",
-      function() dt.control.dispatch(press_tool, t) end, "lightroom tool " .. t.name)
+      turns.callback(function() press_tool(t) end), "lightroom tool " .. t.name)
   end
 end
 
@@ -1610,8 +1610,8 @@ local function start()
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
   -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
   dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
-  dt.control.dispatch(register_shortcuts)
-  dt.control.dispatch(poll_loop)
+  turns.dispatch(register_shortcuts)
+  turns.dispatch(poll_loop)
 end
 start()
 

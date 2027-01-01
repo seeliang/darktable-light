@@ -8,6 +8,7 @@
 ]]
 
 local dt = require "darktable"
+local turns = require "lightroom/lib/turns"
 local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_layout"
@@ -81,7 +82,7 @@ end
 button = dt.new_widget("button"){
   label = "Show all darktable panels",
   tooltip = "show or hide the panels Lightroom doesn't have, in this view",
-  clicked_callback = function() dt.control.dispatch(toggle) end,
+  clicked_callback = turns.callback(toggle),
 }
 
 -- it has a header because darktable only draws panels without one on a change of view,
@@ -90,7 +91,7 @@ dt.register_lib(MODULE, "Layout", true, false,
   { [dt.gui.views.lighttable] = { "DT_UI_CONTAINER_PANEL_LEFT_BOTTOM", 10 },
     [dt.gui.views.darkroom] = { "DT_UI_CONTAINER_PANEL_LEFT_BOTTOM", 10 } },
   dt.new_widget("box"){ orientation = "vertical", button },
-  function() dt.control.dispatch(refresh) end, nil)
+  turns.callback(refresh), nil)
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- one click in Edit's strip. darktable only selects on a click: it clears the
@@ -100,32 +101,33 @@ dt.register_lib(MODULE, "Layout", true, false,
 
 local BURST_MS = 120
 local CLICK_EVENTS = 3          -- src/dtgtk/thumbtable.c, _do_select_single
-local events, waiting, opening = 0, false, false
+local events, waiting = 0, false
+
+-- the open photo, and the one selected beside it
+local function open_and_other()
+  local open, sel = photos.open(), dt.gui.selection()
+  if not open or #sel ~= 2 then return end
+  if sel[1].id == open.id then return open, sel[2] elseif sel[2].id == open.id then return open, sel[1] end
+end
 
 local function settle()
-  dt.control.sleep(BURST_MS)
+  turns.nap(BURST_MS)
   local n = events
   events, waiting = 0, false
-  if opening or n < CLICK_EVENTS or not dt.preferences.read(MODULE, "one_click", "bool") then return end
-  if dt.gui.current_view().id ~= "darkroom" then return end
-  local open = photos.open()
-  local sel = dt.gui.selection()
-  if not open or #sel ~= 2 then return end
-  local other
-  if sel[1].id == open.id then other = sel[2] elseif sel[2].id == open.id then other = sel[1] end
-  if not other then return end
-  opening = true
-  photos.show(other)
-  dt.gui.selection({ other })
-  dt.control.sleep(300)
-  events, opening = 0, false
+  if n < CLICK_EVENTS or not dt.preferences.read(MODULE, "one_click", "bool") then return end
+  local before, clicked = open_and_other()
+  if not clicked then return end
+  photos.show(clicked)
+  -- only the new photo stays selected, unless another one was clicked in the meantime
+  local _, other = open_and_other()
+  if other and other.id == before.id then dt.gui.selection({ clicked }) end
 end
 
 local function on_selection()
   events = events + 1
   if not waiting then
     waiting = true
-    dt.control.dispatch(settle)
+    turns.dispatch(settle)
   end
 end
 
@@ -135,12 +137,12 @@ local function start()
   if running then return end
   running = true
   dt.register_event(MODULE, "selection-changed", on_selection)
-  dt.control.dispatch(function()
-    dt.control.sleep(5000)       -- registering a shortcut while darktable loads can crash it
+  turns.dispatch(function()
+    turns.nap(5000)             -- registering a shortcut while darktable loads can crash it
     if running and not shortcut_on then
       shortcut_on = true
       dt.register_event(MODULE .. "_toggle", "shortcut",
-        function() dt.control.dispatch(toggle) end, "lightroom show all panels")
+        turns.callback(toggle), "lightroom show all panels")
     end
   end)
 end
