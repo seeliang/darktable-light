@@ -4,10 +4,16 @@
   Part of darktable-light (https://github.com/seeliang/darktable-light).
   See docs/basic-plus.md for what each slider drives and how to tune it.
 
-  Laid out like the newer Lightroom app's Edit panel:
-    tools          crop, remove, masking, geometry: hides the sections and opens
-                   darktable's own module below the buttons; done = back
-    top            auto, reset, black & white, tone mapper (Lightroom's Profile)
+  Laid out like the newer Lightroom app's Edit panel: icons at the right edge, and one
+  page at a time beside them.
+    edit           the sliders below
+    versions       darktable's panel in the left column; also keywords, info, history
+    crop, remove   the page names the tool, and darktable's own module opens below it
+    masking        a page of its own
+    "..."          show all darktable panels, preferences, reset and a few switches
+
+  The sliders:
+    top            auto, black & white, tone mapper (Lightroom's Profile)
     light          exposure, contrast, highlights, shadows, whites, blacks
       curve        highlights, lights, darks, shadows   (tone equalizer zones)
     color          temp, tint, vibrance, saturation
@@ -16,7 +22,8 @@
     effects        texture, clarity, dehaze, vignette, grain
     detail         sharpening, radius, masking, noise reduction
     optics         remove chromatic aberration, lens corrections
-    geometry       rotate, vertical, horizontal (rotate and perspective)
+    geometry       rotate, vertical, horizontal; straighten automatically opens
+                   darktable's perspective tool
 
   Masks: a darktable mask limits a whole module, so each mask is its own copy of
   color balance rgb, which can do all the mask's sliders. Every slider in the
@@ -40,6 +47,8 @@
 
 local dt = require "darktable"
 local turns = require "lightroom/lib/turns"     -- every job and callback that talks to the window
+local window = require "lightroom/lib/window"
+local icon = require "lightroom/lib/icon"
 local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_basic_plus"
@@ -78,11 +87,11 @@ dt.preferences.register(MODULE, "placement", "enum",
 
 dt.preferences.register(MODULE, "max_rows", "integer",
   "lightroom basic+: most slider rows open at once (right side)",
-  "the right column's top part doesn't scroll, so too many open sections push the\n" ..
-  "module list off screen. opening a section past this folds the one opened longest ago.\n" ..
+  "the right column's top part doesn't scroll, so too many open sections don't fit on\n" ..
+  "the screen. opening a section past this folds the one opened longest ago.\n" ..
   "a section counts its rows + 1 for the header (light = 7). 0 = no limit.\n" ..
   "not used on the left side.",
-  15, 0, 200)
+  20, 0, 200)
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- control definitions
@@ -580,12 +589,13 @@ local function poll_once()
   end
 end
 
-local check_applied            -- defined with the tools below
+local check_applied, show_strip -- defined with the tools below
 local function poll_loop()
   while running and not dt.control.ending do
     if in_darkroom() then
       poll_once()
       check_applied()
+      show_strip()
       turns.nap(POLL_MS)
     else
       turns.nap(IDLE_MS)
@@ -776,7 +786,7 @@ local function reset_panel()
       act(item[1], "value", "reset", 1); n = n + 1
     end
   end
-  dt.print("lightroom basic+: reset " .. n .. " control(s); ctrl+z undoes it")
+  dt.print("reset " .. n .. " slider(s); ctrl+z undoes it")
   forget_captured()
   request_sync()
 end
@@ -854,7 +864,7 @@ set_open = function(s, open)
     local folded = enforce_cap(s)
     if #folded > 0 then
       dt.print("lightroom basic+: folded " .. table.concat(folded, ", ") ..
-               " so the module list stays on screen (limit: preferences > lua options)")
+               " so the panel fits on the screen (limit: preferences > lua options)")
     end
   end
   apply_fold(s)
@@ -865,8 +875,8 @@ set_open = function(s, open)
   end
 end
 
--- subs = sections shown inside this one, below its sliders
-local function add_section(name, title, controls, extra_top, subs)
+-- subs = sections shown inside this one, below its sliders; last = a widget at the end
+local function add_section(name, title, controls, extra_top, subs, last)
   local s = { name = name, title = title, controls = controls, open = false,
               extra_top = extra_top, opened_at = 0 }
   local body = dt.new_widget("box"){ orientation = "vertical" }
@@ -879,6 +889,7 @@ local function add_section(name, title, controls, extra_top, subs)
     body[#body + 1] = sub.header
     body[#body + 1] = sub.stack
   end
+  if last then body[#body + 1] = last end
   s.stack = dt.new_widget("stack"){
     h_size_fixed = false,
     v_size_fixed = false,
@@ -960,6 +971,13 @@ local function pick(tbl, labels)
   return out
 end
 
+local press_tool               -- defined with the tools below
+local straighten = dt.new_widget("button"){
+  label = "Straighten automatically…",
+  tooltip = "darktable's perspective tool: it finds the lines in the photo and straightens them",
+  clicked_callback = turns.callback(function() press_tool("perspective") end),
+}
+
 local curve = add_section("curve", "curve", TONE)
 local mixer = add_section("mixer", "color mixer", hsl_controls, hsl_combo)
 local grading = add_section("grading", "color grading", grade_all, grade_combo)
@@ -976,7 +994,7 @@ sections = {
   add_section("effects", "effects", effects),
   add_section("detail", "detail", DETAIL),
   add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "enable profile corrections" })),
-  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal" })),
+  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal" }), nil, nil, straighten),
 }
 
 -- always visible, above the sections
@@ -1012,21 +1030,17 @@ local auto_button = dt.new_widget("button"){
   tooltip = "sets the Light sliders from the photo: exposure, contrast,\nhighlights, shadows, whites and blacks. takes about 3 seconds",
   clicked_callback = turns.callback(auto),
 }
-local reset_button = dt.new_widget("button"){
-  label = cap("reset panel"),
-  tooltip = "set every slider in this panel to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it",
-  clicked_callback = turns.callback(reset_panel),
-}
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
--- tools: darktable's own modules, opened below the panel
+-- tools: a page in place of the sliders. All but masking are darktable's own modules,
+-- opened below the page
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local TOOLS = {
-  { name = "crop", module = "crop" },
-  { name = "remove", module = "retouch" },
+  { name = "crop", module = "crop", hint = "Drag the frame on the photo.\nEnter applies it." },
+  { name = "remove", module = "retouch", hint = "Pick a shape below, then click\nor draw on what should go." },
   { name = "masking", module = "colorbalancergb", mask = true },
-  { name = "geometry", module = "ashift" },
+  { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below." },
 }
 -- - - masking: Lightroom's Masks panel. Each mask is a copy of color balance rgb
 -- that stays folded; darktable's mask tools work on the copy that has the focus.
@@ -1429,7 +1443,8 @@ mask.needs = { mask.overlay,
   mask_button("Invert", "change everything outside the shapes instead", mask.invert) }
 mask.delete_button = mask_button("Delete", "remove this mask and its changes", mask.delete)
 
-local mask_page = dt.new_widget("box"){ orientation = "vertical", mask.create_button, mask.chooser }
+local mask_page = dt.new_widget("box"){ orientation = "vertical",
+  dt.new_widget("section_label"){ label = "Masking" }, mask.create_button, mask.chooser }
 for _, b in ipairs(mask.rows) do mask_page[#mask_page + 1] = b end
 local page = mask_page
 mask_page = dt.new_widget("box"){ orientation = "vertical" }   -- only when there is a mask
@@ -1448,11 +1463,14 @@ mask_page[#mask_page + 1] = dt.new_widget("box"){ orientation = "horizontal", ma
 mask.stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), page }
 mask.refresh()
 
+local more_open = false        -- the "..." page
+local show_page                -- shows the page that fits tool_open and more_open
+
 -- opens or closes darktable's module for the tool; masking has its own controls
 local function show_tool(t, on)
   if t.mask then
     mask.on = on
-    mask.show()
+    show_page()
     if on then mask.open() else mask.close() end
     return
   end
@@ -1465,7 +1483,6 @@ local function close_tool(done)
   if not tool_open then return end
   local t = tool_open
   tool_open = nil
-  t.button.label = cap(t.name)
   if in_darkroom() then
     show_tool(t, false)
     if done then empty_list() end
@@ -1473,16 +1490,39 @@ local function close_tool(done)
   if done then refold_later(100) request_sync() end
 end
 
-local function press_tool(t)
-  if not in_darkroom() then return end
-  if tool_open == t then close_tool(true) return end
+local function open_tool(t)
+  more_open = false
+  if tool_open == t then return end
   close_tool(false)
   tool_open = t
-  t.button.label = "● " .. cap(t.name)
-  mask.show()
+  if not t.mask then show_page() end
   t.opening = true             -- it hasn't got the focus yet
   show_tool(t, true)
   t.opening = false
+end
+
+local function show_sliders()
+  more_open = false
+  close_tool(true)
+  show_page()
+end
+
+local function tool(name)
+  for _, t in ipairs(TOOLS) do if t.name == name then return t end end
+end
+
+-- an icon: opens its page, or goes back to the sliders
+press_tool = function(name)
+  if not in_darkroom() then return end
+  if tool_open and tool_open.name == name then show_sliders() else open_tool(tool(name)) end
+end
+
+local function press_more()
+  if not in_darkroom() then return end
+  local open = not more_open
+  show_sliders()
+  more_open = open
+  show_page()
 end
 
 -- Enter applies the crop by taking the focus from it: then the tool is done
@@ -1492,20 +1532,67 @@ check_applied = function()
      and dt.gui.action("iop/crop", FIRST, "focus", "", "") == 0 then close_tool(true) end
 end
 
-function mask.done() if tool_open then press_tool(tool_open) end end
+function mask.done() show_sliders() end
 
-local tool_buttons = {}
-for _, t in ipairs(TOOLS) do
-  t.button = dt.new_widget("button"){
-    label = cap(t.name),
-    tooltip = t.mask and "change only part of the photo; press again to go back" or
-              "open the tool below; press again to go back",
-    clicked_callback = turns.callback(function() press_tool(t) end),
-  }
-  tool_buttons[#tool_buttons + 1] = t.button
+-- a key for a new mask, from anywhere in Edit
+local function new_mask(f, kind)
+  if not in_darkroom() then return end
+  if not mask.on then open_tool(tool("masking")) end
+  mask.adding = "new"
+  f(kind)
 end
--- children given to the constructor share the width; appended ones don't
-local tool_row = dt.new_widget("box"){ orientation = "horizontal", table.unpack(tool_buttons) }
+
+-- the mask in yellow while Masking is open, otherwise darktable's guide lines
+local function toggle_overlay()
+  if not in_darkroom() then return end
+  local path = "views/darkroom/guide lines/toggle"
+  if mask.on then
+    if not mask.placed or not valid() then return end
+    path = DISPLAY
+  end
+  shape_act(path, shape_act(path) == 1 and "off" or "on")
+  if mask.on then mask.sync() end
+end
+
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+-- Versions, Keywords, Info and History: darktable's panels. They are folded, and the style
+-- file makes them invisible while they are. In Edit darktable only has room for them in the
+-- left column. Showing them with .visible instead would empty the undo list
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+local PANELS = { versions = "duplicate", keywords = "tagging", info = "metadata_view", history = "history" }
+local column_was_closed = false
+
+local function column(view) return view == "darkroom" and window.LEFT or window.RIGHT end
+
+local function panel_open(view, name)
+  return window.setting("plugins/" .. view .. "/" .. PANELS[name] .. "/expanded")
+         and window.visible(column(view))
+end
+
+local function toggle_panel(name)
+  local view = window.view()
+  if not view or window.put_away() then return end
+  local open = not panel_open(view, name)
+  if view == "darkroom" then                         -- one at a time, like Lightroom
+    for other, id in pairs(PANELS) do
+      if other ~= name and window.setting("plugins/darkroom/" .. id .. "/expanded") then dt.gui.libs[id].expanded = false end
+    end
+  end
+  dt.gui.libs[PANELS[name]].expanded = open
+  if open and not window.visible(column(view)) then
+    window.show(column(view), true)
+    column_was_closed = true
+  elseif not open and column_was_closed then
+    window.show(column(view), false)
+    column_was_closed = false
+  end
+  show_strip()
+end
+
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+-- the pages, and the strip of icons
+-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 -- everything for the whole photo: out of the way while a tool is open, like Lightroom
 local whole = dt.new_widget("box"){ orientation = "vertical",  auto_button, make_toggle(top_controls[1]), tm_switch }
@@ -1515,17 +1602,84 @@ for _, s in ipairs(sections) do
     whole[#whole + 1] = s.stack
   end
 end
-whole[#whole + 1] = solo
-whole[#whole + 1] = reset_button
-local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole,
-  mask_button("Done", "back to the sliders", function() mask.done() end) }
-local main = dt.new_widget("box"){ orientation = "vertical", tool_row, mask.stack, whole_stack }
 
-function mask.show()
+local tool_title = dt.new_widget("section_label"){ label = "Crop" }
+local tool_hint = dt.new_widget("label"){ label = TOOLS[1].hint, halign = "start" }
+local tool_page = dt.new_widget("box"){ orientation = "vertical", tool_title, tool_hint,
+  mask_button("Done", "back to the sliders", show_sliders) }
+
+-- darktable's own switches that have no place of their own
+local function switch(path)
+  return function() turns.alone(shape_act, path, shape_act(path) == 1 and "off" or "on") end
+end
+local SCOPE = "views/darkroom/histogram/modes/"
+local function vectorscope()
+  shape_act(SCOPE .. (shape_act(SCOPE .. "vectorscope") == 1 and "histogram" or "vectorscope"), "on")
+end
+local all_button = mask_button("Show all darktable panels", "darktable's bars, panels and modules, as they are without this plugin",
+  function()
+    local layout = window.plugin("layout")
+    if layout then layout.toggle() end
+  end)
+local more_page = dt.new_widget("box"){ orientation = "vertical", dt.new_widget("section_label"){ label = "More" },
+  all_button,
+  mask_button("Darktable's preferences", "language, colors, storage and everything else", shape_act, "global/preferences", "activate"),
+  mask_button("Reset all sliders", "set every slider to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it", reset_panel),
+  mask_button("Vectorscope or histogram", "what the graph above shows", vectorscope),
+  mask_button("Second window", "the photo in a window of its own, for a second screen", switch("views/darkroom/second window")),
+  solo }
+
+local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole, tool_page, more_page }
+
+local strip = {
+  edit = icon("edit", "Edit", "Edit  (E)", turns.callback(show_sliders)),
+  versions = icon("versions", "Versions", "Versions of this photo", turns.callback(function() toggle_panel("versions") end)),
+  crop = icon("crop", "Crop", "Crop  (C)", turns.callback(function() press_tool("crop") end)),
+  remove = icon("remove", "Remove", "Remove  (H)", turns.callback(function() press_tool("remove") end)),
+  masking = icon("masking", "Masking", "Masking  (M)", turns.callback(function() press_tool("masking") end)),
+  more = icon("more", "…", "More", turns.callback(press_more)),
+  keywords = icon("keywords", "Keywords", "Keywords  (K)", turns.callback(function() toggle_panel("keywords") end)),
+  info = icon("info", "Info", "Info  (I)", turns.callback(function() toggle_panel("info") end)),
+  history = icon("history", "History", "History", turns.callback(function() toggle_panel("history") end)),
+}
+local strip_box = dt.new_widget("box"){ orientation = "vertical" }
+strip_box.name = "lr_strip"
+for _, group in ipairs({ { "edit", "versions" }, { "crop", "remove", "masking" }, { "more" }, { "keywords", "info", "history" } }) do
+  local box = dt.new_widget("box"){ orientation = "vertical" }
+  box.name = "lr_icons"
+  for _, name in ipairs(group) do box[#box + 1] = strip[name].widget end
+  strip_box[#strip_box + 1] = box
+end
+
+local pages = dt.new_widget("box"){ orientation = "vertical", mask.stack, whole_stack }
+local main = dt.new_widget("box"){ orientation = "horizontal", pages }
+main[#main + 1] = strip_box    -- appended, so it only gets the width it needs
+
+local all_shown                -- what the button on the "..." page says
+show_strip = function()
+  local layout = window.plugin("layout")
+  local all = layout ~= nil and layout.showing_all()
+  if all_shown ~= all then
+    all_shown = all
+    all_button.label = all and "Hide darktable's panels" or "Show all darktable panels"
+  end
+  local open = tool_open and tool_open.name
+  strip.edit:show("edit", not more_open and (not open or open == "perspective"))
+  strip.more:show("more", more_open)
+  for _, name in ipairs({ "crop", "remove", "masking" }) do strip[name]:show(name, open == name) end
+  for name in pairs(PANELS) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
+end
+
+show_page = function()
   mask.stack.active = mask.on and 2 or 1
-  mask.page = mask.on and 1 or tool_open and 3 or 2
+  mask.page = mask.on and 1 or tool_open and 3 or more_open and 4 or 2
+  if mask.page == 3 then
+    tool_title.label = cap(tool_open.name)
+    tool_hint.label = tool_open.hint
+  end
   whole_stack.active = mask.page
   if mask.on then mask.refresh() end
+  show_strip()
 end
 
 -- GtkStack only switches to a page that is already shown, so the fold state is
@@ -1534,7 +1688,7 @@ refold_later = function(ms)
   turns.dispatch(function()
     turns.nap(ms)
     for _, s in ipairs(sections) do apply_fold(s) end
-    mask.show()
+    show_page()
   end)
 end
 
@@ -1568,7 +1722,7 @@ main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
-  turns.dispatch(close_tool, true)
+  turns.dispatch(show_sliders)
   tm_warn_pending = true
   forget_captured()
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
@@ -1585,37 +1739,52 @@ local function toggle_bw()
   request_sync()
 end
 
--- Shortcut actions, bound in config/shortcuts-lightroom.txt:
---   lua/lightroom basic+ auto              Ctrl+U, Lightroom's Auto
---   lua/lightroom basic+ black and white   V
+-- E: back to the sliders, and in the Library the photo opens in Edit
+local function edit()
+  if in_darkroom() then show_sliders() return end
+  if not window.view() then return end
+  if photos.chosen()[1] then turns.view(dt.gui.views.darkroom) else dt.print("select a photo first") end
+end
+
+local function fold_key(name)
+  return function()
+    if not in_darkroom() then return end
+    show_sliders()
+    for _, s in ipairs(sections) do if s.name == name then set_open(s, not s.open) end end
+  end
+end
+
+-- Actions that can have a key: lua/<name>, bound in config/shortcuts-lightroom.txt.
 -- Registered a few seconds after start: darktable adds actions from the Lua
 -- thread without a lock, which can crash it while the GUI is still loading.
---   lua/lightroom section 1 .. 6            Ctrl+1 .. Ctrl+6, light to geometry
---   lua/lightroom tool crop / remove / masking / geometry
-local SHORT_SECTIONS = { "light", "color", "effects", "detail", "optics", "geometry" }
+local ACTIONS = {
+  [AUTO_SHORTCUT] = auto,
+  ["lightroom basic+ black and white"] = toggle_bw,
+  ["lightroom edit"] = edit,
+  ["lightroom overlay"] = toggle_overlay,
+  ["lightroom info"] = function() toggle_panel("info") end,
+  ["lightroom keywords"] = function() toggle_panel("keywords") end,
+}
+for i, name in pairs({ "light", "color", "effects", "detail", "optics", [7] = "geometry" }) do
+  ACTIONS["lightroom section " .. i] = fold_key(name)
+end
+for _, t in ipairs(TOOLS) do ACTIONS["lightroom tool " .. t.name] = function() press_tool(t.name) end end
+for name, shape in pairs({ brush = "brush", linear = "gradient", radial = "ellipse" }) do
+  ACTIONS["lightroom mask " .. name] = function() new_mask(mask.draw, shape) end
+end
+for name in pairs(RANGES) do ACTIONS["lightroom mask " .. name] = function() new_mask(mask.range, name) end end
+
 local shortcuts_on = false
 local function register_shortcuts()
   turns.nap(5000)
   if shortcuts_on or not running then return end
   shortcuts_on = true
-  dt.register_event(MODULE .. "_auto", "shortcut",
-    turns.callback(auto), AUTO_SHORTCUT)
-  dt.register_event(MODULE .. "_bw", "shortcut", turns.callback(toggle_bw), "lightroom basic+ black and white")
-  for i, name in ipairs(SHORT_SECTIONS) do
-    dt.register_event(MODULE .. "_section" .. i, "shortcut", turns.callback(function()
-      if not in_darkroom() then return end
-      close_tool(true)
-      for _, s in ipairs(sections) do if s.name == name then set_open(s, not s.open) end end
-    end), "lightroom section " .. i)
-  end
-  for _, t in ipairs(TOOLS) do
-    dt.register_event(MODULE .. "_tool_" .. t.name, "shortcut",
-      turns.callback(function() press_tool(t) end), "lightroom tool " .. t.name)
-  end
+  for name, f in pairs(ACTIONS) do dt.register_event(name, "shortcut", turns.callback(f), name) end
 end
 
 local function start()
   running = true
+  script_data.alive = true
   dt.register_event(MODULE, "darkroom-image-loaded", on_image_loaded)
   dt.register_event(MODULE, "darkroom-image-history-changed", on_history_changed)
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
@@ -1632,30 +1801,30 @@ start()
 
 local function destroy()
   running = false
-  dt.gui.libs[MODULE].visible = false
+  script_data.alive = false
+  main.visible = false         -- in both views; the panel's own .visible only counts for the open one
   dt.destroy_event(MODULE, "darkroom-image-loaded")
   dt.destroy_event(MODULE, "darkroom-image-history-changed")
   dt.destroy_event(MODULE, "pixelpipe-processing-complete")
   if shortcuts_on then
-    dt.destroy_event(MODULE .. "_auto", "shortcut")
-    dt.destroy_event(MODULE .. "_bw", "shortcut")
-    for i = 1, #SHORT_SECTIONS do dt.destroy_event(MODULE .. "_section" .. i, "shortcut") end
-    for _, t in ipairs(TOOLS) do dt.destroy_event(MODULE .. "_tool_" .. t.name, "shortcut") end
+    for name in pairs(ACTIONS) do dt.destroy_event(name, "shortcut") end
     shortcuts_on = false
   end
 end
 
 local function restart()
-  if not running then start() end
-  -- "visible" is remembered for the view that is open now. Only darkroom: turned
-  -- on in lighttable, the panel would show there (left, all sliders at 0)
-  if in_darkroom() then dt.gui.libs[MODULE].visible = true end
+  if running then return end
+  main.visible = true
+  start()
+  refold_later(300)
 end
 
--- used by tests/probe.lua; harmless otherwise
+-- used by the tests
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
-                      mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS, press_tool = press_tool }
+                      mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,
+                      press_tool = press_tool, press_more = press_more, show_sliders = show_sliders, toggle_panel = toggle_panel,
+                      overlay = toggle_overlay, new_mask = new_mask, edit = edit, strip = strip, actions = ACTIONS }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

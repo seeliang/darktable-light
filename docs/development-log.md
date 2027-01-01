@@ -89,14 +89,16 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Corrected: Lightroom 10 does have Color Calibration, icons at the side are possible, and darktable's AI does start on an AMD card.
 - One of these test copies crashed at startup again, before any plugin had loaded.
 - You chose icons at the right edge, dark colors, Lightroom's keys, and Color Calibration folded at the bottom (step 2).
-- darktable froze when a plugin set stars while another job of ours was busy. Our jobs now take turns: 60 rounds and more than 40 quick presses without a freeze.
+- Built step 1, the Lightroom window: [specification](../specs/002-lightroom-window/spec.md), [findings](../specs/002-lightroom-window/research.md). Dark and compact, icons at the right edge, buttons under the photos, "…", names and stars under the photos, Lightroom's keys. The *Layout* panel is gone.
+- darktable froze when a plugin set stars while another job of ours was busy. Our jobs now take turns: 60 rounds and 46 quick presses without a freeze.
+- Ctrl+A, Ctrl+C and Ctrl+V did nothing in the Library since the first layout, because a hidden panel's keys stop working. Hidden panels now stay in the window, folded and invisible.
+- If one of our plugins is missing or broken, darktable's own bars come back by themselves.
 - Crash found and fixed: opening a photo and pressing G about two seconds later could close darktable. Our Edit panel asked darktable about a photo that wasn't open any more. The version installed at 06:53 has this, too. Edits aren't lost: darktable saves them when Edit closes.
+- G opens the grid from Detail and Compare too, like in Lightroom. darktable's own key did nothing there.
+- Tested with the room a common laptop has (1920 × 1080 at 150 %): everything fits with one section open at a time. On such low screens the installer now also makes the histogram a little lower, so that the buttons of Masking stay on the screen.
+- Large photos have no frame any more. In Compare only the photo you clicked has one.
 - With the Edit panel on the left (an option), Masking no longer starts far down the column.
-
-**2027-01-02**
-- The Lightroom window (step 1 of the plan) is built and tested. It goes to `main` in small commits, each one tested, because the cause of a bug is easier to find then.
-- All tests now use one script (`tests/win/bench.sh`) with a separate darktable, and most of them drawn photos. It also reports errors of our plugins from darktable's log.
-- Crash found and fixed: closing darktable while a new mask was still waiting for its shape crashed it now and then. The edits were kept, but the settings of that session were lost. The version installed at 06:53 has this, too. Until the next install, draw the mask or leave Masking before you close darktable.
+- One test copy crashed at 21:39, in the second in which Windows replaced the graphics driver: for a moment there was no monitor. Close darktable before a driver update.
 
 ## Progress
 
@@ -104,7 +106,7 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 ### Waiting for you (try in darktable)
 
-- ⏳ New layout: click a photo once in the Library and in Edit's strip; press E, G, D, C and Ctrl+1 to Ctrl+6; try Crop, Remove and Masking.
+- ⏳ The Lightroom window, for a day of normal use: the icons at the right edge, the buttons under the photos, "…". The keys with Ctrl, Shift and Alt, because a test can't press those: Shift+A, Shift+C, Shift+I, Shift+E, Alt+C, Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+R, Ctrl+1 to 5, Ctrl+7, Ctrl+Alt+F.
 - ⏳ The Lightroom-style module tabs and quick panel show in darkroom.
 - ⏳ Whites and Blacks sliders appear in the quick panel (IDs fixed and applied 14:57).
 - ✅ Crop works (confirmed by you).
@@ -133,7 +135,8 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 - ⏳ Move photos off `G:\My Drive` (streamed, slow) to a local folder and back them up to Drive. You need to choose the folder first. See [docs/backup-google-drive.md](backup-google-drive.md).
 - ☐ Plugin plan phase 0: Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
-- ☐ Plugin plan phases 2–3: MCP auto-edit, AI masks. See [docs/plugins-plan.md](plugins-plan.md).
+- ☐ Everything that is missing compared with Lightroom, in 7 steps: [lightroom-roadmap.md](lightroom-roadmap.md). Step 1, the window, is built. Next: step 2, sliders and Crop.
+- ☐ MCP auto-edit. See [docs/plugins-plan.md](plugins-plan.md).
 - ⏳ Lavish design review session for the panel: reopen or end it.
 
 ### Done

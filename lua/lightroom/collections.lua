@@ -156,13 +156,12 @@ local function export_all()
   local images, name = show()
   if not images then return end
   if #images == 0 then say("'%s' is empty", name) return end
-  -- darktable only exports photos that are visible; a rating or other filter in
-  -- the top bar would silently leave some out
+  -- darktable only exports photos that are visible; a filter would silently leave some out
   local visible = {}
   for _, img in ipairs(dt.collection) do visible[img.id] = true end
   for _, img in ipairs(images) do
     if not visible[img.id] then
-      say("not exported: a filter in the top bar hides part of '%s'. clear it and try again", name)
+      say("not exported: a filter hides part of '%s'. clear it (Filter, under the photos) and try again", name)
       return
     end
   end
@@ -216,21 +215,22 @@ dt.register_lib(MODULE, "Albums", true, true,
   main, turns.callback(function() refresh() end), nil)
 refresh()
 
-local script_data = {}
+local script_data = { alive = true }
 script_data.metadata = {
   name = "lightroom albums",
   purpose = "Lightroom-style albums with export to JPG",
   author = "darktable-light",
   help = "",
 }
-script_data.destroy = function() dt.gui.libs[MODULE].visible = false end
+script_data.destroy = function() script_data.alive = false dt.gui.libs[MODULE].visible = false end
 script_data.destroy_method = "hide"
 script_data.restart = function()
+  script_data.alive = true
   -- the script manager calls this at every start. Darktable builds all panels again each time
   if not dt.gui.libs[MODULE].visible then dt.gui.libs[MODULE].visible = true end
 end
 script_data.show = script_data.restart
--- for tests/probe_collections.lua
+-- for tests/probe_panels.lua
 script_data.test = { create = create, export_all = export_all, back = back,
                      remove_selected = remove_selected, entry = entry, combo = combo }
 return script_data

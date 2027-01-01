@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/ui.md](./contracts/ui.md)
 
-Done means built and tested in a throwaway darktable; it comes to `main` in small commits. Tasks marked "by hand" need the project owner.
+Done means tested in a throwaway darktable. Tasks marked "by hand" need the project owner.
 
 ## Setup
 
@@ -58,10 +58,10 @@ Done means built and tested in a throwaway darktable; it comes to `main` in smal
 
 ## Finish
 
-- [ ] T024 Undo removes everything; `tests/run-install-test.sh` covers the new files, theme and keys; upgrade from the version before
+- [ ] T024 Undo removes everything; `tests/run.sh install` covers the new files, theme and keys; upgrade from the version before
 - [ ] T025 Pictures at 1366 x 768, 1920 x 1080 and a large window; Light and Color fit together; time of the start before and after
 - [x] T026 All tests of the first feature, adapted to the new window
-- [ ] T027 Docs: `README.md`, `docs/lightroom-interface.md` (hidden things, keys and their new places), `docs/basic-plus.md`, roadmap, log, notes
+- [x] T027 Docs: `README.md`, `docs/lightroom-interface.md` (hidden things, keys and their new places), `docs/basic-plus.md`, roadmap, log, notes
 - [ ] T028 Install in the owner's darktable after a backup
 - [ ] T029 By hand: keys, buttons, a day of normal use (owner)
 

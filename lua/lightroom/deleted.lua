@@ -224,7 +224,7 @@ local function delete_expired()
   turns.nap(300)
   if not would_delete_only(old) then
     dt.gui.selection({})
-    say("nothing deleted: clear the top bar's filters, ungroup or expand groups, keep the mouse on the button, try again")
+    say("nothing deleted: clear the filters (Filter, under the photos), ungroup or expand groups, keep the mouse on the button, try again")
     return
   end
   dt.gui.action("lib/image/delete", 0, "", "", 1.0)
@@ -279,21 +279,22 @@ turns.dispatch(function()
 end)
 refresh()
 
-local script_data = {}
+local script_data = { alive = true }
 script_data.metadata = {
   name = "lightroom deleted",
   purpose = "a Deleted group; photos can be deleted for good after 30 days",
   author = "darktable-light",
   help = "",
 }
-script_data.destroy = function() dt.gui.libs[MODULE].visible = false end
+script_data.destroy = function() script_data.alive = false dt.gui.libs[MODULE].visible = false end
 script_data.destroy_method = "hide"
 script_data.restart = function()
+  script_data.alive = true
   -- the script manager calls this at every start. Darktable builds all panels again each time
   if not dt.gui.libs[MODULE].visible then dt.gui.libs[MODULE].visible = true end
 end
 script_data.show = script_data.restart
--- for tests/probe_deleted.lua
+-- for tests/probe_panels.lua
 script_data.test = { undo = undo, move = move, restore = restore, show = show, back = back, info = info,
                      delete_expired = delete_expired, would_delete_only = would_delete_only }
 return script_data

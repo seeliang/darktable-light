@@ -10,6 +10,8 @@
 
 **Owner's decisions (2026-12-31)**: copy the newer Lightroom app, not Lightroom Classic. In Edit, keep only the darktable tools our own panel can't replace. After the plan review: tool row at the top, the newer app's keys, Calibration hidden, snapshots hidden, history kept, Lightroom features moved instead of hidden, histogram required, one click on a thumbnail as in Lightroom.
 
+**Changed by [the Lightroom window](../002-lightroom-window/spec.md)** (2027-01-01): the tools are icons at the right edge, darktable's bars are hidden, some keys are new, and the *Layout* panel is gone.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Edit a photo with Lightroom's panels (Priority: P1)

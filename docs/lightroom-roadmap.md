@@ -2,7 +2,7 @@
 
 What the newer Lightroom app has, what this setup has today, and what comes next. Compared with Lightroom 10.1 (December 2026) on 2027-01-01. Lightroom 10 changed the layout in November: its tools are now strips of icons at the left and right edge.
 
-**84 items: 33 work with step 1, 36 are planned, 4 aren't planned, 11 aren't possible.** 6 of those that work also get an addition, such as a button. Of these 42 changes, 13 were already tried in a test copy of darktable and worked, at least their main part.
+**84 items: 33 work today, 36 are planned, 4 aren't planned, 11 aren't possible.** 6 of those that work also get an addition, such as a button. Of these 42 changes, 13 were already tried in a test copy of darktable and worked, at least their main part.
 
 ![The goal for Edit](images/goal-edit.png)
 
@@ -12,7 +12,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Step | What you get | Size | How sure |
 |---|---|---|---|
-| **1. The Lightroom window** | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | [Specification](../specs/002-lightroom-window/spec.md). Built and tested, being added in small commits |
+| **1. The Lightroom window** ✓ | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Done: [specification](../specs/002-lightroom-window/spec.md) |
 | **2. Sliders and Crop** | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | White balance, Upright, Aspect and Crop are tested |
 | **3. Presets and versions** | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Presets and version names are tested. The original needs a trial |
 | **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |

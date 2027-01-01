@@ -2,35 +2,40 @@
 
 A Lua panel for darktable 5.8 that puts Lightroom's develop controls in one place, with Lightroom's names and order. Script: [`lua/lightroom/basic_plus.lua`](../lua/lightroom/basic_plus.lua). The design was reviewed beforehand in Lavish ([`.lavish/basic-plus-design.html`](../.lavish/basic-plus-design.html)).
 
-In darktable the panel is titled **Edit**. "basic+" is its internal name (files, settings, shortcuts).
+"basic+" is its internal name (files, settings, shortcuts).
 
-**Status:** v3 (2026-12-31), laid out like the newer Lightroom app. Tests: `tests/run-probe.sh` (every slider and switch) and `tests/run-layout-probe.sh` with `PART=tools`, `mask`, `brush`, `linear`, `range` and `color`.
+**Status:** v4 (2027-01-01), with Lightroom's icons at the right edge. Tests: `tests/run.sh basic_plus` (every slider and switch), `tests/run.sh tools mask brush linear range color`, and `tests/run.sh strip`.
 
 ## Where it is
 
-Edit view, **right column**, under the histogram and above the tools.
+Edit view, **right column**, under the histogram.
 
 ```
-┌ histogram ─────────────────────────┐
-├ ▾ Edit ────────────────────────────┤
-│ [Crop] [Remove] [Masking] [Geometry]│
-│ [Auto]                             │
-│ ☐ B&W                              │
-│ Profile                       AgX  │
-│ ▾ Light     exposure … blacks      │
-│     ▸ Curve                        │
-│ ▸ Color     (Color mixer, Color grading inside)
-│ ▸ Effects   ▸ Detail               │
-│ ▸ Optics    ▸ Geometry             │
-│ ☐ One section at a time            │
-│ [Reset panel]                      │
-├────────────────────────────────────┤
-│ the open tool                      │
+┌ histogram ─────────────────────────────┐
+│ [Auto]                      │ Edit     │
+│ ☐ B&W                       │ Versions │
+│ Profile               AgX   │          │
+│ ▾ Light   exposure … blacks │ Crop     │
+│     ▸ Curve                 │ Remove   │
+│ ▸ Color   (mixer, grading)  │ Masking  │
+│ ▸ Effects                   │          │
+│ ▸ Detail                    │ …        │
+│ ▸ Optics                    │          │
+│ ▸ Geometry                  │ Keywords │
+│                             │ Info     │
+│                             │ History  │
+├────────────────────────────────────────┤
+│ the open tool                          │
 ```
 
-**Tools:** Crop, Remove and Geometry replace the sections with darktable's own tool. **Done**, or a second click on the tool, brings the sections back.
+The icons at the right edge work like Lightroom's. Each shows its name and key when you point at it.
 
-**Masking** replaces everything below the tools with a Masks panel, like Lightroom:
+- **Edit** shows the sliders. **Crop** and **Remove** open darktable's own tool in their place. *Done*, or the icon again, brings the sliders back.
+- **Versions, Keywords, Info and History** open and close darktable's panel for it, at the top of the left column. A plugin can't move them to the right.
+- **"…"** has *Show all darktable panels*, *Darktable's preferences*, *Reset all sliders*, *Vectorscope or histogram*, *Second window* and *One section at a time*.
+- **Geometry** has a button for darktable's perspective tool, which straightens buildings by itself.
+
+**Masking** replaces the sliders with a Masks panel, like Lightroom:
 
 ```
 │ [ +  Create new mask ]             │  Brush, Linear / Radial gradient, Color / Luminance range
@@ -51,11 +56,11 @@ Edit view, **right column**, under the histogram and above the tools.
 - **Not like Lightroom:** no Subtract, no subject, sky, people or object masks, no names or small pictures for masks. Per mask there is no Whites, Blacks, Curve, Colorize, Texture, Clarity, Dehaze, Sharpness or Noise reduction. At most 8 masks per photo.
 - **Why no Subtract:** darktable can subtract, but a plugin can't choose which group the next shape goes into. After reopening a photo, Add would have subtracted.
 - **How it works:** each mask is its own copy of darktable's *color balance rgb* module, marked by a white fulcrum of 10 EV, which changes nothing by itself. Exposure sets power luminance and contrast together, which is an exact gain (`mask` in `basic_plus.lua`). The sliders in the sections always change the whole photo, never a mask.
-- **darktable's own mask panel** is made invisible, for every module, by a block in `user.css` (from [`config/hide-darktable.css`](../config/hide-darktable.css)); it can't be closed, because darktable's mask buttons only work while it's open. "Show all darktable panels" doesn't bring it back. To get it back, delete that block from `user.css` in darktable's config folder and restart.
+- **darktable's own mask panel** is made invisible by the style file ([`config/hide-darktable.css`](../config/hide-darktable.css)), because darktable's mask buttons only work while it's open. *Show all darktable panels* shows it.
 
 **Calibration** is no longer in the panel, because it isn't among the newer Lightroom's Edit sections. Photos that use it keep their look; the *rgb primaries* module is in the *lightroom-like* preset.
 
-**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *Export*. To switch sides: Preferences (**Ctrl+,**, or the ⚙ at the right end of the toolbar above the photo; if the top bars are collapsed, click the ▾ arrow at the top centre first) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
+**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *Export*. To switch sides: "…" > *Darktable's preferences* → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
 
 ## Install
 
@@ -65,13 +70,14 @@ This copies the script to `<config>\lua\lightroom\basic_plus.lua` and sets the k
 - `lua/script_manager/lightroom/basic_plus=TRUE` (start it);
 - `plugins/darkroom/lightroom_basic_plus/expanded=TRUE` (panel open);
 - `lua/lightroom_basic_plus/placement=right` (the script's default; written so it also undoes an earlier `left`);
-- `lua/lightroom_basic_plus/solo_off=TRUE` (several sections can be open) and `open_sections=light` (start with Light only).
+- `lua/lightroom_basic_plus/max_rows=20` (Light and Color fit together);
+- `lua/lightroom_basic_plus/solo_off=TRUE` (several sections can be open) and `open_sections=light` (start with Light only). An update keeps what you have changed yourself. On a screen lower than 1000 pixels (without Windows' scaling) the first install turns *One section at a time* on instead, because otherwise the last sections would be out of reach. Lower than 800 pixels, such as 1920 × 1080 at 150 %, it also makes the histogram a little lower. Ctrl+scroll over the histogram changes its height.
 
 After that it appears in the script manager under the folder **lightroom**, where it can be switched off.
 
 ## Using it
 
-- **Folding:** click a section header (▸/▾). With *one section at a time* ticked (the script's default), opening a section folds the others, like Lightroom's solo mode. This setup unticks it, so sections open and close independently. The open sections are remembered.
+- **Folding:** click a section header (▸/▾), or press Ctrl+1 to Ctrl+5 and Ctrl+7. With "…" > *One section at a time* ticked, opening a section folds the others, like Lightroom's Single-Panel Mode. The open sections are remembered.
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
 - **auto:** measures the photo and sets the Light sliders: Exposure, Contrast, Highlights, Shadows, Whites and Blacks. No AI and no internet. About 3 seconds.
   - A plugin can't read pixels, so it exports a 240-pixel copy to the temporary folder, reads its brightness and deletes it. It does this 2 to 5 times, because it checks the effect of each step.
@@ -79,13 +85,13 @@ After that it appears in the script manager under the folder **lightroom**, wher
   - It starts from 0 every time, so pressing it again gives the same result. It replaces your own values for these six sliders. Ctrl+Z goes back, usually in 2 presses.
   - It leaves out Contrast, Whites and Blacks when no AgX or filmic is on, as for JPGs.
   - Opening another photo while it runs stops it. The first photo keeps what was set so far.
-  - Test: `PROBE=auto tests/run-layout-probe.sh FOLDER PHOTO...`, and `PART=stress` for switching photos while it runs.
+  - Test: `tests/run.sh auto FOLDER PHOTO...`, and `tests/run.sh auto_stress` for switching photos while it runs.
 - **B&W** (key **V**): switches darktable's *monochrome* module. Colour edits stay stored and come back when it's off. With it on, the HSL section's luminance sliders lighten or darken single colours, like Lightroom's B&W Mix. The module's own panel has a colour filter for more control.
 - **Profile**: darktable's counterpart to Lightroom's *Profile*. A tone mapper fits the scene's brightness range into what the screen can show. **Exactly one should be on**: two squeeze the range twice, which gives a flat, greyish photo with muddy highlights. Picking **AgX** or **filmic** switches that one on and the other off, along with sigmoid and base curve. A toast lists what was switched off, and Ctrl+Z undoes it. Contrast, Whites, Blacks and auto drive whichever is active. The switch shows **⚠ pick one** when a photo has none or several on, and a toast says so when such a photo opens. Filmic keeps the photo's own filmic settings (for your Sony photos, the camera style's), so Whites / Blacks may not start at 0 there.
 - **Labels** are shown in sentence case (*Exposure*, *Tone curve*), matching darktable's sentence-case languages (`en@truecase`, `en@lightroom`; see [lightroom-interface.md](lightroom-interface.md)). darktable translates Lua labels that match its own strings, so without this some labels came out capitalized and others not.
 - **Following darktable:** the panel re-reads darktable after every edit, so darktable's own sliders, Ctrl+Z and styles show up in the panel. A panel slider you're still dragging isn't overwritten.
-- **reset panel**, or the ↺ in the panel header: sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
-- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (default 15). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
+- **"…" > Reset all sliders** sets every slider in the panel to **Lightroom's neutral**. That means 0 for most sliders, 50 for midpoint / feather / blending, darktable's starting value for exposure / contrast / whites / blacks, and as-shot white balance. Some darktable module defaults would leave a visible effect (vignette −50 %, grain 25 %, dehaze 0.2, sharpening 0.5), so the panel doesn't use them. The module switches, crop and grain size are left alone. Ctrl+Z undoes it.
+- **Folding on the right:** the right column's top part doesn't scroll, so the panel caps how many slider rows are open at once (20: Light and Color fit together). If opening a section goes over the cap, the section opened longest ago folds and a short message says so. Change the cap in Preferences → lua options → *most slider rows open at once* (0 = no limit). On the left side there's no cap, because the left panel scrolls.
 - **Module switches** (Optics): plain checkboxes that switch the *lens correction* and *chromatic aberrations* modules on or off, like Lightroom's checkboxes.
 - **History, undo, copy/paste:** each slider moves a real darktable module, so the change is in the history stack, Ctrl+Z undoes it, and Ctrl+C / Ctrl+V and styles copy it.
 - **Two-way:** the panel reads darktable's values when an image opens and after every history change. So it follows when you edit the module directly, undo, or paste.
@@ -160,7 +166,7 @@ A few notes on the table:
 ## Testing
 
 ```bash
-tests/run-probe.sh 'G:\My Drive\photos' _DSC9540.ARW
+tests/run.sh basic_plus 'G:\My Drive\photos' _DSC9540.ARW
 ```
 
 The script copies the photo and the panel into `%TEMP%\dtl-test-basic` and starts a second darktable with its own config folder, its own cache, an in-memory library and OpenCL off. So a darktable you already have open isn't touched. Inside it, [`tests/probe_basic_plus.lua`](../tests/probe_basic_plus.lua):
@@ -168,7 +174,7 @@ The script copies the photo and the panel into `%TEMP%\dtl-test-basic` and start
 - moves 8 panel sliders and checks the darktable values;
 - writes `probe.txt`.
 
-The runner then takes a window screenshot (`screen.png`) and closes that darktable. To test other settings, pass extra `darktablerc` lines, e.g. `PROBE_RC=$'lua/lightroom_basic_plus/placement=left\nlua/lightroom_basic_plus/solo_off=TRUE' tests/run-probe.sh …`. Keys that darktable 5.8 keeps in `darktablerc-common` (such as the interface language) go in `PROBE_RC_COMMON` instead. Run it again after a darktable update. A changed slider name shows up as `invalid` in the `paths` line.
+The runner then takes a window screenshot (`screen.png`) and closes that darktable. To test other settings, pass extra `darktablerc` lines, e.g. `RC=$'lua/lightroom_basic_plus/placement=left\nlua/lightroom_basic_plus/solo_off=TRUE' tests/run.sh basic_plus …`. Keys that darktable 5.8 keeps in `darktablerc-common` (such as the interface language) go in `RC_COMMON` instead. Run it again after a darktable update. A changed slider name shows up as `invalid` in the `paths` line.
 
 ## Findings
 

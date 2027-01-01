@@ -13,23 +13,30 @@
 -x;shift=views/lighttable/toggle culling mode;no restriction;toggle
 -x;ctrl=views/lighttable/toggle culling dynamic mode
 
-# G grid / E Edit / D single photo (the newer Lightroom app's keys)
-+g=global/switch views/lighttable
--e=views/lighttable/preview;toggle
+# G grid / E Edit, and in Edit back to the sliders / D single photo (the newer app's keys)
+~g=global/switch views/lighttable
++g=lua/lightroom grid
+~e=views/lighttable/preview;toggle
 -e=iop/exposure/exposure
 -d=global/switch views/darkroom
-+e=global/switch views/darkroom
+~e=global/switch views/darkroom
++e=lua/lightroom edit
 +d=views/lighttable/preview;toggle
-# Ctrl+1 .. Ctrl+6 fold or unfold light, color, effects, detail, optics, geometry
+# F only the photo, on the whole screen. darktable's large preview is on D
+-f=views/lighttable/preview;toggle
++f=lua/lightroom full screen
+# Ctrl+1 .. Ctrl+5 fold or unfold light, color, effects, detail, optics / Ctrl+7 geometry
 +1;ctrl=lua/lightroom section 1
 +2;ctrl=lua/lightroom section 2
 +3;ctrl=lua/lightroom section 3
 +4;ctrl=lua/lightroom section 4
 +5;ctrl=lua/lightroom section 5
-+6;ctrl=lua/lightroom section 6
+~6;ctrl=lua/lightroom section 6
++7;ctrl=lua/lightroom section 7
 # X reject
 +x=views/thumbtable/rating;reject
-# N survey / compare (darktable culling, moved from X)
+# Alt+C and N compare (darktable culling, moved from X)
++c;alt=views/lighttable/toggle culling mode;toggle
 +n=views/lighttable/toggle culling mode;toggle
 +n;shift=views/lighttable/toggle culling mode;no restriction;toggle
 +n;ctrl=views/lighttable/toggle culling dynamic mode
@@ -38,30 +45,60 @@
 +7=views/thumbtable/color label;yellow
 +8=views/thumbtable/color label;green
 +9=views/thumbtable/color label;blue
-# C and R crop / Q remove: the buttons of the Edit panel, so the tool takes over the column
+# C crop / H and Q remove / M masking: the icons of the Edit panel, so the tool takes over
+# the column. H was darktable's list of keys, M its map, L its Library (G)
 -c=iop/crop
 ~r=iop/crop
 ~q=iop/retouch
+~r=lua/lightroom tool crop
+-h=global/show accels window
+-m=global/switch views/map
 +c=lua/lightroom tool crop
-+r=lua/lightroom tool crop
++h=lua/lightroom tool remove
 +q=lua/lightroom tool remove
++m=lua/lightroom tool masking
+# B, L, R a new brush, linear or radial mask / Shift+C, Shift+I by color or brightness
+-b=global/panels/collapsing controls
+-l=global/switch views/lighttable
++b=lua/lightroom mask brush
++l=lua/lightroom mask linear
++r=lua/lightroom mask radial
++c;shift=lua/lightroom mask color
++i;shift=lua/lightroom mask luminance
+# [ and ] smaller or larger brush, mask or spot. They rotated the photo, see Ctrl+[ below
+-bracketleft=iop/flip/rotate 90 degrees CCW
+-bracketright=iop/flip/rotate 90 degrees CW
++bracketleft=views/darkroom/decrease brush size
++bracketright=views/darkroom/increase brush size
 # Enter applies the crop: darktable commits a crop when the crop module loses focus.
 # The Edit panel notices and brings the sliders back. Not bound to the panel itself:
 # plugin keys apply in every view, and Enter would stop selecting photos in the Library
 +Return=iop/crop;focus;off
 +KP_Enter=iop/crop;focus;off
-# J clipping warning (moved from O) / O crop guide overlay (moved from G)
+# J clipping warning (moved from O) / O the mask while masking, otherwise the guide lines
 +j=views/darkroom/overexposed/toggle
-+o=views/darkroom/guide lines/toggle
-# Z 1:1 zoom toggle
+~o=views/darkroom/guide lines/toggle
++o=lua/lightroom overlay
+# Space and Z zoom / arrows the next and previous photo in Edit
+-space=views/darkroom/image forward
+-Left=views/darkroom/move/horizontal;down
+-Right=views/darkroom/move/horizontal;up
++space=views/darkroom/zoom close-up
 +z=views/darkroom/zoom close-up
++Left=views/darkroom/image back
++Right=views/darkroom/image forward
+# I info / K keywords. I showed file details on the photos in the grid
+-i=views/lighttable/show infos
++i=lua/lightroom info
++k=lua/lightroom keywords
 # Ctrl+Shift+Z redo
 +z;shift;ctrl=views/darkroom/redo
 +z;shift;ctrl=views/lighttable/redo
 # Ctrl+' virtual copy
 +apostrophe;ctrl=lib/image/duplicate
 +apostrophe;ctrl=views/thumbtable/duplicate image
-# Ctrl+Shift+E export
+# Shift+E and Ctrl+Shift+E export
++e;shift=lib/export/start export
 +e;shift;ctrl=lib/export/start export
 # \ before/after (compares with the last snapshot; see auto_snapshot plugin)
 +backslash=lib/snapshots/toggle last snapshot
@@ -76,19 +113,28 @@
 +v;shift;ctrl=lib/copy_history/paste
 +v;ctrl;alt=views/thumbtable/paste history parts
 +v;ctrl;alt=lib/copy_history/selective paste...
-# Ctrl+U Auto Tone: the basic+ panel's auto (a Lua shortcut action)
+# Shift+A and Ctrl+U Auto: the Edit panel's button
++a;shift=lua/lightroom basic+ auto
 +u;ctrl=lua/lightroom basic+ auto
-# Ctrl+Shift+R Reset: both ask first (ask_before_discard). Edit: the history
+# Ctrl+R and Ctrl+Shift+R Reset: both ask first (ask_before_discard). Edit: the history
 # module's reset; Library: the history stack module's "discard history".
 # (Not views/thumbtable/discard history: that one discards without asking.)
 # darktable's right-panel toggle moves from Ctrl+Shift+R to F8 (Lightroom's key)
 -r;shift;ctrl=global/panels/right
+-r;ctrl=views/lighttable/toggle culling restricted
++r;ctrl=lib/history;reset
++r;ctrl=lib/copy_history/discard history
 +r;shift;ctrl=lib/history;reset
 +r;shift;ctrl=lib/copy_history/discard history
-# F6 filmstrip / F7 left panel / F8 right panel, like Lightroom
+# / and F6 filmstrip / P and F7 left column / F8 right column
+-p=global/switch views/print
++slash=global/panels/filmstrip and timeline
 +F6=global/panels/filmstrip and timeline
++p=global/panels/left
 +F7=global/panels/left
 +F8=global/panels/right
+# Ctrl+Alt+F the photo in a second window
++f;ctrl;alt=views/darkroom/second window
 # Ctrl+[ / Ctrl+] rotate left / right: Edit (orientation module) and Library
 +bracketleft;ctrl=iop/flip/rotate 90 degrees CCW
 +bracketright;ctrl=iop/flip/rotate 90 degrees CW

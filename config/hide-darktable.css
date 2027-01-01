@@ -1,33 +1,171 @@
 /* darktable-light: Masking in the Edit panel works darktable's mask tools for you.
    They have to stay in the window, so this makes their panel invisible and as small
-   as possible instead of closing it. Delete this block to get darktable's mask panel back. */
-.dt_masks_host_header,
-#masks-host-content
+   as possible instead of closing it. Delete this block to get darktable's mask panel back.
+
+   The same goes for everything else Lightroom doesn't have: it stays in the window,
+   because its keys and commands only work there. These rules look at darktable's top bar
+   (#top-hinter). While it is hidden, the box with the photo is the first one in the
+   window's grid, and darktable's buttons and panels are invisible. ctrl+h or "Show all
+   darktable panels" brings the top bar back, and everything else with it.
+
+   scripts/apply.py fills in the words in capitals: HIDDEN are the columns while the top
+   bar is hidden, PANELS the panels that are "hidden" in config/layout.conf, and ICONS the
+   pictures in lua/lightroom/icons. */
+
+/* ---- colors: nearly black around the photos ---- */
+@define-color darkroom_bg_color #1b1b1b;
+@define-color darkroom_preview_bg_color #1b1b1b;
+@define-color lighttable_bg_color #1b1b1b;
+@define-color lighttable_preview_bg_color #1b1b1b;
+@define-color filmstrip_bg_color #1b1b1b;
+@define-color thumbnail_bg_color #1f1f1f;
+@define-color thumbnail_bg50_color #1f1f1f;
+@define-color thumbnail_selected_bg_color #4a4a4a;
+@define-color thumbnail_hover_bg_color #343434;
+@define-color thumbnail_font_color #a8a8a8;
+@define-color thumbnail_fg_color #a8a8a8;
+@define-color thumbnail_hover_fg_color #f1f1f1;
+
+/* ---- invisible, and as small as possible ---- */
+/* darktable's buttons under the photo, and its settings icons above it */
+grid > box:first-child > #footer-toolbar > box > *:not(.dt_lib_lightroom_bar_left):not(.dt_lib_lightroom_bar_center):not(.dt_lib_lightroom_bar_right):not(.dt_lib_lightroom_bar_more),
+grid > box:first-child > #footer-toolbar > box > *:not(.dt_lib_lightroom_bar_left):not(.dt_lib_lightroom_bar_center):not(.dt_lib_lightroom_bar_right):not(.dt_lib_lightroom_bar_more) *,
+grid > box:first-child > #header-toolbar > box:last-child,
+grid > box:first-child > #header-toolbar > box:last-child *,
+/* with darktable's top bar: our buttons under the photo, except "..." */
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_left,
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_left *,
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_center,
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_center *,
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_right,
+#top-hinter ~ box > #footer-toolbar .dt_lib_lightroom_bar_right *,
+/* the titles of our own bars and of the Edit panel */
+#footer-toolbar .dt_lib_lightroom_bar_left #module-header,
+#footer-toolbar .dt_lib_lightroom_bar_left #module-header *,
+#footer-toolbar .dt_lib_lightroom_bar_center #module-header,
+#footer-toolbar .dt_lib_lightroom_bar_center #module-header *,
+#footer-toolbar .dt_lib_lightroom_bar_right #module-header,
+#footer-toolbar .dt_lib_lightroom_bar_right #module-header *,
+#footer-toolbar .dt_lib_lightroom_bar_more #module-header,
+#footer-toolbar .dt_lib_lightroom_bar_more #module-header *,
+.dt_lib_lightroom_basic_plus #module-header,
+.dt_lib_lightroom_basic_plus #module-header *,
+/* darktable's mask panel, and the one module on the "empty" page of the module list
+   (TOOLS in scripts/apply.py) */
+HIDDEN .dt_masks_host_header,
+HIDDEN .dt_masks_host_header *,
+HIDDEN #masks-host-content,
+HIDDEN #masks-host-content *,
+HIDDEN .dt_iop_rasterfile,
+HIDDEN .dt_iop_rasterfile *,
+/* the two icons on every panel's title, and "JPEG" on the photos */
+HIDDEN #module-header button,
+grid > box:first-child #thumb-ext,
+grid > box:first-child:not(#top-hinter) ~ * #thumb-ext,
+/* darktable's messages about its own modules ("crop: show, on"), at the top of the photo.
+   Only the photo on the screen: then one of them is the only answer to the keys 1 to 5 */
+grid > box:first-child:not(:last-child) .top .dt_messages,
+PANELS
 {
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
   opacity: 0;
+  font-size: 0;
 }
-.dt_masks_host_header,
-.dt_masks_host_header *,
-#masks-host-content,
-#masks-host-content *
+/* the room darktable keeps for its mask panel: as dark as the rest of the column */
+HIDDEN .dt_lib_masks_flexi_host .dt_plugin_ui
 {
-  min-height: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
+  background: none;
+}
+/* darktable draws the text in these itself, and can't with size 0 */
+HIDDEN .dt_masks_host_header *,
+HIDDEN #masks-host-content *,
+HIDDEN .dt_iop_rasterfile *
+{
   font-size: 1px;
 }
-/* The one module on the "empty" page of the module list (TOOLS in scripts/apply.py). */
-.dt_iop_rasterfile { opacity: 0; }
-.dt_iop_rasterfile,
-.dt_iop_rasterfile *
+/* an input field keeps the height of its icons: 16 pixels */
+grid > box:first-child > #footer-toolbar > box > *:not(.dt_lib_lightroom_bar_left):not(.dt_lib_lightroom_bar_center):not(.dt_lib_lightroom_bar_right):not(.dt_lib_lightroom_bar_more) spinbutton,
+HIDDEN #modules-tabs entry
 {
-  min-height: 0;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-  font-size: 1px;
+  margin-top: -8px;
+  margin-bottom: -8px;
 }
+
+/* ---- large photos have no frame. Compare: only the photo you clicked, which gets the
+   stars and labels ---- */
+.dt_fullview #thumb-main:selected #thumb-image,
+.dt_fullview.dt_act_on_hover #thumb-main:hover #thumb-image,
+.dt_fullview.dt_act_on_selection .dt_culling_selected#thumb-main #thumb-image
+{
+  border-color: transparent;
+}
+.dt_fullview.dt_act_on_selection .dt_culling_selected#thumb-main:not(:only-child) #thumb-image
+{
+  border-color: #d8d8d8;
+}
+
+/* ---- the box with name and stars on a large photo, while the mouse is on it: dark ---- */
+.dt_overlays_hover_block #thumb-image:hover #thumb-bottom
+{
+  background-color: alpha(#1b1b1b, 0.75);
+}
+
+/* ---- panel titles in the size of the other text ---- */
+#left #module-header label,
+#right #module-header label
+{
+  font-size: 0.85em;
+}
+
+/* ---- the bar under the photo and the strip beside the sliders ---- */
+.dt_lib_lightroom_bar_left,
+.dt_lib_lightroom_bar_left *,
+.dt_lib_lightroom_bar_center,
+.dt_lib_lightroom_bar_center *,
+.dt_lib_lightroom_bar_right,
+.dt_lib_lightroom_bar_right *,
+.dt_lib_lightroom_bar_more,
+.dt_lib_lightroom_bar_more *,
+#lr_strip,
+#lr_strip *
+{
+  background-color: transparent;
+}
+#lr_icons button,
+#lr_texts button
+{
+  min-height: 1.35em;
+  margin: 0;
+  padding: 0.3em;
+  border: none;
+  border-radius: 0.25em;
+  box-shadow: none;
+}
+#lr_icons button
+{
+  min-width: 1.35em;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 1.35em 1.35em;
+}
+#lr_icons button label { font-size: 0; }
+#lr_texts button { padding: 0.3em 0.6em; }
+#lr_icons button:hover,
+#lr_texts button:hover
+{
+  background-color: alpha(white, 0.12);
+}
+#lr_strip #lr_icons { margin-bottom: 0.8em; }
+#lr_bar #lr_icons,
+#lr_bar #lr_texts
+{
+  margin: 0 0.4em;
+}
+ICONS
 /* darktable-light: end */

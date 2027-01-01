@@ -19,10 +19,10 @@
     closing()         for other questions that need an open view: call it right before them
 
   When darktable closes, nobody answers a plugin's calls properly any more. A call then can
-  crash it, because there is no open view, or keep it from leaving the open view, which ends
-  in a crash too. Either way the settings of this session are lost (R22 there). So darktable
-  waits a moment, in the event at the end of this file, until the jobs have finished or reached
-  their next nap. After that no job gets a turn, and one that isn't done ends at its next step.
+  crash it, because there is no open view, or keep it from leaving the open view: the last
+  edits and the settings of this session are lost (R22 there). So darktable waits a moment, in
+  the event at the end of this file, until the jobs have finished or reached their next nap.
+  After that no job gets a turn, and one that isn't done ends at its next step.
 
   Not a plugin: darktable's script manager leaves files in a folder named lib alone.
 ]]

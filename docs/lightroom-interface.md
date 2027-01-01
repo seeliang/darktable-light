@@ -1,37 +1,41 @@
 # Lightroom-style interface
 
-darktable's layout already matches Lightroom's Develop module:
+What darktable looks like after `install.cmd`, which keys it has, and how to change that. It follows the **newer Lightroom app**, not Lightroom Classic.
 
-- histogram at the top right;
-- editing modules on the right;
-- navigator, snapshots and history on the left;
-- filmstrip at the bottom.
+## The window
 
-What differs is how the modules are organised, the keyboard shortcuts, and a few behaviours. This setup changes those. Apply it with `scripts/apply.py --only lightroom,plugins`.
-
-## Layout (`config/layout.conf`, `--only layout`)
-
-The layout follows the **newer Lightroom app**, not Lightroom Classic. Spec and reasons: [specs/001-lightroom-layout](../specs/001-lightroom-layout/spec.md).
-
-| | Left column | Right column |
+| Place | Library | Edit |
 |---|---|---|
-| **Library** | Add photos, All photos (also by folder and date), Albums, Deleted | Presets, Info, Keywords, export, Denoise, actions on selection, external editors |
-| **Edit** | Albums, Deleted, Versions, Info, Keywords, history, Denoise, export | histogram, the Edit panel, the tools |
+| **Left** | Add photos, All photos (also by folder and date), Albums, Deleted | Albums, Deleted, Denoise, Export. Versions, Keywords, Info and History open here when you press their icon |
+| **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
+| **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, reject; Copy settings, Paste; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, reject; Copy settings, Paste; Fit / 100%; filmstrip |
 
-In Lightroom, Info, Keywords and Versions are on the right in Edit too. darktable only allows its own panels in the left column there.
+- **The buttons change** the selected photos in the Library, and the open photo in Edit. In **Compare**, click on one of the photos first: it gets a frame, and the buttons change that one.
+- **The same star or label again** takes it off.
+- **Filter** opens darktable's filter bar above the photos. The button stays lit while a filter hides photos.
+- **Under each photo** are its file name and stars. New photos have no star; darktable gives them one.
+- **One click** in Edit's filmstrip opens a photo, after darktable's double-click delay. Ctrl+click selects several. Preferences > lua options > *one click opens a photo in Edit* turns that off.
+- **The filmstrip stays put:** it only scrolls when the open photo would be out of view.
 
-**Hidden in Library:** selection, history stack, metadata editor, geotagging, collection filters, recently used collections, scripts, and the timeline (the bottom strip; **F6** shows it).
-**Hidden in Edit:** navigation preview, snapshots, color picker, module order.
+What is different from Lightroom, with reasons: [the window's specification](../specs/002-lightroom-window/spec.md#differences-from-lightroom-with-reasons).
 
-**To get them back:** click **Show all darktable panels** at the bottom left (panel *Layout*). It works per view, needs no restart, and is remembered. Click again to hide them. The *module order* panel stays hidden, because showing and hiding it can crash darktable 5.8.
+## What is hidden, and how to show it
 
-**All darktable modules in Edit:** the menu next to the module tabs → preset *lightroom-like*. *lightroom-tools* goes back to the short list. Modules in use on the open photo are always listed under the power button.
+**"…" > Show all darktable panels** brings everything back, without a restart. The same button hides it again. Library and Edit each remember it. **Ctrl+H** does the same until you change views, and works even if these plugins don't run.
 
-**One click:** in the Library, keys and buttons apply to the photo you clicked, not the one under the mouse (`plugins/lighttable/act_on=false`). In Edit, one click in the strip opens a photo, after darktable's double-click delay; Ctrl+click selects several. Preferences → lua options → *one click opens a photo in Edit* turns that off.
+| Hidden in | What |
+|---|---|
+| Both views | darktable's logo, view switch, filter and sort bar, settings icons, its buttons and messages around the photo, the triangles at the window's edges, the two icons on each panel's title, the file type on the photos |
+| Library | The panels for selecting, history, metadata, geotagging, filters, recent collections and scripts. The timeline: **F6** |
+| Edit | Navigation preview, snapshots, color picker, the list of modules |
 
-**The strip stays put:** opening a photo doesn't move it to the middle of the strip (`filmstrip/ui/auto_scroll=false`). The strip scrolls only when the photo would be out of view.
+- **Other views** (map, print, slideshow, tethering) look like darktable. To get there: show all panels in the Library, then use the menu at the top right.
+- **More modules in Edit:** show all panels, then choose the preset *lightroom-like* in the menu next to the module tabs. *lightroom-tools* is the short list.
+- **Preferences:** "…" > *Darktable's preferences*.
+- **If a part of these plugins doesn't start**, darktable's own bars come back by themselves within 15 seconds.
+- **Always hidden:** the panel for the order of the modules, because showing and hiding it can crash darktable 5.8.
 
-To change the layout, edit `config/layout.conf` and run the script again.
+To change what is hidden, edit `config/layout.conf` and run `install.cmd` again.
 
 ## All modules in tabs: preset `lightroom-like`
 
@@ -73,7 +77,7 @@ Not the default since 2026-12-31: `lightroom-tools` is (crop, retouch, rotate an
 To change the layout, edit `QAP` and `GROUPS` in `scripts/apply.py` and run it again.
 
 - **Module names:** the internal names are the plugin DLL names in `<darktable>\lib\darktable\plugins\lib<name>.dll`.
-- **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`). A section exists only where the module's code declares one: AgX Whites/Blacks are `agx/white relative exposure` / `agx/black relative exposure`, and only the auto-tune picker is `agx/exposure range/auto tune levels`. darktable's own presets list some IDs (`strings lib/darktable/plugins/lighttable/libmodulegroups.dll`); for others, check the module's source or run `tests/run-probe.sh`.
+- **Widget IDs:** quick-panel entries are `module/widget`, or `module/section/widget` for modules that group their sliders into sections, as AgX does (`agx/curve/contrast`). A section exists only where the module's code declares one: AgX Whites/Blacks are `agx/white relative exposure` / `agx/black relative exposure`, and only the auto-tune picker is `agx/exposure range/auto tune levels`. darktable's own presets list some IDs (`strings lib/darktable/plugins/lighttable/libmodulegroups.dll`); for others, check the module's source or run `tests/run.sh basic_plus`.
 
 ### Tone mapper: AgX instead of sigmoid
 
@@ -102,54 +106,90 @@ By default darktable's scope module (top right) shows a **waveform** on a logari
 
 Compared with Lightroom:
 
-- **Switching scopes:** hover over the histogram to get buttons for the scope type, linear/log, and the R/G/B channels. Ctrl+scroll over it changes its height.
+- **Switching scopes:** hover over the histogram to get buttons for the scope type, linear/log, and the R/G/B channels. Ctrl+scroll over it changes its height. Ctrl+Shift+H hides it.
 - **Drag to adjust:** dragging in the histogram adjusts the **exposure** module. The left part changes the black level and the right part changes exposure. Lightroom's five zones (blacks, shadows, exposure, highlights, whites) don't exist; use the sliders instead.
 - **Clipping indicators:** there are no clipping triangles. Press **J** for the clipping overlay on the image, or Shift+O for raw clipping.
-- **Exposure info:** shutter, aperture, focal length and ISO appear in the info line under the image (`plugins/darkroom/image_infos_position=bottom`), not under the histogram.
+- **Exposure info:** shutter, aperture, focal length and ISO are in the Info panel (**I**), not under the histogram. darktable's own line with them is under the photo with *Show all darktable panels* (`plugins/darkroom/image_infos_position=bottom`).
 
 ## Keyboard shortcuts (`config/shortcuts-lightroom.txt`)
 
-| Key | Action | Note |
-|---|---|---|
-| G | library grid (lighttable) | darktable used G for guide lines (now O) |
-| E | Edit (darkroom) | the newer Lightroom app's key |
-| D | single photo (full preview) | hold F for the same |
-| Ctrl+1 … Ctrl+6 | fold or unfold Light, Color, Effects, Detail, Optics, Geometry | Edit |
-| X | reject | darktable used R; X used to be culling (now N) |
-| 0–5 | star rating | darktable default |
-| 6 7 8 9 | red, yellow, green, blue label | F1–F5 still work |
-| N | culling, Lightroom's Survey / Compare | |
-| C / R | crop | C is the newer Lightroom app's key |
-| Enter | apply the crop | Closes the Crop tool too. darktable commits a crop when the module loses focus, so Enter is bound to `iop/crop;focus;off`. Pressing R again or clicking another module also applies it |
-| Q | Remove (retouch) | |
-| J | clipping warning | darktable used O |
-| O | crop guide overlay | |
-| Z | toggle 1:1 zoom | |
-| Ctrl+Z / Ctrl+Shift+Z | undo / redo | Ctrl+Y also redoes |
-| Ctrl+C / Ctrl+V | copy / paste all edits | darktable default |
-| Ctrl+Shift+C | copy settings: dialog to pick which modules | darktable default; same as Lightroom's Copy Settings |
-| Ctrl+Shift+V | paste settings straight away | like Lightroom's Paste Settings. darktable had the "paste parts" dialog here |
-| Ctrl+Alt+V | paste with a dialog to pick which modules | moved from Ctrl+Shift+V. Lightroom uses this key for *paste from previous*, which darktable doesn't have |
-| Ctrl+' | virtual copy (duplicate) | Ctrl+D also works |
-| Ctrl+Shift+E | export | Ctrl+E also works |
-| Ctrl+Shift+I | import | darktable default |
-| \ | before / after | compares with the last snapshot (see auto_snapshot) |
-| Tab | hide panels | darktable default |
-| Ctrl+U | Auto: the Edit panel's *Auto* | Edit. A Lua shortcut the panel registers (`lua/lightroom basic+ auto`) |
-| Ctrl+Shift+R | Reset: clear the edit history | Edit: the history module's reset; Library: history stack's *discard history*. Both ask first (`ask_before_discard`), and Ctrl+Z undoes it. Not `views/thumbtable/discard history`, which discards without asking |
-| F6 / F7 / F8 | hide filmstrip / left panel / right panel | Lightroom's keys. darktable's right-panel toggle moved here from Ctrl+Shift+R; Ctrl+Shift+L / B / T still work |
-| Ctrl+[ / Ctrl+] | rotate 90° left / right | Edit: orientation module; Library: the selected photos |
-| Y | before / after | same as `\` |
-| Delete | move to the Deleted group | Edit: the open photo, then the next one opens; Library: the selected photos. See [deleted-group.md](deleted-group.md) |
-| V | black & white on / off | Edit. basic+'s switch. darktable's live view (tethered shooting) had this key |
+They work as in Lightroom, and never while you type in a text field. Many of them, such as E, G and C, only start to work a few seconds after darktable has opened.
 
-**Not mapped:** W (Lightroom's white balance picker) stays darktable's full preview; P / U (pick / unflag) have no darktable counterpart, since darktable uses stars and reject. All the action paths above were checked in a test darktable (Ctrl+U and rotate triggered; none logged as "not found").
+**Everywhere**
 
-**No mouse copy / paste:** a Ctrl- or Shift-right-click on a thumbnail can't be a shortcut. darktable only treats a mouse click as a shortcut while a normal (non-modifier) key is held down, e.g. hold C and right-click (`dt_shortcut_dispatcher` in `src/gui/accelerators.c`). Every other click goes to the thumbnail. darktable has no right-click menu on thumbnails, and Lua can't see clicks there, so the keyboard shortcuts above are the way.
+| Key | What it does |
+|---|---|
+| G | The grid, from Edit, Detail or Compare |
+| E | Library: open the photo in Edit. Edit: back to the sliders |
+| D | Detail: one photo, large (Library) |
+| Alt+C, N | Compare the selected photos (Library) |
+| F | Only the photo, on the whole screen. F again brings everything back |
+| 0 to 5 | Stars |
+| 6, 7, 8, 9 | Red, yellow, green, blue label. F1 to F5 also work |
+| X | Reject |
+| Delete | Move to [Deleted](deleted-group.md) |
+| Ctrl+A | Select all photos (Library) |
+| Ctrl+C, Ctrl+V | Copy and paste the edits |
+| Ctrl+Shift+C | Choose which edits to copy |
+| Ctrl+Shift+V | Paste the edits |
+| Ctrl+Alt+V | Choose which edits to paste |
+| Ctrl+' | Virtual copy. Ctrl+D also works |
+| Ctrl+[, Ctrl+] | Rotate left, right |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo. Pasted edits take Ctrl+Z twice in Edit |
+| Ctrl+R, Ctrl+Shift+R | Reset the edits. It asks first, and Ctrl+Z undoes it |
+| Shift+E, Ctrl+Shift+E | Export |
+| Ctrl+Shift+I | Copy photos from a camera or card and add them (Library) |
+| P or F7, F8 | Left, right column |
+| / or F6 | Filmstrip |
+| Tab | All columns and bars |
 
-**Removing defaults:** darktable re-adds any default binding that's simply missing from `shortcutsrc`. A removed default has to be written as `key=disabled;action`, which `apply.py` does for each `-` line.
+**In Edit**
 
-**No pick flag:** darktable has no Lightroom-style pick (P). Use ratings or colour labels instead.
+| Key | What it does |
+|---|---|
+| Shift+A, Ctrl+U | Auto |
+| V | Black & white |
+| C | Crop. Enter applies it |
+| H, Q | Remove |
+| M | Masking |
+| B, L, R | New brush, linear or radial mask |
+| Shift+C, Shift+I | New mask by color or brightness |
+| O | While masking: show the mask. Otherwise: guide lines |
+| [, ] | Smaller or larger brush, mask or spot |
+| Ctrl+1 to Ctrl+5, Ctrl+7 | Open or close Light, Color, Effects, Detail, Optics, Geometry |
+| I, K | Info, Keywords |
+| Space, Z | Fit or 100% |
+| Left, right arrow | Previous, next photo. Backspace also goes back |
+| \\, Y | Before and after |
+| J | Clipping warning |
+| Ctrl+Alt+F | The photo in a second window |
+
+**darktable keys that do something else now**
+
+| darktable's key | New place |
+|---|---|
+| C, E (crop, exposure) | C and the slider in the Edit panel |
+| D (Edit), L (Library) | E, G |
+| F (large photo) | D, or hold W |
+| G (guide lines), O (clipping) | O, J |
+| R (reject), X (compare) | X, N |
+| Shift+X, Ctrl+X (other ways to compare) | Shift+N, Ctrl+N |
+| Ctrl+Shift+V (choose what to paste) | Ctrl+Alt+V |
+| [, ] (rotate) | Ctrl+[, Ctrl+] |
+| Space (next photo) | Right arrow |
+| Arrows (move the enlarged photo) | drag it with the mouse |
+| Ctrl+Shift+R (right column) | F8 |
+| H (list of keys) | "…" > *Darktable's preferences* > shortcuts |
+| M, P (map, print) | "…" > *Show all darktable panels*, then the menu at the top right |
+| B (triangles at the edges) | they come with *Show all darktable panels* |
+| I (details on the photos) | the Info panel |
+| Ctrl+R (compare only selected photos) | a button under the photos, with *Show all darktable panels* |
+| V (live view while tethering) | the button in that view |
+| Delete (remove from the library) | the *Actions on selection* panel. In Edit, a right-click removes a mask's shape |
+
+**Not possible:** P as Lightroom's pick flag, because darktable has none: use stars. Copying and pasting edits with the mouse: darktable has no menu on the photos.
+
+**For changing them:** darktable puts back every key of its own that is simply deleted. `apply.py` writes `key=disabled;action` instead, one for each `-` line. Commands that only exist in one view can share a key with one of the other view.
 
 ## Plugins (`config/plugins.conf`)
 
@@ -161,7 +201,17 @@ darktable plugins are Lua scripts. About 80 come with the install in `<darktable
 | apply_camera_style (**off** since 2026-12-27) | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. Switched off because the bundled camera styles switch filmic on but predate AgX, so with the AgX workflow every photo ends up with two tone mappers (found 2026-12-27: 249 of 252 photos). Use basic+'s tone mapper switch to keep one |
 | OpenInExplorer | "Show in Explorer". |
 | ext_editor | "Edit in…" for Photoshop, GIMP and others. Set the editor paths in its panel. |
-| lightroom basic+ (this repo, `config/panel.conf`) | Lightroom's Basic (with a tone mapper switch), Tone Curve, HSL / Color, Color Grading, Detail, Lens Corrections, Effects and Calibration in one foldable panel in darkroom's right column. See [basic-plus.md](basic-plus.md). |
+
+This project's own plugins, in the folder *lightroom*:
+
+| Plugin | What it does |
+|---|---|
+| lightroom basic+ | The Edit panel: sliders, icons at the right edge, Crop, Remove, Masking. See [basic-plus.md](basic-plus.md) |
+| lightroom bar | The buttons under the photos |
+| lightroom layout | Full screen, *Show all darktable panels*, one click in the filmstrip |
+| lightroom guard | Brings darktable's own bars back if one of the three above doesn't run |
+| lightroom collections | [Albums](collections-export.md) |
+| lightroom deleted | [Deleted](deleted-group.md) |
 
 Also worth a look:
 
@@ -195,6 +245,8 @@ darktable's labels come from language files. `scripts/lightroom-names.py` builds
 
 **Install / switch:** `apply.py --only names` builds the file into `share\locale\en@lightroom\` in darktable's program folder and selects it. darktable 5.8 stores the interface language in **`darktablerc-common`**, not `darktablerc`. To go back: Preferences → general → interface language → the default, or *en@truecase* for sentence case without renames. A darktable update can replace `share/locale`, so run `--only names` again afterwards.
 
-## Theme / 4K
+## Colors and size
 
-The theme and font size are in **Preferences → general** and stored in `darktablerc-common` (`ui_last/theme`, `font_size`, `use_system_font`). The theme is `darktable-elegant-grey`, which is close to Lightroom's grey.
+- **Colors:** darktable's theme `darktable-elegant-darker` with closer rows, from `config/theme.conf`. `config/hide-darktable.css` adds Lightroom's nearly black background around the photos, and goes into darktable's `user.css`.
+- **Size:** "…" > *Darktable's preferences* > general > font size. The buttons and icons grow with it, and with the size set in Windows.
+- **Another theme:** choose it in the same place. The next `install.cmd` sets this one again.

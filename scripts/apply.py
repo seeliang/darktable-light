@@ -29,12 +29,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 CONF = REPO / "config"
 VERSION = "5.8"                 # the darktable this is made for
+SMALL_SCREEN = 1000             # lower than this, the Edit panel can't show two open sections
+LAPTOP_SCREEN = 800             # lower than this, its longest pages need some of the histogram's room
 DEFAULT_PARTS = "lightroom,plugins,panel,layout,names"
-LUA_FILES = ("basic_plus.lua", "collections.lua", "deleted.lua", "layout.lua")
-LUA_FOLDERS = {"lib": "*.lua"}        # used by them
+LUA_FILES = ("bar.lua", "basic_plus.lua", "collections.lua", "deleted.lua", "guard.lua", "layout.lua")
+LUA_FOLDERS = {"lib": "*.lua", "icons": "*.svg"}        # used by them
 BACKED_UP = ("darktablerc", "darktablerc-common", "shortcutsrc", "data.db", "user.css")
 RECORD = "darktable-light.json"
-OUR_KEYS = re.compile(r"/lightroom_(basic_plus|collections|deleted|layout)|^lua/script_manager/lightroom/")
+OUR_KEYS = re.compile(r"/lightroom_(bar|basic_plus|collections|deleted|guard|layout)|^lua/script_manager/lightroom/")
 PRESET = "lightroom-like"
 SEP = chr(0xAB39)  # "ꬹ", the separator darktable uses inside module-group presets
 
@@ -48,7 +50,7 @@ QAP = [
     "exposure/exposure", "agx/curve/contrast",
     "contrastntexture/highlights", "contrastntexture/shadows",
     # whites/blacks have no section (checked in darktable 5.8 src/iop/agx.c and
-    # with tests/run-probe.sh); only the auto-tune picker sits in "exposure range"
+    # with tests/run.sh basic_plus); only the auto-tune picker sits in "exposure range"
     "agx/white relative exposure",                 # ~ Whites
     "agx/black relative exposure",                 # ~ Blacks
     "agx/exposure range/auto tune levels",         # ~ Auto for whites/blacks
@@ -97,11 +99,16 @@ def preset_params(groups=GROUPS, quick=QAP):
 
 
 def read_conf(path):
+    """key=value lines. {a,b} in a key stands for one line each; key? is for set_rc"""
+    def expand(key):
+        m = re.search(r"\{([^{}]*)\}", key)
+        return [key] if not m else [k for one in m[1].split(",") for k in expand(key[:m.start()] + one + key[m.end():])]
+
     out = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip() and not line.lstrip().startswith("#"):
-            k, v = line.split("=", 1)
-            out[k] = v
+            key, v = line.split("=", 1)
+            out.update(dict.fromkeys(expand(key), v))
     return out
 
 
@@ -132,6 +139,13 @@ def find_darktable():
         if (folder / "share" / "locale").is_dir():
             return folder, None
     return None, None
+
+
+def screen_height():
+    """of the main screen, without Windows' scaling (1080 pixels at 150 % are 720), or 0"""
+    out = run("powershell.exe", "-NoProfile", "-Command",
+              "Add-Type -A System.Windows.Forms; [Windows.Forms.Screen]::PrimaryScreen.Bounds.Height")
+    return int(out) if out.strip().isdigit() else 0
 
 
 def check_closed(cfg):
@@ -190,9 +204,19 @@ class Record:
 
 
 def set_rc(cfg, values, record, name="darktablerc"):
-    record.rc(cfg / name, values)
+    """"key?" is only set if it has no value yet, and "key?180" also if darktable's own 180 is
+    still there and we never changed it"""
     rc = cfg / name
     lines = rc.read_text(encoding="utf-8").splitlines() if rc.exists() else []
+    there = dict(l.split("=", 1) for l in lines if "=" in l)
+    changed = record.data["rc"].get(name, {})
+
+    def wanted(key):
+        k, ask, own = key.partition("?")
+        return not ask or k not in there or (own and there[k] == own and k not in changed)
+
+    values = {k.partition("?")[0]: v for k, v in values.items() if wanted(k)}
+    record.rc(rc, values)
     seen = set()
     for i, line in enumerate(lines):
         k = line.split("=", 1)[0]
@@ -269,7 +293,24 @@ def install_panel(cfg):
         (dst / folder).mkdir(exist_ok=True)
         for f in (REPO / "lua" / "lightroom" / folder).glob(files):
             shutil.copy2(f, dst / folder / f.name)
-    return read_conf(CONF / "panel.conf")
+    rc = read_conf(CONF / "panel.conf")
+    height = screen_height()
+    if 0 < height < SMALL_SCREEN:
+        rc["lua/lightroom_basic_plus/solo_off?"] = "FALSE"     # "one section at a time"
+    if 0 < height < LAPTOP_SCREEN:
+        rc["plugins/darkroom/histogram/graphheight?180"] = "140"
+    return rc
+
+
+def read_layout():
+    """config/layout.conf: (view, panel) -> (state, position or None)"""
+    rules = {}
+    for key, rule in read_conf(CONF / "layout.conf").items():
+        state, pos = (x.strip() for x in rule.split(",")[:2])
+        if state not in ("open", "folded", "hidden", "off"):
+            sys.exit(f"layout.conf: {key.strip()}: unknown state '{state}'")
+        rules[tuple(key.strip().split("/"))] = state, None if pos == "-" else int(pos)
+    return rules
 
 
 def install_layout(cfg):
@@ -279,25 +320,43 @@ def install_layout(cfg):
     shutil.copy2(CONF / "layout.conf", dst / "layout.conf")
     shutil.copy2(REPO / "lua" / "lightroom" / "layout.lua", dst / "layout.lua")
     rc = read_conf(CONF / "layout-settings.conf")
-    for key, rule in read_conf(CONF / "layout.conf").items():
-        view, panel = key.strip().split("/")
-        state, pos = (x.strip() for x in rule.split(",")[:2])
-        if state not in ("open", "folded", "hidden"):
-            sys.exit(f"layout.conf: {key.strip()}: unknown state '{state}'")
+    for (view, panel), (state, pos) in read_layout().items():
         # darkroom keeps visibility and order per layout (0 = the normal one)
         base = f"plugins/{view}/" + ("0/" if view == "darkroom" else "") + panel
-        rc[base + "_visible"] = "FALSE" if state == "hidden" else "TRUE"
-        if pos != "-":
-            rc[base + "_position"] = str(int(pos))
-        if state != "hidden":
+        rc[base + "_visible"] = "FALSE" if state == "off" else "TRUE"
+        if pos is not None:
+            rc[base + "_position"] = str(pos)
+        if state != "off":
             rc[f"plugins/{view}/{panel}/expanded"] = "TRUE" if state == "open" else "FALSE"
-    # wide enough for the tool buttons, unless the user has set a width
-    now = cfg / "darktablerc"
-    if "darkroom/ui/0/right_size=" not in (now.read_text(encoding="utf-8") if now.exists() else ""):
-        rc["darkroom/ui/0/right_size"] = "410"
-    write_css(cfg, (CONF / "hide-darktable.css").read_text(encoding="utf-8"))
+    write_css(cfg, build_css())
     print(f"  layout: {dst / 'layout.conf'}, user.css")
     return rc
+
+
+def build_css():
+    """hide-darktable.css with the hidden panels and the icons filled in"""
+    while_hidden = "grid > box:first-child:not(#top-hinter) ~ overlay"     # darktable's top bar
+    panels = []
+    for (view, panel), (state, _) in read_layout().items():
+        if state == "hidden":
+            # some panels are hidden in Edit only. There they are in the left column,
+            # and in the Library at the right
+            one = "#modules-tabs" if panel == "modulegroups" else \
+                ("#left " if view == "darkroom" else "") + f".dt_lib_{panel}:not(.dt_module_expanded)"
+            panels += [f"{while_hidden} {one}", f"{while_hidden} {one} *"]
+    names = sorted(f.stem for f in (REPO / "lua" / "lightroom" / "icons").glob("*.svg"))
+    icons, lit = [], []
+    for n in names:
+        on = n.endswith("_on")
+        if not on and n + "_on" not in names:                 # no picture of its own: a lighter field behind it
+            lit.append(f"#lr_icons #lr_{n}_on")
+        ids = f"#lr_{n}" + ("" if on or n + "_on" in names else f", #lr_{n}_on")
+        icons.append(f'{ids} {{ background-image: url("lua/lightroom/icons/{n}.svg"); }}')
+    icons.append(",\n".join(lit) + " { background-color: alpha(white, 0.18); }")
+    css = (CONF / "hide-darktable.css").read_text(encoding="utf-8")
+    for word, text in (("PANELS", ",\n".join(panels)), ("ICONS", "\n".join(icons)), ("HIDDEN", while_hidden)):
+        css = re.sub(rf"\b{word}\b", lambda _: text, css)
+    return css
 
 
 def write_css(cfg, block):
@@ -348,10 +407,11 @@ def undo(cfg):
         sys.exit(f"nothing to undo: darktable-light isn't installed in {cfg}")
     data = json.loads(path.read_text(encoding="utf-8"))
     for name, keys in data["rc"].items():
-        rc, out, left = cfg / name, [], dict(keys)
+        rc, out = cfg / name, []
+        left = {k: v for k, v in keys.items() if not OUR_KEYS.search(k)}
         for line in rc.read_text(encoding="utf-8").splitlines() if rc.exists() else []:
             k = line.split("=", 1)[0]
-            if k not in keys and OUR_KEYS.search(k):           # written by the panels themselves
+            if OUR_KEYS.search(k):                             # only our panels use these
                 continue
             if k in keys:
                 if left.pop(k, None) is None:
@@ -450,7 +510,7 @@ def main():
         if "plugins" in parts:
             rc.update(read_conf(CONF / "plugins.conf"))
         if "layout" in parts:
-            set_rc(cfg, {"themes/usercss": "TRUE"}, record, "darktablerc-common")   # darktable reads user.css
+            set_rc(cfg, read_conf(CONF / "theme.conf"), record, "darktablerc-common")
         if "panel" in parts:
             rc.update(install_panel(cfg))
         if "layout" in parts:

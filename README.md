@@ -4,10 +4,11 @@ Makes [darktable](https://www.darktable.org) look and work like Adobe Lightroom.
 
 ![The Edit view](docs/images/edit.png)
 
+- **Lightroom's window:** dark, with the tool icons at the right edge, and views, filter, stars, labels and copy settings under the photo.
 - **Edit panel:** Light, Color, Effects, Detail, Optics and Geometry, with Lightroom's slider names, order and neutral positions.
 - **Masking:** brush, linear and radial gradients, color and luminance range, each with its own sliders.
 - **Albums**, with *Export all to JPG*. **Deleted** keeps photos until you empty it.
-- **Lightroom's keys**, such as E, G, C, V and Ctrl+1 to Ctrl+6, and one click to open a photo.
+- **Lightroom's keys**, such as E, G, C, H, M, F and Shift+A, and one click to open a photo.
 - **Everything else in darktable is hidden, not removed.** *Show all darktable panels* brings it back.
 
 It is a set of plugins and settings. The darktable program itself isn't changed, apart from one added language file with Lightroom's names.
@@ -52,13 +53,14 @@ Don't copy `data.db` back from a backup folder unless it is damaged: it also hol
 |---|---|
 | Add photos | **Library**, top left: *Add to library* |
 | Edit a photo | Select it and press **E**. **G** goes back to the grid |
-| Crop, remove spots, mask | The buttons at the top of the Edit panel, then *Done* |
+| Crop, remove spots, mask | The icons at the right edge, then *Done* |
 | Compare before and after | **\\** |
 | Export | **Export** panel, or *Export all to JPG* for an album |
-| Copy edits to other photos | **Ctrl+C**, then **Ctrl+Shift+V** |
-| Find a darktable tool that is hidden | *Show all darktable panels*, bottom left |
+| Copy edits to other photos | *Copy settings* under the photo, then select the others and *Paste* |
+| Find a darktable tool that is hidden | **"…"**, then *Show all darktable panels* |
+| Change darktable's preferences | **"…"**, then *Darktable's preferences* |
 
-All keys: [docs/lightroom-interface.md](docs/lightroom-interface.md#keyboard-shortcuts-configshortcuts-lightroomtxt).
+Point at a button to see its name and key. All keys, and where darktable's own went: [docs/lightroom-interface.md](docs/lightroom-interface.md#keyboard-shortcuts-configshortcuts-lightroomtxt).
 
 ## What is different from Lightroom
 
@@ -66,7 +68,8 @@ All keys: [docs/lightroom-interface.md](docs/lightroom-interface.md#keyboard-sho
 - **Masks:** no Subtract, and no one-click subject, sky or people. A mask has no Whites, Blacks, Curve, Texture, Clarity, Dehaze or Sharpness.
 - **No** panorama merge, generative remove or Lens Blur.
 - Library and Edit are two views, so switching takes a moment.
-- Versions, Info, Keywords and History are on the left in Edit.
+- Versions, Info, Keywords and History open at the left in Edit.
+- In Compare, click on a photo before you give it stars.
 
 What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). Slider by slider: [docs/lightroom-gaps.md](docs/lightroom-gaps.md).
 
@@ -76,8 +79,10 @@ What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). S
 |---|---|
 | "Please extract the ZIP file first" | You started `install.cmd` from inside the ZIP. Extract it, then start it from the new folder |
 | "darktable is open" | Close darktable and wait a few seconds: it can take a moment to finish |
-| Only darktable's own panels show | Run `install.cmd` again with darktable closed |
+| darktable closes or hangs while it starts | Start it again. darktable 5.8.0 did this now and then in our tests, also without this setup |
 | The X of the window doesn't close darktable | While one large photo is open in the Library, the first click only goes back to the grid. Click the X again |
+| darktable looks like darktable again | A part of this setup didn't start, so darktable's own bars came back. Run `install.cmd` again with darktable closed |
+| The Edit panel is cut off at the bottom | It doesn't scroll. Press **/** to hide the filmstrip or Ctrl+Shift+H to hide the histogram, or turn on **"…"** > *One section at a time* |
 | Photos open slowly | Keep them on this computer. Files in a cloud folder are downloaded first; make the folder available offline |
 | darktable is slow in general | Check that it uses your graphics card: preferences > processing > OpenCL |
 
@@ -88,7 +93,7 @@ What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). S
 | The Edit panel and masking | [docs/basic-plus.md](docs/basic-plus.md) |
 | Albums, export | [docs/collections-export.md](docs/collections-export.md) |
 | Deleted photos | [docs/deleted-group.md](docs/deleted-group.md) |
-| Layout, keys, names, plugins | [docs/lightroom-interface.md](docs/lightroom-interface.md) |
+| The window, keys, names, what is hidden | [docs/lightroom-interface.md](docs/lightroom-interface.md) |
 | Where each Lightroom slider is in darktable | [docs/lightroom-controls.md](docs/lightroom-controls.md) |
 | Backing up photos | [docs/backup-google-drive.md](docs/backup-google-drive.md) |
 | AMD graphics cards | [docs/gpu-amd.md](docs/gpu-amd.md) |

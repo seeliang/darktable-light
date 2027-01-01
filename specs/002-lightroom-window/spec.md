@@ -4,7 +4,7 @@
 
 **Created**: 2027-01-01
 
-**Status**: Built and tested. It comes to `main` in small commits, so some of it isn't there yet
+**Status**: Built (verified in throwaway darktable; final WSL install/size checks and owner install pending)
 
 **Input**: User description: "Step 1 of docs/lightroom-roadmap.md, 'The Lightroom window': make darktable's window look and work like Lightroom 10's. Dark colors, compact sliders, a strip of icons at the right edge of the Edit panel, a bar of buttons under the photo and under the grid, a Filter button instead of darktable's own bars, a '…' menu, file names and stars in the grid, and Lightroom's keys. darktable's own bars must come back by themselves if the plugin doesn't run."
 
