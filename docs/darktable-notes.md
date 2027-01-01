@@ -42,3 +42,12 @@ Things that were not obvious and cost time:
 - **Lua's history-changed event only fires when leaving a photo.** Use `pixelpipe-processing-complete` to follow edits.
 - **darktable translates Lua widget labels** that match its own strings, so a Lua panel follows the interface language for those words.
 
+## What a plugin should leave alone
+
+Found while building the [Lightroom window](../specs/002-lightroom-window/research.md), in darktable's source and with test copies. darktable runs every plugin job beside its window, and some of its commands aren't made for that.
+
+| Don't use | What happens | Instead |
+|---|---|---|
+| `dt.gui.action_images` several times a second | darktable frees the list while its window may be reading it. No crash seen | [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
+| `display_image()` to ask which photo is open | right after Edit was closed it answers with a photo number 0, and any question about that one, even its name, crashes darktable. It also saves the edits | `photos.open()` in [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
+| asking whether Edit is open, and then doing something there | keys go first, so Edit can be closed between two lines of a plugin | ask and do it in one step in the window's thread, as in lib/photos.lua |

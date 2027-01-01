@@ -8,6 +8,7 @@
 ]]
 
 local dt = require "darktable"
+local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_layout"
 local RULES = dt.configuration.config_dir .. "/lua/lightroom/layout.conf"
@@ -107,14 +108,14 @@ local function settle()
   events, waiting = 0, false
   if opening or n < CLICK_EVENTS or not dt.preferences.read(MODULE, "one_click", "bool") then return end
   if dt.gui.current_view().id ~= "darkroom" then return end
-  local open = dt.gui.views.darkroom.display_image()
+  local open = photos.open()
   local sel = dt.gui.selection()
   if not open or #sel ~= 2 then return end
   local other
   if sel[1].id == open.id then other = sel[2] elseif sel[2].id == open.id then other = sel[1] end
   if not other then return end
   opening = true
-  dt.gui.views.darkroom.display_image(other)
+  photos.show(other)
   dt.gui.selection({ other })
   dt.control.sleep(300)
   events, opening = 0, false

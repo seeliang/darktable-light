@@ -39,6 +39,7 @@
 ]]
 
 local dt = require "darktable"
+local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_basic_plus"
 local LABEL = "lightroom basic+"
@@ -458,7 +459,7 @@ local tm_switch   -- the combobox, created with the layout below
 
 -- which tone mappers are on; points the panel at the active one and shows it
 -- in the switch ("pick one" when none or several are on). on = module cache.
-local function sync_tone_mapper(on)
+local function sync_tone_mapper(on, photo)
   local function is_on(m)
     if on[m] == nil then on[m] = module_on(m) end
     return on[m]
@@ -473,8 +474,7 @@ local function sync_tone_mapper(on)
   end
   local ok = #active == 1 and #others == 0
   -- a jpg is finished already: none on is right, and Lightroom calls its profile Original
-  local photo = dt.gui.views.darkroom.display_image()
-  local original = #active + #others == 0 and photo ~= nil and not photo.is_raw
+  local original = #active + #others == 0 and not photo.is_raw
   if #active >= 1 and active[1] ~= tm_index then
     -- several on: drive the first (AgX), so sliders keep working
     local keep = false
@@ -486,7 +486,7 @@ local function sync_tone_mapper(on)
     tm_shown = show                -- set first: the callback compares against it
     tm_switch.selected = show
   end
-  if tm_warn_pending then
+  if tm_warn_pending and photos.open() == photo then     -- not if Edit was closed meanwhile
     tm_warn_pending = false
     if not ok and not original then
       local names = {}
@@ -501,11 +501,12 @@ local function sync_tone_mapper(on)
 end
 
 local function sync_open()
-  if not in_darkroom() then return end
+  local photo = photos.open()
+  if not photo then return end
   syncing = true
   sync_gen = sync_gen + 1
   local on = {}
-  sync_tone_mapper(on)
+  sync_tone_mapper(on, photo)
   for _, c in ipairs(top_controls) do sync_control(c, on) end
   for _, s in ipairs(sections) do
     if s.open and (not s.parent or s.parent.open) then
@@ -609,7 +610,7 @@ for _, c in ipairs(BASIC) do basic_by_label[c.label] = c end
 -- the photo as it looks now, edits included: a function lightness(percent), or nil
 local function measure()
   -- asking for the photo also saves its latest edits, which the export reads
-  local photo = dt.gui.views.darkroom.display_image()
+  local photo = photos.open()
   if not photo then return nil end
   local format = dt.new_format("ppm")
   format.max_width, format.max_height = AUTO_PX, AUTO_PX
@@ -648,11 +649,11 @@ local function measure()
 end
 
 local function auto_steps(photo)
-  -- darktable opens another photo with a delay: action_images names it at once, and
-  -- display_image() only when it's loaded. A change made in between lands on the new one
+  -- darktable opens another photo with a delay: chosen() names it at once, and open()
+  -- only when it's loaded. A change made in between lands on the new one
   local function still_here()
-    local now = in_darkroom() and dt.gui.views.darkroom.display_image()
-    local asked = now and dt.gui.action_images[1]
+    local now = photos.open()
+    local asked = now and photos.chosen()[1]
     if not now or now.id ~= photo.id or (asked and asked.id ~= photo.id) then error("stopped", 0) end
   end
   local value = {}
@@ -716,7 +717,7 @@ end
 
 local function auto()
   if not in_darkroom() or auto_running then return end
-  local photo = dt.gui.views.darkroom.display_image()
+  local photo = photos.open()
   if not photo then return end
   auto_running = true
   dt.print("Auto: measuring the photo...")

@@ -8,6 +8,7 @@
 ]]
 
 local dt = require "darktable"
+local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_deleted"
 local PREFIX = "Deleted|"
@@ -59,7 +60,7 @@ end
 
 -- Edit (darkroom): the open photo; Library: the selected ones
 local function targets()
-  if in_view("darkroom") then return { dt.gui.views.darkroom.display_image() } end
+  if in_view("darkroom") then return { photos.open() } end
   return dt.gui.selection()
 end
 
@@ -86,17 +87,17 @@ local function hide_deleted()
   dt.gui.libs.collect.filter(rules)
 end
 
--- Open another photo in Edit and wait until darktable has really loaded it.
--- Changing tags or ratings while it is still switching crashes darktable 5.8.
+-- Open another photo in Edit and wait until darktable has really loaded it, or until Edit
+-- is closed. Changing tags or ratings while it is still switching crashes darktable 5.8.
 local loaded_id
 dt.register_event(MODULE .. "_loaded", "darkroom-image-loaded",
   function(_, _, image) loaded_id = image and image.id end)
 
 local function open_photo(img)
   loaded_id = nil
-  dt.gui.views.darkroom.display_image(img)
+  photos.show(img)
   for _ = 1, 150 do                        -- at most 15 s
-    if loaded_id == img.id then dt.control.sleep(300) return true end
+    if loaded_id == img.id or not in_view("darkroom") then dt.control.sleep(300) return true end
     dt.control.sleep(100)
   end
   return false
@@ -208,7 +209,7 @@ end
 -- it prefers the photo under the mouse, and can add hidden group members
 local function would_delete_only(expected)
   local a, na = ids(expected)
-  local b, nb = ids(dt.gui.action_images)
+  local b, nb = ids(photos.chosen())
   if na ~= nb then return false end
   for id in pairs(b) do if not a[id] then return false end end
   return true

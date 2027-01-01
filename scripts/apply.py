@@ -31,6 +31,7 @@ CONF = REPO / "config"
 VERSION = "5.8"                 # the darktable this is made for
 DEFAULT_PARTS = "lightroom,plugins,panel,layout,names"
 LUA_FILES = ("basic_plus.lua", "collections.lua", "deleted.lua", "layout.lua")
+LUA_FOLDERS = {"lib": "*.lua"}        # used by them
 BACKED_UP = ("darktablerc", "darktablerc-common", "shortcutsrc", "data.db", "user.css")
 RECORD = "darktable-light.json"
 OUR_KEYS = re.compile(r"/lightroom_(basic_plus|collections|deleted|layout)|^lua/script_manager/lightroom/")
@@ -264,6 +265,10 @@ def install_panel(cfg):
     for f in LUA_FILES:
         shutil.copy2(REPO / "lua" / "lightroom" / f, dst / f)
         print(f"  lua: {dst / f}")
+    for folder, files in LUA_FOLDERS.items():
+        (dst / folder).mkdir(exist_ok=True)
+        for f in (REPO / "lua" / "lightroom" / folder).glob(files):
+            shutil.copy2(f, dst / folder / f.name)
     return read_conf(CONF / "panel.conf")
 
 
@@ -369,7 +374,10 @@ def undo(cfg):
     lua = cfg / "lua" / "lightroom"
     for f in LUA_FILES + ("layout.conf",):
         (lua / f).unlink(missing_ok=True)
-    for d in (lua, cfg / "lua"):
+    for folder, files in LUA_FOLDERS.items():
+        for f in (lua / folder).glob(files):
+            f.unlink()
+    for d in (*(lua / folder for folder in LUA_FOLDERS), lua, cfg / "lua"):
         if d.is_dir() and not any(d.iterdir()):
             d.rmdir()
     if data["names"]:

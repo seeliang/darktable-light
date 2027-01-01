@@ -89,6 +89,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Corrected: Lightroom 10 does have Color Calibration, icons at the side are possible, and darktable's AI does start on an AMD card.
 - One of these test copies crashed at startup again, before any plugin had loaded.
 - You chose icons at the right edge, dark colors, Lightroom's keys, and Color Calibration folded at the bottom (step 2).
+- Crash found and fixed: opening a photo and pressing G about two seconds later could close darktable. Our Edit panel asked darktable about a photo that wasn't open any more. The version installed at 06:53 has this, too. Edits aren't lost: darktable saves them when Edit closes.
 
 **2027-01-02**
 - The Lightroom window (step 1 of the plan) is built and tested. It goes to `main` in small commits, each one tested, because the cause of a bug is easier to find then.

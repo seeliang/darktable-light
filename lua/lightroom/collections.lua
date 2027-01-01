@@ -9,6 +9,7 @@
 ]]
 
 local dt = require "darktable"
+local photos = require "lightroom/lib/photos"
 
 local MODULE = "lightroom_collections"
 local PREFIX = "Collections|"
@@ -29,7 +30,7 @@ end
 
 -- Edit (darkroom): the open photo; Library: the selected ones
 local function targets()
-  if in_view("darkroom") then return { dt.gui.views.darkroom.display_image() } end
+  if in_view("darkroom") then return { photos.open() } end
   return dt.gui.selection()
 end
 
