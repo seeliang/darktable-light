@@ -1113,9 +1113,17 @@ local function range_feather(v)
   dt.gui.action("iop/blend/blurring radius", 0, "value", "set", v / 10)
 end
 
+-- while a shape is being drawn, darktable's slider only knows whole percents: a step must be
+-- big enough to reach the next one, and the exact size (keys [ and ]) is in its settings
+local SIZE = { brush = "brush/border", ellipse = "ellipse/radius_a" }
+
 mask.shape_controls = {        -- the shape being drawn, or the one picked on the photo
-  { label = "size", soft = { 1, 100 },
-    get = function() return 100 * math.sqrt(ctl_get("size")) end,
+  { label = "size", soft = { 1, 100 }, step = 3,
+    get = function()
+      local key = SIZE[mask.drawing]
+      return 100 * math.sqrt(key and dt.preferences.read("darktable", "plugins/darkroom/masks/" .. key, "float")
+                             or ctl_get("size"))
+    end,
     set = function(_, v) ctl_set("size", (v / 100) ^ 2) end },
   { label = "feather", soft = { 0, 100 },
     get = function()
@@ -1218,9 +1226,9 @@ local function read_controls(list, i)
 end
 
 function mask.check_placed()
-  local now = false
+  local now, drawing = false, nil
   if valid() then
-    local drawing = armed()
+    drawing = armed()
     if shape_act(EDIT) == 1 or has_range() then now = true     -- turning EDIT on stops the eyedropper
     elseif not drawing then now = shape_act(EDIT, "on") == 1
     else now = mask.placed end
@@ -1229,6 +1237,7 @@ function mask.check_placed()
       if now then shape_act("iop/blend/shapes/add brush", "ctrl-on") end
     end
   end
+  mask.drawing = drawing
   local ranged = now and has_range()
   if now ~= mask.placed or ranged ~= mask.ranged then
     mask.placed, mask.ranged = now, ranged
@@ -1535,7 +1544,9 @@ end
 
 local placement = dt.preferences.read(MODULE, "placement", "enum")
 local container = placement == "left"
-  and { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 99 }
+  -- under Export (1200), above darktable's mask panel (1101 in config/layout.conf): that one
+  -- can't be seen, but it takes room while you work on a mask
+  and { "DT_UI_CONTAINER_PANEL_LEFT_CENTER", 1150 }
   -- right top holds the histogram (1000) and the module tabs (999); with 1000
   -- the panel lands under the tabs and search box, above the module list
   -- (checked with tests/run-probe.sh). darktable moves right-center libs to

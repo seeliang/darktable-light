@@ -55,7 +55,7 @@ Edit view, **right column**, under the histogram and above the tools.
 
 **Calibration** is no longer in the panel, because it isn't among the newer Lightroom's Edit sections. Photos that use it keep their look; the *rgb primaries* module is in the *lightroom-like* preset.
 
-**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *image information*. To switch sides: Preferences (**Ctrl+,**, or the ⚙ at the right end of the toolbar above the photo; if the top bars are collapsed, click the ▾ arrow at the top centre first) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
+**Left panel (option):** the left panel scrolls, so every section can stay open at once; the panel then sits below *Export*. To switch sides: Preferences (**Ctrl+,**, or the ⚙ at the right end of the toolbar above the photo; if the top bars are collapsed, click the ▾ arrow at the top centre first) → lua options → *lightroom basic+: panel side*, then restart darktable. For a permanent change, set `placement=left` in `config/panel.conf` and run `apply.py --only panel`. (darktable itself moves any plugin placed in the right column's middle slot over to the left in darkroom; see [Findings](#findings).)
 
 ## Install
 

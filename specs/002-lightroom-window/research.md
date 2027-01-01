@@ -135,3 +135,9 @@ Measured in a window 1920 x 1040, in Edit:
 - **Effect**: the settings of the session are lost. The edit itself was kept in our test.
 - **Decision**: before any of this, darktable triggers the event `"exit"` and waits for it. In this event `lib/turns.lua` lets every job finish or reach its next pause, and then gives no more turns. It waits 5 seconds at most.
 - **Tested**: `PART=close` closes darktable 17 times: seconds after the start, in Detail, while a photo loads, with a waiting mask, right after a slider moved, while Auto measures, with all of darktable's panels, and with three jobs that never stop asking. Without the fix it crashed in the closing with the waiting mask; with the fix, darktable ended properly all 17 times and kept its settings and the edits. With a waiting mask another 16 closings went well.
+
+## R23. Time of the start
+
+- **Finding**: darktable builds every panel again whenever a plugin adds one or sets its `.visible`, 0.1 to 0.15 seconds each time. Three of our plugins did that a second time at every start, because darktable's script manager shows a plugin right after loading it.
+- **Decision**: a plugin only shows its panel if it isn't visible yet.
+- **Tested**: six starts each, in turn, until the window answers: 4.85 seconds before the change and 4.58 after it (middle values).

@@ -160,7 +160,8 @@ end
 
 local function restart()
   start()
-  dt.gui.libs[MODULE].visible = true
+  -- the script manager calls this at every start. Darktable builds all panels again each time
+  if not dt.gui.libs[MODULE].visible then dt.gui.libs[MODULE].visible = true end
 end
 
 script_data.toggle = toggle        -- used by tests/probe_layout.lua

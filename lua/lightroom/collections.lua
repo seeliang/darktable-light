@@ -225,7 +225,10 @@ script_data.metadata = {
 }
 script_data.destroy = function() dt.gui.libs[MODULE].visible = false end
 script_data.destroy_method = "hide"
-script_data.restart = function() dt.gui.libs[MODULE].visible = true end
+script_data.restart = function()
+  -- the script manager calls this at every start. Darktable builds all panels again each time
+  if not dt.gui.libs[MODULE].visible then dt.gui.libs[MODULE].visible = true end
+end
 script_data.show = script_data.restart
 -- for tests/probe_collections.lua
 script_data.test = { create = create, export_all = export_all, back = back,

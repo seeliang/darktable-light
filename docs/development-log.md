@@ -91,6 +91,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - You chose icons at the right edge, dark colors, Lightroom's keys, and Color Calibration folded at the bottom (step 2).
 - darktable froze when a plugin set stars while another job of ours was busy. Our jobs now take turns: 60 rounds and more than 40 quick presses without a freeze.
 - Crash found and fixed: opening a photo and pressing G about two seconds later could close darktable. Our Edit panel asked darktable about a photo that wasn't open any more. The version installed at 06:53 has this, too. Edits aren't lost: darktable saves them when Edit closes.
+- With the Edit panel on the left (an option), Masking no longer starts far down the column.
 
 **2027-01-02**
 - The Lightroom window (step 1 of the plan) is built and tested. It goes to `main` in small commits, each one tested, because the cause of a bug is easier to find then.
