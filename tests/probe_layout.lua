@@ -38,6 +38,7 @@ end
 dt.control.dispatch(function()
   local ok, err = pcall(function()
     dt.control.sleep(6000)
+    log("BEGAN")
     local layout, bp = require "lightroom/layout", require "lightroom/basic_plus"
     local P = bp.panel
     local PART = dt.preferences.read("probe", "part", "string")
@@ -187,7 +188,7 @@ dt.control.dispatch(function()
     tap("g", 1150, 1000) wait(1200)
     check("Add puts a second shape in the same mask", lin and #M.list == 1 and state(2) == before, #M.list)
     shot("mask-linear") M.invert() wait(1200) shot("mask-inverted")
-    tap("undo", 99999, 14) wait(1500)       -- 14 x undo with the keyboard
+    tap("undo", "key", "0x7B", 14) wait(1500)       -- 14 x F12: undo
     check("undo takes the mask off the list", #M.list == 0 or state(2) == ZERO or not M.placed, #M.list)
     shot("mask-undone")
     MC.exposure.widget.value = 1 SC.size.widget.value = 80 wait(1200)

@@ -12,6 +12,7 @@ local function log(...) out:write(table.concat({ ... }, "\t"), "\n") out:flush()
 dt.control.dispatch(function()
   local ok, err = pcall(function()
     dt.control.sleep(5000)
+    log("BEGAN")
     local part = dt.preferences.read("probe", "part", "string")
     local room = dt.gui.views.darkroom
     if part == "direct" or part == "slow" then dt.preferences.write("lightroom_layout", "one_click", "bool", false) end

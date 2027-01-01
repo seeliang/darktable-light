@@ -8,7 +8,7 @@ local function check(name, ok, info) log(ok and "PASS" or "FAIL", name, info or 
 local function wait_for(kind, n) for _ = 1, 40 do dt.control.sleep(250) local f = io.open(dir .. "/" .. kind .. "_" .. n) if f then f:close() return end end end
 local function shot(n) io.open(dir .. "/shot_" .. n, "w"):close() wait_for("done", n) end
 local function undo(n, times)
-  local f = io.open(dir .. "/tap_" .. n .. ".tmp", "w") f:write("99999 ", times, "  ") f:close()
+  local f = io.open(dir .. "/tap_" .. n .. ".tmp", "w") f:write("key 0x7B ", times, " ") f:close()    -- F12: undo
   os.rename(dir .. "/tap_" .. n .. ".tmp", dir .. "/tap_" .. n) wait_for("tapped", n)
 end
 local PATHS = { "exposure/exposure", "agx/curve/contrast", "contrastntexture/highlights", "contrastntexture/shadows", "agx/white relative exposure", "agx/black relative exposure" }
@@ -20,6 +20,7 @@ dt.preferences.register("probe", "part", "string", "probe part", "", "panels")
 dt.control.dispatch(function()
   local ok, err = pcall(function()
     dt.control.sleep(6000)
+    log("BEGAN")
     local P = require("lightroom/basic_plus").panel
     if dt.preferences.read("probe", "part", "string") == "stress" then
       local db = dt.database

@@ -90,6 +90,10 @@ How this project was made, on one computer: its setup, what was tried and what i
 - One of these test copies crashed at startup again, before any plugin had loaded.
 - You chose icons at the right edge, dark colors, Lightroom's keys, and Color Calibration folded at the bottom (step 2).
 
+**2027-01-02**
+- The Lightroom window (step 1 of the plan) is built and tested. It goes to `main` in small commits, each one tested, because the cause of a bug is easier to find then.
+- All tests now use one script (`tests/win/bench.sh`) with a separate darktable, and most of them drawn photos. It also reports errors of our plugins from darktable's log.
+
 ## Progress
 
 Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. Update this list as work moves; record the details in the log above.

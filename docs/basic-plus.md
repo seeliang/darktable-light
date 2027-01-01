@@ -160,10 +160,10 @@ A few notes on the table:
 ## Testing
 
 ```bash
-tests/run-probe.sh 'G:\My Drive\photos\_DSC9540.ARW'
+tests/run-probe.sh 'G:\My Drive\photos' _DSC9540.ARW
 ```
 
-The script copies the photo and the panel into `%TEMP%\dtl-test` and starts a second darktable with its own config folder, its own cache, an in-memory library and OpenCL off. So a darktable you already have open isn't touched. Inside it, [`tests/probe_basic_plus.lua`](../tests/probe_basic_plus.lua):
+The script copies the photo and the panel into `%TEMP%\dtl-test-basic` and starts a second darktable with its own config folder, its own cache, an in-memory library and OpenCL off. So a darktable you already have open isn't touched. Inside it, [`tests/probe_basic_plus.lua`](../tests/probe_basic_plus.lua):
 - reads every action path;
 - moves 8 panel sliders and checks the darktable values;
 - writes `probe.txt`.

@@ -1,36 +1,41 @@
 #!/usr/bin/env bash
 # Test install.cmd and undo.cmd as a new user would run them: a copy of this folder on a
-# Windows drive (with a space in its name), brand-new darktable settings, and no Python.
-# Uses %TEMP%\dtl-test-install and deletes it afterwards. Your own settings aren't touched.
-#   OUT=folder tests/run-install-test.sh [picture (WSL path)]     screenshots go to OUT
+# Windows drive (with a space in its name) and brand-new darktable settings.
+#   tests/run-install-test.sh                 a new user
+#   OLD=c81d0be tests/run-install-test.sh     somebody who has used that older version first
 # The Lightroom names are left out: they are written into the darktable program folder.
+# OUT=folder for pictures and logs. More: tests/win/bench.sh
 set -uo pipefail
-REPO=$(cd "$(dirname "$0")/.." && pwd); PIC=${1:-}
-OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"
-DT_EXE=$(cd "$REPO/scripts" && python3 -B -c 'import apply; print(apply.find_darktable()[0])')/bin/darktable.exe
-cd /mnt/c
-T_WIN="$(cmd.exe /c 'echo %TEMP%' 2>/dev/null | tr -d '\r')\\dtl-test-install"; T=$(wslpath "$T_WIN")
-DT_WIN=$(wslpath -w "$DT_EXE"); PID=
-stop() { [ -n "$PID" ] && powershell.exe -NoProfile -Command "Stop-Process -Id $PID -ErrorAction SilentlyContinue"; PID=; sleep 1; }
-trap 'stop; for _ in $(seq 16); do rm -rf "$T" 2>/dev/null && break; sleep 0.5; done' EXIT
-trap 'exit 1' TERM INT
-rm -rf "$T"; mkdir -p "$T/my repo" "$T/img" "$T/cache"
+REPO=$(cd "$(dirname "$0")/.." && pwd); . "$REPO/tests/win/bench.sh"
+bench_new install
+rm -rf "$T/config"; mkdir -p "$T/config" "$T/my repo"
 (cd "$REPO" && tar c --exclude=.git --exclude=.python --exclude=.lavish .) | tar x -C "$T/my repo"
-[ -z "$PIC" ] || cp "$PIC" "$T/img/"
-ok() { if [ "$1" = 0 ]; then echo "PASS  $2"; else echo "FAIL  $2"; fi; }
-start() {
-  rm -f "$T/pid.txt"
-  powershell.exe -NoProfile -Command "(Start-Process '$DT_WIN' -PassThru -ArgumentList @('-d','lua','--configdir','$T_WIN\\config','--cachedir','$T_WIN\\cache','--library',':memory:','--disable-opencl',$1'$T_WIN\\img') -RedirectStandardOutput '$T_WIN\\out.txt' -RedirectStandardError '$T_WIN\\err.txt').Id | Out-File -Encoding ascii '$T_WIN\\pid.txt'" >/dev/null 2>&1 </dev/null &
-  for _ in $(seq 40); do [ -s "$T/pid.txt" ] && break; sleep 0.25; done
-  PID=$(tr -d '\r\n' < "$T/pid.txt")
+bench_photos drawn
+
+ok() { if [ "$1" = 0 ]; then echo "PASS	$2"; else echo "FAIL	$2"; fi; }
+setup() {   # REPO-FOLDER install.cmd|undo.cmd [SETTINGS-FOLDER]
+  (cd "$T/$1" && DTL_NO_PAUSE=1 WSLENV=DTL_NO_PAUSE cmd.exe /c "$2" -Yes -Config "$T_WIN\\${3:-config}" -Only lightroom,plugins,panel,layout 2>&1 </dev/null | tr -d '\r'; exit "${PIPESTATUS[0]}")
 }
-close() {   # darktable quits by itself (Lua, below) and saves its settings
+cat > "$T/quit.lua" <<'P'
+local dt = require "darktable"
+local file = dt.configuration.config_dir .. "/quit"
+dt.control.dispatch(function()
+  while true do
+    dt.control.sleep(300)
+    local f = io.open(file)
+    if f then f:close() os.remove(file) dt.gui.action("global/quit", 0, "", "activate", 1) return end
+  end
+end)
+P
+start() { LUACMD="dofile([[$T_WIN\\quit.lua]])" bench_start; sleep "${1:-12}"; }
+close() {   # darktable quits by itself and saves its settings
   touch "$T/config/quit"
-  for _ in $(seq 40); do tasklist.exe /FI "PID eq $PID" | grep -qi darktable || { PID=; rm -f "$T/config/quit"; return; }; sleep 0.5; done
-  echo "FAIL  darktable didn't quit"; stop
+  for _ in $(seq 40); do bench_open || { PID=; rm -f "$T/config/quit"; return; }; sleep 0.5; done
+  echo "FAIL	darktable didn't quit"; bench_stop
 }
-setup() { (cd "$T/my repo" && DTL_NO_PAUSE=1 WSLENV=DTL_NO_PAUSE cmd.exe /c "$1" -Yes -Config "$T_WIN\\config" -Only lightroom,plugins,panel,layout 2>&1 | tr -d '\r'; exit "${PIPESTATUS[0]}"); }
-snap() { mkdir -p "$1"; for f in darktablerc darktablerc-common shortcutsrc user.css; do [ -e "$T/config/$f" ] && sort "$T/config/$f" > "$1/$f"; done; python3 - "$T/config/data.db" > "$1/presets" <<'P'
+snap() {    # a copy of the settings to compare
+  mkdir -p "$1"; for f in darktablerc darktablerc-common shortcutsrc user.css; do [ ! -e "$T/config/$f" ] || sort "$T/config/$f" > "$1/$f"; done
+  python3 - "$T/config/data.db" > "$1/presets" <<'P'
 import shutil, sqlite3, sys, tempfile
 with tempfile.NamedTemporaryFile() as t:
     shutil.copy(sys.argv[1], t.name)
@@ -38,82 +43,57 @@ with tempfile.NamedTemporaryFile() as t:
 P
 }
 
-cat > "$T/quit.lua" <<'P'
-local dt = require "darktable"
-dt.control.dispatch(function()
-  while true do
-    dt.control.sleep(300)
-    local f = io.open(dt.configuration.config_dir .. "/quit", "r")
-    if f then f:close() os.remove(dt.configuration.config_dir .. "/quit") dt.gui.action("global/quit", 0, "", "activate", 1) return end
-  end
-end)
-P
-QUIT="dofile([[$T_WIN\\quit.lua]])"
-mkdir "$T/config"; setup install.cmd > "$T/early.txt"; [ $? != 0 ]; ok $? "before darktable's first start it stops: $(grep -i 'start darktable' "$T/early.txt")"
+setup "my repo" install.cmd > "$T/early.txt"; [ $? != 0 ] && grep -q "Start darktable once" "$T/early.txt"; ok $? "before darktable's first start it stops: $(tail -1 "$T/early.txt")"
 echo 'ui/show_welcome_screen=FALSE' > "$T/config/darktablerc"   # its first-start questions would wait for a click
-start "'--luacmd','$QUIT',"; sleep 12
-setup install.cmd > "$T/open.txt"; [ $? != 0 ] && grep -q "darktable is open" "$T/open.txt"; ok $? "refuses while darktable is open"
+start
+setup "my repo" install.cmd > "$T/open.txt"; [ $? != 0 ] && grep -q "darktable is open" "$T/open.txt"; ok $? "refuses while darktable is open"
 close; snap "$T/before"
-setup install.cmd; ok $? "install.cmd"
-[ -x "$T/my repo/.python/python.exe" ] && echo "      (used the downloaded Python)" || echo "      (used the Python on this computer)"
-grep -q "^cldevice.*gfx1200\|headroom: 600" "$T/config/darktablerc"; [ $? != 0 ]; ok $? "no settings of one graphics card"
-setup install.cmd > /dev/null; ok $? "a second install"
-cat > "$T/config/lua/lightroom/probe.lua" <<'P'
-local dt = require "darktable"
-local dir = dt.configuration.config_dir
-local function mark(n) local f = io.open(dir .. "/" .. n, "w") f:close() end
-dt.control.dispatch(function()
-  dt.control.sleep(7000)
-  local libs = {}
-  for _, n in ipairs({ "lightroom_basic_plus", "lightroom_collections", "lightroom_deleted", "lightroom_layout" }) do
-    libs[#libs + 1] = n .. "=" .. tostring(pcall(function() return dt.gui.libs[n].visible end))
-  end
-  local f = io.open(dir .. "/libs.txt", "w") f:write(table.concat(libs, " ")) f:close()
-  mark("shot_library") dt.control.sleep(5000)
-  if dt.database[1] then
-    dt.gui.views.darkroom.display_image(dt.database[1])
-    dt.gui.current_view(dt.gui.views.darkroom) dt.control.sleep(6000)
-    mark("shot_edit") dt.control.sleep(4000)
-  end
-  mark("finished")
-end)
-return {}
+if [ -n "${OLD:-}" ]; then
+  cp -r "$T/config" "$T/fresh"; mkdir "$T/old repo"; (cd "$REPO" && git archive "$OLD") | tar x -C "$T/old repo"
+  setup "old repo" install.cmd > "$T/old.txt"; ok $? "the older version ($OLD) is installed"
+  start; close
+fi
+setup "my repo" install.cmd > "$T/install.txt"; ok $? "install.cmd"; cp "$T/install.txt" "$OUT/"
+[ -x "$T/my repo/.python/python.exe" ] && echo "	(used the downloaded Python)" || echo "	(used the Python on this computer)"
+! grep -q "^cldevice.*gfx1200\|headroom: 600" "$T/config/darktablerc"; ok $? "no settings of one graphics card"
+setup "my repo" install.cmd > /dev/null; ok $? "a second install"
+if [ -n "${OLD:-}" ]; then
+  setup "my repo" install.cmd fresh >/dev/null
+  python3 - "$T/config" "$T/fresh" <<'P'
+import json, sys; from pathlib import Path
+up, new = map(Path, sys.argv[1:])
+def rc(p): return dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l)
+for name, keys in json.loads((new / "darktable-light.json").read_text())["rc"].items():
+    a, b = rc(up / name), rc(new / name); bad = [(k, a.get(k), b.get(k)) for k in keys if a.get(k) != b.get(k)]
+    print("PASS" if not bad else "FAIL", f"{name}: the same {len(keys)} settings as for a new user", bad or "", sep="\t")
+a, b = (set((c / "shortcutsrc").read_text().splitlines()) for c in (up, new))
+print("PASS" if a == b else "FAIL", "the same keys as for a new user", "" if a == b else (sorted(a - b)[:5], sorted(b - a)[:5]), sep="\t")
 P
-sed -n "/^cat > \"\$T\/shot.ps1\"/,/^P\$/p" "$REPO/tests/run-layout-probe.sh" | sed '1d;$d' > "$T/shot.ps1"
-[ -z "$PIC" ] || {   # for screenshots: a big window, and Lightroom's names if they are installed
-  sed -i '/^ui_last\/window_\|^ui_last\/maximized/d' "$T/config/darktablerc"
-  printf '%s\n' 'ui_last/maximized=FALSE' 'ui_last/window_w=2400' 'ui_last/window_h=1500' >> "$T/config/darktablerc"
-  sed -i '/^ui_last\/gui_language/d' "$T/config/darktablerc-common"
-  [ ! -d "$(dirname "$DT_EXE")/../share/locale/en@lightroom" ] || echo 'ui_last/gui_language=en@lightroom' >> "$T/config/darktablerc-common"
-}
-start "'--luacmd','$QUIT;require(''lightroom/probe'')',"
-for _ in $(seq 90); do
-  for n in library edit; do
-    [ -e "$T/config/shot_$n" ] && [ ! -e "$OUT/new-$n.png" ] && { powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$T_WIN\\shot.ps1" "$PID" "$T_WIN\\$n.png"; cp "$T/$n.png" "$OUT/new-$n.png"; }
-  done
-  [ -e "$T/config/finished" ] && break; sleep 0.5
-done
-grep -o "lightroom_[a-z_]*=true" "$T/config/libs.txt" 2>/dev/null | wc -l | grep -qx 4; ok $? "all four panels load: $(cat "$T/config/libs.txt" 2>/dev/null)"
-close; rm -f "$T"/config/{shot_*,finished,libs.txt,lua/lightroom/probe.lua}
+fi
+bench_rc ui_last/maximized=FALSE ui_last/window_w=2400 ui_last/window_h=1500 write_sidecar_files=never
+bench_run "$REPO/tests/probe_install.lua"; bench_stop
+rm -rf "$T"/config/{shot,done,tap,tapped}_* "$T"/config/{probe,start}.txt "$T"/config/lua/lightroom/{probe.lua,lib/probe_tools.lua}
+rmdir "$T/config/lua/lightroom/lib" 2>/dev/null        # only if nothing of ours is in there
 cp "$T/config/darktable-light.json" "$T/before/record.json"
-setup undo.cmd; ok $? "undo.cmd"
+setup "my repo" undo.cmd > "$OUT/undo.txt"; ok $? "undo.cmd"
 snap "$T/after"
-grep -oE "^(\+|~).*" "$REPO/config/shortcuts-lightroom.txt" | cut -c2- | grep -Fxf - "$T/config/shortcutsrc" > "$T/left.txt"; diff -q "$T/before/presets" "$T/after/presets" >/dev/null; ok $? "the user's presets are as before"
-python3 - "$T/before" "$T/after" "$REPO" <<'P'
-import sys; from pathlib import Path
-b, a, repo = map(Path, sys.argv[1:]); sys.path.insert(0, str(repo / "scripts")); sys.dont_write_bytecode = True
+diff -q "$T/before/presets" "$T/after/presets" >/dev/null; ok $? "the user's presets are as before"
+python3 - "$T/before" "$T/after" > "$T/compare.txt" <<'P'
+import json, sys; from pathlib import Path
+b, a = map(Path, sys.argv[1:])
 def rc(p): return dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l) if p.exists() else {}
-import json
-keys = list(json.loads((b / "record.json").read_text())["rc"]["darktablerc"])
-x, y = rc(b / "darktablerc"), rc(a / "darktablerc")
-bad = [k for k in keys if x.get(k) != y.get(k)]
-print("PASS " if not bad else "FAIL ", len(keys), "settings are as before", bad or "")
-left = [k for k in y if k not in x and "lightroom" in k]
-print("PASS " if not left else "FAIL ", "nothing of ours is left in darktablerc", left or "")
-s, t = set((b / "shortcutsrc").read_text().splitlines()) if (b / "shortcutsrc").exists() else set(), set((a / "shortcutsrc").read_text().splitlines())
-print("PASS " if s == t else "FAIL ", "shortcuts are as before", "" if s == t else (sorted(s - t)[:5], sorted(t - s)[:5]))
-print("PASS " if (a / "user.css").exists() == (b / "user.css").exists() else "FAIL ", "user.css is as before")
+def say(ok, *text): print("PASS" if ok else "FAIL", *text, sep="\t")
+for name, keys in json.loads((b / "record.json").read_text())["rc"].items():
+    x, y = rc(b / name), rc(a / name); bad = [k for k in keys if x.get(k) != y.get(k)]
+    say(not bad, f"{name}: {len(keys)} settings are as before", bad or "")
+    left = [k for k in y if k not in x and "lightroom" in k]
+    say(not left, f"{name}: nothing of ours is left", left or "")
+    for k in sorted(x.keys() | y.keys()):
+        if x.get(k) != y.get(k): print("other", name, k, x.get(k), "->", y.get(k))
+s, t = (set((p / "shortcutsrc").read_text().splitlines()) for p in (b, a))
+say(s == t, "the keys are as before", "" if s == t else (sorted(s - t)[:5], sorted(t - s)[:5]))
+say((a / "user.css").exists() == (b / "user.css").exists(), "user.css is as before")
 P
-[ ! -e "$T/config/lua/lightroom" ]; ok $? "the panels are gone"
-setup undo.cmd > "$T/again.txt"; [ $? != 0 ] && grep -q "nothing to undo" "$T/again.txt"; ok $? "a second undo says there is nothing to undo"
-echo "screenshots: $OUT"
+grep -v "^other" "$T/compare.txt"; grep "^other" "$T/compare.txt" > "$OUT/changed-by-darktable.txt"
+[ ! -e "$T/config/lua/lightroom" ]; ok $? "the plugins are gone"
+setup "my repo" undo.cmd > "$T/again.txt"; [ $? != 0 ] && grep -q "nothing to undo" "$T/again.txt"; ok $? "a second undo says there is nothing to undo"
