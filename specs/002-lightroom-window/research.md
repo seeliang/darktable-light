@@ -127,3 +127,11 @@ Measured in a window 1920 x 1040, in Edit:
 - **Cause**: once Edit is closed, `display_image()` answers with a photo number 0. darktable doesn't check that number, so any question about that photo crashes it. Keys go before a plugin's questions, so Edit can close between two lines of a plugin. The version before this feature has the same mistake.
 - **Decision**: `lib/photos.lua` asks "is Edit open" and "which photo" in one step in the window's thread, where the view can't change in between. It does the same for opening another photo. All plugins use it, and none calls `display_image()` itself any more.
 - **Tested**: ten fresh starts with 1.5 to 1.9 seconds between E and G, and three jobs that asked 11,700 times while E and G were pressed: no crash. The same test with darktable's own answer crashes.
+
+## R22. Closing darktable
+
+- **Finding**: with a new mask that was still waiting for its shape, darktable crashed (0xc0000005) now and then when its window was closed: the version before this feature in 2 of 8 closings, this feature in 6 of 20, and darktable without our plugins in none of 8.
+- **Cause**: darktable first stops its window's loop, then leaves the open view, and writes its settings at the very end. A job of a plugin goes on in between, and from then on its calls run in its own thread. Two things go wrong. Asking for the open view crashes, because there is none any more. And while such a call is under way, darktable can't leave Edit: an undo step stays behind that belongs to a panel which is gone when darktable empties the undo list.
+- **Effect**: the settings of the session are lost. The edit itself was kept in our test.
+- **Decision**: before any of this, darktable triggers the event `"exit"` and waits for it. In this event `lib/turns.lua` lets every job finish or reach its next pause, and then gives no more turns. It waits 5 seconds at most.
+- **Tested**: `PART=close` closes darktable 17 times: seconds after the start, in Detail, while a photo loads, with a waiting mask, right after a slider moved, while Auto measures, with all of darktable's panels, and with three jobs that never stop asking. Without the fix it crashed in the closing with the waiting mask; with the fix, darktable ended properly all 17 times and kept its settings and the edits. With a waiting mask another 16 closings went well.

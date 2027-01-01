@@ -93,9 +93,49 @@ dt.control.dispatch(function() T.alone(function() at = now end) end) run(now + 1
 local ran2 = nil T.callback(function() ran2 = now end)() t2 = now
 events["darkroom-image-loaded"]("darkroom-image-loaded", true, { id = 10 }) run(now + 2000)
 check("a handler in the wrong order blocks nobody", at and at - t2 < 400 and ran2 and ran2 >= at, tostring(at and at - t2) .. " " .. tostring(ran2 and ran2 - t2))
+-- a job that waited for the window while darktable began to close: asking for the view would crash darktable
+local asked, after, quiet = false, false, #errors
+T.dispatch(function() call(100) asked = true T.view() after = true end) run(now + 50)
+dt.control.ending, dt.gui.current_view = true, function() error("crash") end run(now + 500)
+check("a job ends by itself while darktable closes", asked and not after and #errors == quiet, errors[quiet + 1])
+dt.control.ending, dt.gui.current_view = false, function() return { id = view } end
 -- while the script manager loads plugins, a command waits
 tasks, events, now, view, shown = {}, {}, 0, "lighttable", 1
 script_manager_running_script = "bar"
 T = dofile(TURNS) at = nil dt.control.dispatch(function() T.alone(function() at = now end) end) run(700)
 script_manager_running_script = "layout" run(1500) script_manager_running_script = "script_manager" run(4000)
 check("a press during the start waits until all plugins are loaded", at and at >= 2400 and at < 2800, at)
+
+-- Darktable closes 50 ms after these jobs began. Returns how long it waits for them
+local function close(...)
+  tasks, events, now, view, shown = {}, {}, 0, "lighttable", 1
+  script_manager_running_script, dt.control.ending = nil, false
+  T = dofile(TURNS) run(6000)
+  for _, f in ipairs({ ... }) do T.dispatch(f) end
+  run(now + 50)
+  dt.control.ending = true
+  local t0, t1 = now, nil
+  dt.control.dispatch(function() events.exit() t1 = now end)
+  run(now + 10000)
+  for _, job in ipairs(tasks) do if coroutine.status(job.co) ~= "dead" then return "a job goes on" end end
+  return t1 and t1 - t0 or "darktable waits forever"
+end
+local function between(w, low, high) return type(w) == "number" and w >= low and w <= high end
+local n, more, w = 0, false, nil
+quiet = #errors
+w = close(function() for _ = 1, 10 do call(20) n = n + 1 end end)
+check("closing: a job that gets on may finish", n == 10 and between(w, 100, 300), tostring(w) .. " " .. n)
+n = 0 w = close(function() while true do call(5) n = n + 1 T.nap(100) end end)
+check("closing: one that looks again and again stops", n == 1 and between(w, 0, 60), tostring(w) .. " " .. n)
+w = close(function() call(3000) call(1) more = true end)
+check("closing: one that's stuck holds up nobody, and makes no other call", not more and between(w, 500, 800), w)
+w = close(function() pcall(function() call(3000) call(1) end) n = -1 call(1) more = true end)
+check("closing: also not if it catches its error", n == -1 and not more, w)
+n = 0 w = close(function() while true do call(10) n = n + 1 end end, function() T.alone(function() more = true end) end)
+check("closing: one without an end is stopped after 5 seconds, and nothing new starts", n > 400 and not more and between(w, 5000, 5400), tostring(w) .. " " .. n)
+n = 0 w = close(function() T.outside(function() dt.control.sleep(1500) n = 1 end) more = true end)
+check("closing: waits for an export, and the job ends there", n == 1 and not more and between(w, 1400, 1600), w)
+w = close(function() events["darkroom-image-loaded"]("darkroom-image-loaded", true, { id = 7 }) end)
+check("closing: waits for a snapshot", between(w, 200, 320), w)
+dt.control.dispatch(function() T.dispatch(function() more = true end) end) run(now + 500)
+check("closing: a job that comes later doesn't start, and there are no error messages", not more and #errors == quiet, errors[quiet + 1])

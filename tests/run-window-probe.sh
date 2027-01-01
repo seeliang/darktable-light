@@ -4,6 +4,8 @@
 #   PART=leave tests/run-window-probe.sh
 # freeze   stars and labels while the Edit panel is busy
 # leave    Edit closed right after a photo was opened
+# close    darktable is closed 17 times, at different moments: it must end properly, and keep its
+#          settings and the last edit
 # W and H set the size of the window, DPI the size of everything in it (96 is 100 % in
 # Windows, 192 is 200 %). More options: tests/win/bench.sh
 set -euo pipefail
@@ -15,4 +17,6 @@ bench_rc ui_last/window_w=${W:-1700} ui_last/window_h=${H:-1000} ${DPI:+screen_d
   "lua/probe/part=$PART"
 bench_install lightroom,panel,layout       # not "names": they are written into darktable's own folder
 bench_photos drawn
-bench_run "$REPO/tests/probe_window.lua"
+PROBE=probe_window.lua
+[ "$PART" != close ] || { PROBE=probe_close.lua; bench_rc 'write_sidecar_files=after edit'; }
+bench_run "$REPO/tests/$PROBE"

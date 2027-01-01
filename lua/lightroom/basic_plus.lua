@@ -262,7 +262,7 @@ local top_controls = {}      -- shown above the sections; filled with the layout
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local function in_darkroom()
-  local v = dt.gui.current_view()
+  local v = turns.view()
   return v ~= nil and v.id == "darkroom"
 end
 

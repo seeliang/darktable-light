@@ -53,3 +53,8 @@ Found while building the [Lightroom window](../specs/002-lightroom-window/resear
 | `dt.gui.action_images` several times a second | darktable frees the list while its window may be reading it. No crash seen | [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
 | `display_image()` to ask which photo is open | right after Edit was closed it answers with a photo number 0, and any question about that one, even its name, crashes darktable. It also saves the edits | `photos.open()` in [lib/photos.lua](../lua/lightroom/lib/photos.lua) |
 | asking whether Edit is open, and then doing something there | keys go first, so Edit can be closed between two lines of a plugin | ask and do it in one step in the window's thread, as in lib/photos.lua |
+| any call to the window while darktable closes | `dt.gui.current_view()` and `dt.gui.panel_visible()` crash it, because there is no open view any more. Others run in the plugin's own thread then, and if one is under way when darktable leaves Edit, it never leaves it. Either way the settings of the session are lost; the edits weren't in our test | the event `"exit"` comes just before, and darktable waits for it: let the plugin's jobs finish there ([lib/turns.lua](../lua/lightroom/lib/turns.lua), at its end) |
+
+## More about the window
+
+- **The X of the window only closes one large photo in the Library**, and goes back to the grid. The second click closes darktable.

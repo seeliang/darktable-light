@@ -63,12 +63,12 @@ end
 
 local button
 local function refresh()
-  local v = dt.gui.current_view().id
+  local v = turns.view().id
   button.label = showing_all(v) and "Hide darktable panels" or "Show all darktable panels"
 end
 
 local function toggle()
-  local v = dt.gui.current_view().id
+  local v = turns.view().id
   if not hidden[v] then return end
   local on = not showing_all(v)
   for _, id in ipairs(hidden[v]) do

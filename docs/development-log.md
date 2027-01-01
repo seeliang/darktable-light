@@ -95,6 +95,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 **2027-01-02**
 - The Lightroom window (step 1 of the plan) is built and tested. It goes to `main` in small commits, each one tested, because the cause of a bug is easier to find then.
 - All tests now use one script (`tests/win/bench.sh`) with a separate darktable, and most of them drawn photos. It also reports errors of our plugins from darktable's log.
+- Crash found and fixed: closing darktable while a new mask was still waiting for its shape crashed it now and then. The edits were kept, but the settings of that session were lost. The version installed at 06:53 has this, too. Until the next install, draw the mask or leave Masking before you close darktable.
 
 ## Progress
 

@@ -77,6 +77,7 @@ What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). S
 | "Please extract the ZIP file first" | You started `install.cmd` from inside the ZIP. Extract it, then start it from the new folder |
 | "darktable is open" | Close darktable and wait a few seconds: it can take a moment to finish |
 | Only darktable's own panels show | Run `install.cmd` again with darktable closed |
+| The X of the window doesn't close darktable | While one large photo is open in the Library, the first click only goes back to the grid. Click the X again |
 | Photos open slowly | Keep them on this computer. Files in a cloud folder are downloaded first; make the folder available offline |
 | darktable is slow in general | Check that it uses your graphics card: preferences > processing > OpenCL |
 

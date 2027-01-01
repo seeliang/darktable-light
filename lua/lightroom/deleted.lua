@@ -55,7 +55,7 @@ local function refresh()
 end
 
 local function in_view(id)
-  local v = dt.gui.current_view()
+  local v = turns.view()
   return v ~= nil and v.id == id
 end
 
@@ -67,7 +67,7 @@ end
 
 local function to_library()
   if in_view("lighttable") then return end
-  dt.gui.current_view(dt.gui.views.lighttable)
+  turns.view(dt.gui.views.lighttable)
   turns.nap(1000)
 end
 
