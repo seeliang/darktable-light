@@ -595,7 +595,7 @@ local function sync_tone_mapper(on, photo)
 end
 
 local tool_open                -- the page or tool that is open, one of TOOLS
-local crop_straighten
+local crop_ui                  -- the Crop page
 local p3                       -- the pages of lib/presets.lua
 
 local function sync_open()
@@ -612,7 +612,7 @@ local function sync_open()
       for _, c in ipairs(s.controls) do sync_control(c, on) end
     end
   end
-  if tool_open and tool_open.name == "crop" and crop_straighten then sync_control(crop_straighten, on) end
+  if tool_open and tool_open.name == "crop" then crop_ui.sync(on) end
   if tool_open and tool_open.name == "favorites" then p3.sync_favorites(on) end
   if mask.on then mask.sync() end
   sync_gen = sync_gen + 1
@@ -650,6 +650,7 @@ end
 
 local function forget_captured()
   for _, c in ipairs(BASIC) do c.captured = nil end
+  crop_ui.photo_changed()
   p3.forget_favorites()
 end
 
@@ -674,7 +675,7 @@ end
 
 local function poll_once()
   if mask.on and not syncing then mask.poll() end
-  if tool_open and tool_open.name == "crop" and crop_straighten then poll_control(crop_straighten) end
+  if tool_open and tool_open.name == "crop" then crop_ui.poll() end
   if tool_open and tool_open.name == "favorites" then p3.poll_favorites() end
   for _, s in ipairs(sections) do
     if s.open then
@@ -1729,6 +1730,7 @@ local function show_tool(t, on)
   end
   local inst = FIRST
   if t.custom_page then
+    if on then crop_ui.opened() end
     dt.gui.action("iop/" .. t.module, inst, "show", "off", 1)
     dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
     if on then request_sync() end
@@ -1892,116 +1894,12 @@ do
     solo }
 end
 
-local crop_ui do
-  local CROP_RATIOS = {
-    { name = "Original", original = true },
-    { name = "Free", free = true },
-    { name = "1:1", r = 1 },
-    { name = "4:5 (8×10)", r = 5 / 4 },
-    { name = "4:3", r = 4 / 3 },
-    { name = "5:7", r = 7 / 5 },
-    { name = "2:3 (4×6)", r = 3 / 2 },
-    { name = "16:10", r = 16 / 10 },
-    { name = "16:9", r = 16 / 9 },
-  }
-  local portrait, shown = false, 1
-  local aspect
-
-  local function apply_ratio(idx)
-    if not in_darkroom() then return end
-    local entry = CROP_RATIOS[idx]
-    if not entry then return end
-    set_module("crop", true)
-    act("iop/crop", "focus", "on", 1)
-    if entry.free then return end
-    if entry.original then
-      act("iop/crop", "reset", "", 1)
-      act("iop/crop", "focus", "on", 1)
-      return
-    end
-    local photo = photos.open()
-    local w = photo and (photo.final_width or photo.width) or 3
-    local h = photo and (photo.final_height or photo.height) or 2
-    if w <= 0 or h <= 0 then w, h = 3, 2 end
-    local target = portrait and (1 / entry.r) or entry.r
-    local pr = w / h
-    local l, rgt, t, b = 0, 1, 0, 1
-    if target < pr then
-      local cw = target / pr
-      l = (1 - cw) / 2; rgt = 1 - l
-    elseif target > pr then
-      local ch = pr / target
-      t = (1 - ch) / 2; b = 1 - t
-    end
-    act("iop/crop/left", "value", "set", l)
-    act("iop/crop/right", "value", "set", rgt)
-    act("iop/crop/top", "value", "set", t)
-    act("iop/crop/bottom", "value", "set", b)
-  end
-
-  local entries = {}
-  for _, r in ipairs(CROP_RATIOS) do entries[#entries + 1] = r.name end
-  aspect = dt.new_widget("combobox"){
-    label = "Aspect",
-    tooltip = "aspect ratio of the crop frame",
-    selected = 1,
-    changed_callback = turns.callback(function(self)
-      local i = self.selected
-      if i == shown then return end
-      shown = i
-      apply_ratio(i)
-    end),
-    table.unpack(entries),
-  }
-
-  local function flip()
-    portrait = not portrait
-    apply_ratio(shown)
-  end
-
-  crop_straighten = { label = "straighten", paths = { "iop/ashift/rotation" }, kind = "linear",
-    base = 0, k = -1, soft = { -10, 10 }, hard = { -45, 45 }, digits = 1, step = 0.1, module = "ashift" }
-
-  local function reset()
-    if not in_darkroom() then return end
-    act("iop/crop", "reset", "", 1)
-    if module_on("ashift") then act("iop/ashift/rotation", "value", "reset", 1) end
-    portrait = false
-    shown = 1
-    aspect.selected = 1
-    act("iop/crop", "focus", "on", 1)
-    request_sync()
-  end
-
-  local function flip_act(path)
-    if in_darkroom() then act(path, "", "", 1) end
-  end
-
-  crop_ui = {
-    aspect = aspect, flip = flip, straighten = crop_straighten, reset = reset,
-    rotate_ccw = function() flip_act("iop/flip/rotate 90 degrees CCW") end,
-    rotate_cw = function() flip_act("iop/flip/rotate 90 degrees CW") end,
-    flip_h = function() flip_act("iop/flip/flip horizontally") end,
-    flip_v = function() flip_act("iop/flip/flip vertically") end,
-  }
-
-  ui.crop_page = dt.new_widget("box"){ orientation = "vertical",
-    dt.new_widget("section_label"){ label = "Crop" },
-    dt.new_widget("box"){ orientation = "horizontal",
-      aspect,
-      mask_button("Flip", "swap portrait / landscape aspect ratio", flip) },
-    make_slider(crop_straighten),
-    dt.new_widget("box"){ orientation = "horizontal",
-      mask_button("↺ 90°", "rotate 90° counter-clockwise", flip_act, "iop/flip/rotate 90 degrees CCW"),
-      mask_button("↻ 90°", "rotate 90° clockwise", flip_act, "iop/flip/rotate 90 degrees CW"),
-      mask_button("Flip H", "flip horizontally", flip_act, "iop/flip/flip horizontally"),
-      mask_button("Flip V", "flip vertically", flip_act, "iop/flip/flip vertically") },
-    dt.new_widget("box"){ orientation = "horizontal",
-      mask_button("Reset", "reset crop and straighten", reset),
-      mask_button("Done", "apply crop and return to sliders", show_sliders) },
-    dt.new_widget("label"){ label = "Drag the frame on the photo.\nEnter applies it.", halign = "start" },
-  }
-end
+crop_ui = require("lightroom/lib/crop")({
+  act = act, read_value = read_value, module_on = module_on, in_darkroom = in_darkroom,
+  sync_control = sync_control, poll_control = poll_control, request_sync = request_sync,
+  make_slider = make_slider, button = mask_button, show_sliders = show_sliders,
+  pictures = function() return pipe_runs end,
+})
 
 do
   local all_controls = {}
@@ -2019,7 +1917,7 @@ end
 
 ui.whole_stack = dt.new_widget("stack"){
   h_size_fixed = false, v_size_fixed = false,
-  empty_box(), ui.whole, ui.tool_page, ui.more_page, ui.crop_page,
+  empty_box(), ui.whole, ui.tool_page, ui.more_page, crop_ui.page,
   p3.presets_page, p3.versions_page, p3.favorites_page,
 }
 

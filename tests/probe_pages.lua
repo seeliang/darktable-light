@@ -149,4 +149,52 @@ function parts.geometry()
   check("doesn't carry over either", not on("monochrome") and not c.is_altered and not P.top_controls[1].widget.value)
 end
 
+-- The shapes on the Crop page. The test photos are 2400 x 1600
+function parts.crop()
+  local function box()
+    local t = {}
+    for i, n in ipairs({ "left", "top", "right", "bottom" }) do t[i] = get("crop/" .. n) end
+    return t, string.format("%.3f %.3f %.3f %.3f", table.unpack(t))
+  end
+  local function shape(w, h) local b = box() return (b[3] - b[1]) * (w or 2400) / ((b[4] - b[2]) * (h or 1600)) end
+  local function largest(name, want, w, h)     -- the shape, in the middle, and as large as it can be
+    local s, b, text = shape(w, h), box()
+    local middle = math.abs(b[1] + b[3] - 1) < 3e-3 and math.abs(b[2] + b[4] - 1) < 3e-3
+    check(name, near(s, want, 0.01) and middle and math.max(b[3] - b[1], b[4] - b[2]) > 0.997, string.format("%.3f  %s", s, text))
+  end
+  local function drag(name, dx, dy)            -- the bottom right corner of the frame
+    local b = box()
+    local x, y = math.floor(347 + 979 * b[3]) - 9, math.floor(89 + 651 * b[4]) - 9
+    T.tap(name, x, y, x + dx, y + dy) wait(1500)
+  end
+
+  local a = open("lake-1") page("crop")
+  check("a photo that isn't cropped", P.view() == 5 and P.crop.aspect.value == "As Shot" and not a.is_altered, P.crop.aspect.value)
+  P.crop.pick("1:1") wait(1500) largest("1:1", 1)
+  P.crop.pick("16:9") wait(1500) largest("16:9 after it", 16 / 9) shot("crop-169")
+  P.crop.flip() wait(1200) largest("Flip", 9 / 16) shot("crop-flip")
+  P.crop.flip() wait(1200) largest("and back", 16 / 9)
+  P.crop.pick("1:1") wait(1500) drag("corner", -110, -90) shot("crop-drag")
+  local b, text = box()
+  check("dragging a corner keeps the shape", near(shape(), 1, 0.01) and b[4] - b[2] < 0.95, string.format("%.3f  %s", shape(), text))
+  P.crop.pick("Free") wait(1200) drag("free", 0, -120)
+  check("and with Free it changes", shape() > 1.1, string.format("%.3f", shape()))
+  P.crop.pick("2:3 (4×6)") wait(1500)
+  P.show_sliders() wait(2000) shot("cropped")
+  page("crop") wait(600)
+  check("the page knows the shape of a cropped photo", P.crop.aspect.value == "2:3 (4×6)", P.crop.aspect.value)
+  P.crop.pick("4:5 (8×10)") wait(2500) largest("another shape for it", 5 / 4)
+  P.show_sliders() wait(1500)
+
+  a = open("lake-2") page("crop")
+  check("the next photo isn't cropped", P.crop.aspect.value == "As Shot" and not a.is_altered, P.crop.aspect.value)
+  P.crop.pick("4:5 (8×10)") wait(1500) largest("the same shape for it", 5 / 4)
+  P.crop.reset() wait(1200)
+  b, text = box()
+  check("Reset", b[1] + b[2] < 1e-3 and b[3] + b[4] > 1.999 and P.crop.aspect.value == "As Shot", text .. " " .. P.crop.aspect.value)
+  P.crop.rotate_cw() wait(2000)
+  P.crop.pick("4:5 (8×10)") wait(1500) largest("upright photo, upright shape", 4 / 5, 1600, 2400) shot("crop-upright")
+  P.crop.flip() wait(1200) largest("Flip there", 5 / 4, 1600, 2400)
+end
+
 T.run(parts)
