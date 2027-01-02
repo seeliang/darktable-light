@@ -22,6 +22,44 @@ end
 
 local parts = {}
 
+-- Glow, Defringe and the Amount of a mask
+function parts.extras()
+  local function on(module) return dt.gui.action("iop/" .. module, 1, "enable", "", "") == 1 end
+  open("lake-1")
+  local function section(name)
+    for _, s in ipairs(P.sections) do
+      if s.name == name then
+        if not s.open then P.set_open(s, true) end
+        wait(900)
+        local c = {}
+        for _, one in ipairs(s.controls) do c[one.label] = one end
+        return c
+      end
+    end
+  end
+  local c = section("effects")
+  check("no glow at first", c.glow.widget.value == 0 and c["glow size"].widget.value == 20 and not on("bloom"))
+  c["glow size"].widget.value = 60 wait(1200)
+  check("its size alone changes nothing", near(get("bloom/strength"), 0) and near(get("bloom/size"), 60, 0.01) and c.glow.widget.value == 0, get("bloom/strength"))
+  c.glow.widget.value = 50 wait(1500) shot("glow")
+  check("Glow", near(get("bloom/strength"), 25, 0.01) and near(get("bloom/threshold"), 75, 0.01) and on("bloom"), get("bloom/strength"))
+  act("views/darkroom/undo") act("views/darkroom/undo") wait(1500)
+  check("undo takes it back", c.glow.widget.value == 0, c.glow.widget.value)
+  c = section("optics")
+  check("no Defringe at first", c.defringe.widget.value == 0 and not on("cacorrectrgb"))
+  c.defringe.widget.value = 50 wait(1200)
+  check("Defringe removes colored edges, and lights the switch above", near(get("cacorrectrgb/strength"), 1, 0.01) and on("cacorrectrgb") and c["remove chromatic aberration"].widget.value)
+  P.reset() wait(900) check("Reset", near(get("cacorrectrgb/strength"), 0, 0.01) and c.defringe.widget.value == 0, c.defringe.widget.value)
+  P.press_tool("masking") wait(900) P.new_mask(P.mask.draw, "ellipse") wait(900) T.tap("oval", 700, 400) wait(1500)
+  local amount = P.mask.amount.widget
+  check("a new mask has all of its changes", amount.sensitive and amount.value == 100, amount.value)
+  P.mask.controls[1].widget.value = 2 wait(1200)
+  amount.value = 40 wait(1200) shot("amount")
+  check("Amount", near(P.mask.amount.get(), 40, 0.5), P.mask.amount.get())
+  P.show_sliders() wait(600) P.press_tool("masking") wait(1200)
+  check("and it's still there when Masking opens again", near(amount.value, 40, 0.5), amount.value)
+end
+
 -- Favorites and Presets
 function parts.pages()
   open("lake-1")

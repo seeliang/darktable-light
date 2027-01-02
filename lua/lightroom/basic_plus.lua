@@ -19,9 +19,9 @@
     color          temp, tint, vibrance, saturation
       color mixer    hue / saturation / luminance x 8 colours (color equalizer)
       color grading  shadows / midtones / highlights / global (color balance rgb)
-    effects        texture, clarity, dehaze, vignette, grain
+    effects        texture, clarity, dehaze, glow, vignette, grain
     detail         sharpening, radius, masking, noise reduction
-    optics         remove chromatic aberration, lens corrections
+    optics         remove chromatic aberration, defringe, lens corrections
     geometry       rotate, vertical, horizontal; straighten automatically opens
                    darktable's perspective tool
     calibration    red / green / blue primary hue and saturation (rgb primaries)
@@ -226,6 +226,9 @@ local DETAIL = {
 local LENS = {
   { label = "enable profile corrections", kind = "toggle", module = "lens" },
   { label = "remove chromatic aberration", kind = "toggle", module = "cacorrectrgb" },
+  -- how much of it: 25 is what the switch above starts with
+  { label = "defringe", paths = { "iop/cacorrectrgb/strength" }, kind = "linear",
+    base = 0, k = 2 / 100, soft = { 0, 100 }, module = "cacorrectrgb" },
   { label = "rotate", paths = { "iop/ashift/rotation" }, kind = "linear",
     base = 0, k = -1, soft = { -10, 10 }, hard = { -45, 45 }, digits = 1, step = 0.1,
     module = "ashift" },  -- k = -1: darktable shows rotation with factor -1
@@ -252,6 +255,14 @@ local LENS = {
 -- effects: post-crop vignette (vignetting) and grain
 local GRAIN_SCALE_FACTOR = 213.2   -- src/iop/grain.c: coarseness is stored as ISO / 213.2
 local EFFECTS = {
+  -- only the bright parts glow: darktable starts at 90 % brightness, which is hardly visible
+  { label = "glow", paths = { "iop/bloom/strength" }, kind = "linear",
+    base = 0, k = 0.5, soft = { 0, 100 }, module = "bloom", also = { ["iop/bloom/threshold"] = 75 } },
+  { label = "glow size", paths = { "iop/bloom/size" }, kind = "linear",
+    base = 0, k = 1, soft = { 0, 100 }, off_value = 20, module = "bloom",
+    before_push = function()                       -- alone it changes nothing, like in Lightroom
+      if act("iop/bloom", "enable", "", "") ~= 1 then act("iop/bloom/strength", "value", "set", 0) end
+    end },
   { label = "vignette amount", paths = { "iop/vignette/brightness" }, kind = "linear",
     base = 0, k = 1 / 100, module = "vignette",
     also = { ["iop/vignette/saturation"] = 0 } },  -- Lightroom's vignette doesn't desaturate
@@ -1236,7 +1247,7 @@ sections = {
   mixer, grading,
   add_section("effects", "effects", effects),
   add_section("detail", "detail", DETAIL),
-  add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "enable profile corrections" })),
+  add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "defringe", "enable profile corrections" })),
   add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal", "aspect", "constrain crop" }),
               upright_row),
   add_section("calibration", "calibration", CALIB),
@@ -1422,6 +1433,12 @@ mask.controls = {
   plain("saturation", "global saturation", 0.5 / 100),
   plain("vibrance", "global vibrance", 0.5 / 100) }
 
+-- all of the mask's changes together. darktable's opacity ends at 100, Lightroom's Amount at 200
+mask.amount = { label = "amount", soft = { 0, 100 }, off_value = 100,
+  get = function() return dt.gui.action("iop/blend/opacity", 0, "value", "set", "") end,
+  set = function(_, v) dt.gui.action("iop/blend/opacity", 0, "value", "set", v) end }
+mask.controls[#mask.controls + 1] = mask.amount
+
 local function armed()
   for _, n in ipairs({ "brush", "gradient", "ellipse" }) do
     if shape_act("iop/blend/shapes/add " .. n) == 1 then return n end
@@ -1475,7 +1492,7 @@ function mask.refresh()
   m.pick_stack.active = n > 0 and m.ranged and 2 or 1
   for _, c in ipairs(m.controls) do
     c.widget.sensitive = n > 0 and m.placed
-    if n == 0 or not m.placed then set_widget(c, 0) c.stale = true end
+    if n == 0 or not m.placed then set_widget(c, c.off_value or 0) c.stale = true end
   end
 end
 
@@ -1703,7 +1720,9 @@ do
   mask_page[#mask_page + 1] = mask.pick_stack
   mask_page[#mask_page + 1] = mask.overlay
   for _, c in ipairs(mask.shape_controls) do c.shape = true mask_page[#mask_page + 1] = make_slider(c) end
+  mask_page[#mask_page + 1] = make_slider(mask.amount)
   for i, c in ipairs(mask.controls) do
+    if c == mask.amount then break end
     if i == 1 or i == 5 then mask_page[#mask_page + 1] = dt.new_widget("section_label"){ label = i == 1 and "Light" or "Color" } end
     mask_page[#mask_page + 1] = make_slider(c)
   end
