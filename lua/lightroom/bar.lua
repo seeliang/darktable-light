@@ -88,10 +88,13 @@ local function copy()
   dt.print("settings copied from " .. list[1].filename)
 end
 
+-- in Edit this opens a window of darktable's and waits for it, so nothing else may run (turns.lua)
 local function copy_parts()
-  if not chosen() then return end
-  if window.view() == "darkroom" then command("views/thumbtable/copy history parts")
-  else command("lib/copy_history/selective copy...", "", "activate") end
+  turns.alone(function()
+    if not chosen() then return end
+    if window.view() == "darkroom" then command("views/thumbtable/copy history parts")
+    else command("lib/copy_history/selective copy...", "", "activate") end
+  end)
 end
 
 local function paste()

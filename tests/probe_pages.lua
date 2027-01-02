@@ -197,4 +197,35 @@ function parts.crop()
   P.crop.flip() wait(1200) largest("Flip there", 5 / 4, 1600, 2400)
 end
 
+-- Buttons that open a window of darktable's, next to a slider that keeps moving. This test
+-- stands still while that window is open, so the key that closes it is ordered beforehand
+function parts.dialogs()
+  local turns, B = require "lightroom/lib/turns", package.loaded["lightroom/bar"].bar
+  local busy = true
+  open("lake-1")
+  turns.dispatch(function()
+    while busy do dt.gui.action("iop/exposure/exposure", 1, "value", "set", math.random(-20, 20) / 10) turns.nap(60) end
+  end)
+  local function press(name, waits, f, ...)
+    local order = io.open(dt.configuration.config_dir .. "/tap_" .. name, "w")
+    order:write("keys 0x87:4000,0x1B:400,0x1B:400") order:close()        -- F24 does nothing
+    local started, back = os.time()
+    local args = { ... }
+    turns.dispatch(function() f(table.unpack(args)) back = os.time() - started end)
+    if waits then
+      for _ = 1, 40 do wait(500) if back then break end end
+      check(name .. " opens a window, and darktable goes on after it", back and back >= 2, back)
+      wait(1500)
+    else                                       -- a button: its window opens a moment later
+      wait(1200) shot(name) wait(6000)
+      check(name .. " doesn't hold anything up", back and back < 2, back)
+    end
+  end
+  press("copy1", true, B.copy_parts) press("copy2", true, B.copy_parts)
+  press("preferences", false, dt.gui.action, "global/preferences", 0, "", "activate", 1)
+  busy = false wait(500)
+  T.library() dt.gui.selection({ T.photo("lake-1") }) wait(600)
+  press("copy3", false, B.copy_parts)
+end
+
 T.run(parts)
