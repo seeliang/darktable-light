@@ -21,7 +21,7 @@ What is different from Lightroom, with reasons: [the window's specification](../
 
 ## What is hidden, and how to show it
 
-**"…" > Show all darktable panels** brings everything back, without a restart. The same button hides it again. Library and Edit each remember it. **Ctrl+H** does the same until you change views, and works even if these plugins don't run.
+**"…" > Show all darktable panels** brings everything back, without a restart. The same button hides it again. Library and Edit each remember it. **F9** does the same until you change views, and works even if these plugins don't run.
 
 | Hidden in | What |
 |---|---|
@@ -140,7 +140,9 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | Ctrl+[, Ctrl+] | Rotate left, right |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo. Pasted edits take Ctrl+Z twice in Edit |
 | Ctrl+R, Ctrl+Shift+R | Reset the edits. It asks first, and Ctrl+Z undoes it |
-| Shift+E, Ctrl+Shift+E | Export |
+| Shift+E | Export |
+| Ctrl+Shift+E | Edit in Photoshop or [another program](#edit-in-another-program) |
+| Ctrl+H | HDR merge: one photo out of several exposures (Library) |
 | Ctrl+Shift+I | Copy photos from a camera or card and add them (Library) |
 | P or F7, F8 | Left, right column |
 | / or F6 | Filmstrip |
@@ -197,6 +199,17 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 **Not possible:** P as Lightroom's pick flag, because darktable has none: use stars. Copying and pasting edits with the mouse: darktable has no menu on the photos.
 
 **For changing them:** darktable puts back every key of its own that is simply deleted. `apply.py` writes `key=disabled;action` instead, one for each `-` line. Commands that only exist in one view can share a key with one of the other view.
+
+## Edit in another program
+
+**Ctrl+Shift+E** opens the photo in Photoshop with its edits. *Edit in …* in the **"…"** menu under the grid and in Edit does the same.
+
+- The program gets a **copy** beside the original, `<name>-Edit.tif` (16 bit, full size). The original isn't touched.
+- The copy is in the library at once, in a stack with the original. When you save it in the other program, darktable shows it anew a few seconds later. If the name or folder has letters such as é or 中, click the copy to see the change.
+- **Which program:** Photoshop, Affinity or GIMP if it's installed, in this order. For another one: **"…"** > *Darktable's preferences* > *Lua options* > *lightroom bar: program for "Edit in"*.
+- A copy has the edits in its pixels, so your preset for new photos isn't applied to it.
+
+**HDR merge** (**Ctrl+H**): select two or more **raw** photos of the same scene with different exposures in the Library. darktable makes one photo out of them, a DNG beside the first one. It lines them up by itself first.
 
 ## Plugins (`config/plugins.conf`)
 

@@ -126,7 +126,8 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Presets | styles, plus presets for each module | yes | |
 | Sync / Auto Sync | copy / paste history (Ctrl+C/V, Ctrl+Shift+C/V); darkroom *synchronize selection* (Ctrl+X) | yes | |
 | Virtual copies, snapshots, history | duplicates, snapshots, history | yes | |
-| HDR merge | lighttable: merge HDR of selected raws | yes | |
+| HDR merge | `Ctrl+H`, for the selected raws | yes | |
+| Edit in Photoshop | `Ctrl+Shift+E`, with your edits | yes | [Or in another program](lightroom-interface.md#edit-in-another-program) |
 | Panorama merge | none | missing | The Lua `hugin` script hands off to Hugin |
 | Lens Blur | none | missing | |
 | Soft proofing | soft proof (Ctrl+S), gamut check (Ctrl+G) | yes | |

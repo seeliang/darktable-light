@@ -114,9 +114,14 @@
 # Ctrl+' virtual copy
 +apostrophe;ctrl=lib/image/duplicate
 +apostrophe;ctrl=views/thumbtable/duplicate image
-# Shift+E and Ctrl+Shift+E export
+# Shift+E export / Ctrl+Shift+E edit in Photoshop or another program / Ctrl+H HDR merge. Ctrl+H was
+# darktable's top bar. That is on F9 now: it has to work without our plugins too
 +e;shift=lib/export/start export
-+e;shift;ctrl=lib/export/start export
+~e;shift;ctrl=lib/export/start export
++e;shift;ctrl=lua/lightroom edit in
+-h;ctrl=global/panels/header
++F9=global/panels/header
++h;ctrl=lua/lightroom hdr
 # \ before/after (compares with the last snapshot; see auto_snapshot plugin)
 +backslash=lib/snapshots/toggle last snapshot
 # Shift+P Presets / Shift+V Versions / Ctrl+Shift+S new version

@@ -1936,6 +1936,7 @@ ui.tool_page = dt.new_widget("box"){ orientation = "vertical", ui.tool_title, ui
   mask_button("Done", "back to the sliders", show_sliders) }
 
 do
+  local editor = require "lightroom/lib/editor"
   local SCOPE = "views/darkroom/histogram/modes/"
   local function switch(path)
     return function() turns.alone(shape_act, path, shape_act(path) == 1 and "off" or "on") end
@@ -1950,6 +1951,8 @@ do
     end)
   ui.more_page = dt.new_widget("box"){ orientation = "vertical", dt.new_widget("section_label"){ label = "More" },
     ui.all_button,
+    mask_button("Edit in " .. (editor.program() or "another program"),
+      "a copy of the photo, with its edits, in another program  (Ctrl+Shift+E).\nwhich one: Darktable's preferences > Lua options", editor.open),
     mask_button("Darktable's preferences", "language, colors, storage and everything else", shape_act, "global/preferences", "activate"),
     mask_button("Reset all sliders", "set every slider to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it", reset_panel),
     mask_button("Vectorscope or histogram", "what the graph above shows", vectorscope),

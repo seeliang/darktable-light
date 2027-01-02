@@ -4,7 +4,7 @@
 
   Part of darktable-light. What Lightroom doesn't have is made invisible by the style file
   (config/hide-darktable.css) as long as darktable's top bar is hidden. So this plugin only
-  shows or hides that bar; darktable's own key for it, ctrl+h, works without any plugin.
+  shows or hides that bar; F9, darktable's own command for it, works without any plugin.
   Which panels those are, their order and side: config/layout.conf, written into
   darktable's settings by scripts/apply.py.
 ]]
@@ -49,7 +49,7 @@ local function hidden_panels(view)
   return out
 end
 
--- as it is now: darktable's own ctrl+h changes it too, until the next view is opened
+-- as it is now: darktable's own command (F9) changes it too, until the next view is opened
 local function showing_all() return window.visible(window.TOP) end
 
 -- as it should be

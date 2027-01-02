@@ -5,7 +5,7 @@
    The same goes for everything else Lightroom doesn't have: it stays in the window,
    because its keys and commands only work there. These rules look at darktable's top bar
    (#top-hinter). While it is hidden, the box with the photo is the first one in the
-   window's grid, and darktable's buttons and panels are invisible. ctrl+h or "Show all
+   window's grid, and darktable's buttons and panels are invisible. F9 or "Show all
    darktable panels" brings the top bar back, and everything else with it.
 
    scripts/apply.py fills in the words in capitals: HIDDEN are the columns while the top
