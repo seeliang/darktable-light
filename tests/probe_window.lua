@@ -46,7 +46,7 @@ end
 function parts.strip()
   local P = plugin("basic_plus").panel
   local S = P.strip
-  local function icons() local t = {} for _, n in ipairs({ "edit", "versions", "crop", "remove", "masking", "more", "keywords", "info", "history" }) do if lit(S[n]) then t[#t + 1] = n end end return table.concat(t, " ") end
+  local function icons() local t = {} for _, n in ipairs({ "favorites", "edit", "presets", "versions", "crop", "remove", "masking", "more", "keywords", "info", "history" }) do if lit(S[n]) then t[#t + 1] = n end end return table.concat(t, " ") end
   local function shown(m) return ask("iop/" .. m, "show") == 1 end
   local function fold(id) return setting("plugins/darkroom/" .. id .. "/expanded") end
   T.edit("lake-1")
@@ -81,17 +81,60 @@ function parts.strip()
   P.press_more() wait(400) check("... again: the sliders", P.view() == 2 and icons() == "edit", icons())
 
   exposure(2) wait(1200)
-  for name, id in pairs({ versions = "duplicate", keywords = "tagging", info = "metadata_view", history = "history" }) do
+  for name, id in pairs({ keywords = "tagging", info = "metadata_view", history = "history" }) do
     P.toggle_panel(name) wait(500)
     local on = fold(id) and icons() == "edit " .. name or fold(id) and icons()
     check(name .. " opens its panel", fold(id) and lit(S[name]), on)
   end
-  local open_now = 0 for _, id in ipairs({ "duplicate", "tagging", "metadata_view", "history" }) do if fold(id) then open_now = open_now + 1 end end
+  local open_now = 0 for _, id in ipairs({ "tagging", "metadata_view", "history" }) do if fold(id) then open_now = open_now + 1 end end
   check("one panel at a time", open_now == 1, open_now)
-  for _, n in ipairs({ "versions", "keywords", "info", "history" }) do if lit(S[n]) then P.toggle_panel(n) wait(500) end end
+  for _, n in ipairs({ "keywords", "info", "history" }) do if lit(S[n]) then P.toggle_panel(n) wait(500) end end
   check("the icon again closes it", icons() == "edit", icons())
   act("views/darkroom/undo") wait(1200)
   check("undo still works after the panels", not near(exposure(), 2), exposure())
+
+  -- Step 3: Favorites, Presets, Versions, and Show real original (\)
+  P.press_tool("favorites") wait(700)
+  check("Favorites opens its page", P.view() == 8 and icons() == "favorites", icons())
+  P.p3.toggle_fav("clarity") wait(300)
+  local fav_on = dt.preferences.read("lightroom_basic_plus", "favorites", "string"):find("clarity", 1, true) ~= nil
+  P.p3.toggle_fav("clarity") wait(300)
+  check("Favorites toggle persists to preferences", fav_on)
+
+  exposure(1.5) wait(1000)
+  P.press_tool("presets") wait(700)
+  check("Presets opens its page", P.view() == 6 and icons() == "presets", icons())
+  P.p3.preset_name.text = "Test Preset"
+  P.p3.create_preset() wait(500)
+  check("Presets creates user preset without built-in clutter", P.p3.preset_combo.value == "Test Preset", P.p3.preset_combo.value)
+  T.edit("lake-2") wait(1200)
+  P.press_tool("presets") wait(500)
+  P.p3.apply_preset() wait(1200)
+  check("Presets applies to another photo", near(exposure(), 1.5), exposure())
+  P.p3.delete_preset() wait(500)
+  check("Presets deletes user preset", P.p3.preset_combo.value ~= "Test Preset", P.p3.preset_combo.value)
+  act("views/darkroom/undo") wait(800)
+
+  T.edit("lake-1") wait(1200)
+  P.press_tool("versions") wait(700)
+  check("Versions opens its page", P.view() == 7 and icons() == "versions", icons())
+  P.p3.create_version("Warm") wait(800)
+  local cur_v = dt.gui.views.darkroom.display_image()
+  check("Versions creates named version", cur_v.version_name == "Warm" and #P.p3.list_versions(cur_v) == 2, cur_v.version_name)
+  P.p3.ver_name.text = "Warm 2"
+  P.p3.rename_version() wait(400)
+  check("Versions renames version", cur_v.version_name == "Warm 2", cur_v.version_name)
+  P.p3.delete_version() wait(800)
+  check("Versions deletes version", #P.p3.list_versions(dt.gui.views.darkroom.display_image()) == 1)
+
+  P.show_sliders() wait(500)
+  exposure(1.5) wait(1000)
+  P.original() wait(500)
+  local snaps = dt.gui.libs.snapshots
+  check("Original creates and selects snapshot 1 while keeping edits", #snaps >= 1 and snaps.selected ~= nil and near(exposure(), 1.5), exposure())
+  P.original() wait(400)
+  check("Original again toggles snapshot off", snaps.selected == nil)
+  act("views/darkroom/undo") wait(800)
   act("global/panels/left") wait(300)
   P.toggle_panel("info") wait(500) local there = open(LEFT) P.toggle_panel("info") wait(500)
   check("a closed column opens for Info, and closes again", there and not open(LEFT)) act("global/panels/left")
@@ -165,6 +208,7 @@ function parts.bar()
   act("global/panels/filmstrip and timeline") wait(700) check("the filmstrip button follows", not lit(b.filmstrip) and not open(FILMSTRIP)) act("global/panels/filmstrip and timeline")
   B.open_view("compare") wait(1800) check("Compare from Edit", dt.gui.current_view().id == "lighttable" and lit(b.compare))
   B.open_view("grid") wait(700) dt.gui.selection({}) wait(600)
+  check("Copy... button is exposed", type(B.copy_parts) == "function")
   B.rate(3) B.reject() B.set_label("red") B.copy() B.paste() B.open_edit() wait(500)
   check("without a photo nothing happens", dt.gui.current_view().id == "lighttable" and stars() == 0)
 end

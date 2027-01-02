@@ -51,6 +51,7 @@ local turns = require "lightroom/lib/turns"     -- every job and callback that t
 local window = require "lightroom/lib/window"
 local icon = require "lightroom/lib/icon"
 local photos = require "lightroom/lib/photos"
+local presets_mod = require "lightroom/lib/presets"
 
 local MODULE = "lightroom_basic_plus"
 local LABEL = "lightroom basic+"
@@ -608,6 +609,7 @@ local function sync_open()
     end
   end
   if tool_open and tool_open.name == "crop" and crop_straighten then sync_control(crop_straighten, on) end
+  if tool_open and tool_open.name == "favorites" and p3 then p3.sync_favorites(on) end
   if mask.on then mask.sync() end
   sync_gen = sync_gen + 1
   syncing = false
@@ -668,6 +670,7 @@ end
 local function poll_once()
   if mask.on and not syncing then mask.poll() end
   if tool_open and tool_open.name == "crop" and crop_straighten then poll_control(crop_straighten) end
+  if tool_open and tool_open.name == "favorites" and p3 then p3.poll_favorites() end
   for _, s in ipairs(sections) do
     if s.open then
       for _, c in ipairs(s.controls) do
@@ -1247,6 +1250,9 @@ local TOOLS = {
   { name = "remove", module = "retouch", hint = "Pick a shape below, then click\nor draw on what should go." },
   { name = "masking", module = "colorbalancergb", mask = true },
   { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below." },
+  { name = "presets", custom_page = 6 },
+  { name = "versions", custom_page = 7 },
+  { name = "favorites", custom_page = 8 },
 }
 -- - - masking: Lightroom's Masks panel. Each mask is a copy of color balance rgb
 -- that stays folded; darktable's mask tools work on the copy that has the focus.
@@ -1674,12 +1680,21 @@ end
 local more_open = false        -- the "..." page
 local show_page                -- shows the page that fits tool_open and more_open
 
--- opens or closes darktable's module for the tool; masking and crop have their own pages
+-- opens or closes darktable's module for the tool; masking and custom pages have their own controls
+local p3
 local function show_tool(t, on)
   if t.mask then
     mask.on = on
     show_page()
     if on then mask.open() else mask.close() end
+    return
+  end
+  if not t.module then
+    if on then
+      if t.name == "presets" then p3.refresh_presets()
+      elseif t.name == "versions" then p3.refresh_versions()
+      elseif t.name == "favorites" then request_sync() end
+    end
     return
   end
   local inst = FIRST
@@ -1958,11 +1973,31 @@ local crop_ui do
   }
 end
 
-ui.whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), ui.whole, ui.tool_page, ui.more_page, ui.crop_page }
+do
+  local all_controls = {}
+  for _, tbl in ipairs(FIXED_TABLES) do
+    for _, c in ipairs(tbl) do all_controls[#all_controls + 1] = c end
+  end
+  p3 = presets_mod.init({
+    dt = dt, turns = turns, photos = photos, act = act, push = push,
+    sync_control = sync_control, poll_control = poll_control,
+    request_sync = request_sync, in_darkroom = in_darkroom,
+    all_controls = all_controls, show_sliders = show_sliders,
+    cap = cap, make_slider = make_slider, mask_button = mask_button,
+  })
+end
+
+ui.whole_stack = dt.new_widget("stack"){
+  h_size_fixed = false, v_size_fixed = false,
+  empty_box(), ui.whole, ui.tool_page, ui.more_page, ui.crop_page,
+  p3.presets_page, p3.versions_page, p3.favorites_page,
+}
 
 local strip = {
+  favorites = icon("favorites", "Favorites", "Favorites", turns.callback(function() press_tool("favorites") end)),
   edit = icon("edit", "Edit", "Edit  (E)", turns.callback(show_sliders)),
-  versions = icon("versions", "Versions", "Versions of this photo", turns.callback(function() toggle_panel("versions") end)),
+  presets = icon("presets", "Presets", "Presets  (Shift+P)", turns.callback(function() press_tool("presets") end)),
+  versions = icon("versions", "Versions", "Versions  (Shift+V)", turns.callback(function() press_tool("versions") end)),
   crop = icon("crop", "Crop", "Crop  (C)", turns.callback(function() press_tool("crop") end)),
   remove = icon("remove", "Remove", "Remove  (H)", turns.callback(function() press_tool("remove") end)),
   masking = icon("masking", "Masking", "Masking  (M)", turns.callback(function() press_tool("masking") end)),
@@ -1974,7 +2009,7 @@ local strip = {
 local main do
   local strip_box = dt.new_widget("box"){ orientation = "vertical" }
   strip_box.name = "lr_strip"
-  for _, group in ipairs({ { "edit", "versions" }, { "crop", "remove", "masking" }, { "more" }, { "keywords", "info", "history" } }) do
+  for _, group in ipairs({ { "favorites", "edit", "presets", "versions" }, { "crop", "remove", "masking" }, { "more" }, { "keywords", "info", "history" } }) do
     local box = dt.new_widget("box"){ orientation = "vertical" }
     box.name = "lr_icons"
     for _, name in ipairs(group) do box[#box + 1] = strip[name].widget end
@@ -1996,8 +2031,8 @@ show_strip = function()
   local open = tool_open and tool_open.name
   strip.edit:show("edit", not more_open and (not open or open == "perspective"))
   strip.more:show("more", more_open)
-  for _, name in ipairs({ "crop", "remove", "masking" }) do strip[name]:show(name, open == name) end
-  for _, name in ipairs({ "versions", "keywords", "info", "history" }) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
+  for _, name in ipairs({ "favorites", "presets", "versions", "crop", "remove", "masking" }) do strip[name]:show(name, open == name) end
+  for _, name in ipairs({ "keywords", "info", "history" }) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
 end
 
 show_page = function()
@@ -2052,6 +2087,7 @@ main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
+  if p3 then p3.on_photo_changed() end
   turns.dispatch(show_sliders)
   tm_warn_pending = true
   forget_captured()
@@ -2096,6 +2132,8 @@ local ACTIONS = {
   ["lightroom keywords"] = function() toggle_panel("keywords") end,
   ["lightroom wb picker"] = toggle_wb_picker,
   ["lightroom upright guided"] = toggle_guided,
+  ["lightroom new version"] = function() p3.new_version() end,
+  ["lightroom original"] = p3.toggle_original,
 }
 for i, name in pairs({ "light", "color", "effects", "detail", "optics", [7] = "geometry" }) do
   ACTIONS["lightroom section " .. i] = fold_key(name)
@@ -2122,6 +2160,7 @@ local function start()
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
   -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
   dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
+  p3.start()
   turns.dispatch(register_shortcuts)
   turns.dispatch(poll_loop)
 end
@@ -2138,6 +2177,7 @@ local function destroy()
   dt.destroy_event(MODULE, "darkroom-image-loaded")
   dt.destroy_event(MODULE, "darkroom-image-history-changed")
   dt.destroy_event(MODULE, "pixelpipe-processing-complete")
+  p3.destroy()
   if shortcuts_on then
     for name in pairs(ACTIONS) do dt.destroy_event(name, "shortcut") end
     shortcuts_on = false
@@ -2157,6 +2197,7 @@ script_data.panel = { sections = sections, set_open = set_open, auto = auto, mea
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
                       crop = crop_ui,
                       upright = run_upright, guided = toggle_guided, constrain_crop = constrain_crop,
+                      p3 = p3.api, original = p3.toggle_original,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,
                       press_tool = press_tool, press_more = press_more, show_sliders = show_sliders, toggle_panel = toggle_panel,
                       overlay = toggle_overlay, new_mask = new_mask, edit = edit, strip = strip, actions = ACTIONS }

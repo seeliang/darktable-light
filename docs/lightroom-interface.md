@@ -160,9 +160,11 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | [, ] | Smaller or larger brush, mask or spot |
 | Ctrl+1 to Ctrl+5, Ctrl+7 | Open or close Light, Color, Effects, Detail, Optics, Geometry |
 | I, K | Info, Keywords |
+| Shift+P, Shift+V | Presets, Versions |
+| Ctrl+Shift+S | New named version |
 | Space, Z | Fit or 100% |
 | Left, right arrow | Previous, next photo. Backspace also goes back |
-| \\, Y | Before and after |
+| \\, Y | Before and after (`\` shows the real unedited original) |
 | J | Clipping warning |
 | Ctrl+Alt+F | The photo in a second window |
 

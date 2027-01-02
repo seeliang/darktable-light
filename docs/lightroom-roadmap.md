@@ -14,7 +14,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 |---|---|---|---|
 | **1. The Lightroom window** ✓ | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Done: [specification](../specs/002-lightroom-window/spec.md) |
 | **2. Sliders and Crop** ✓ | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | Done: [specification](../specs/003-sliders-and-crop/spec.md) |
-| **3. Presets and versions** | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Presets and version names are tested. The original needs a trial |
+| **3. Presets and versions** ✓ | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Done: [specification](../specs/004-presets-and-versions/spec.md) |
 | **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |
 | **5. Masks with one click** | Subject, Sky, Background | Large | Trial first. A plugin can run the AI (tested), but putting its mask on the photo hasn't been tried |
 | **6. Extras** | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with your edits, HDR merge, panorama | Small pieces | Glow is tested |
@@ -37,7 +37,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 |---|---|---|---|
 | Dark colors | Yes | – |  |
 | Compact sliders | Yes | – |  |
-| Strip of icons at the right edge: Edit, Presets, Versions, Crop, Remove, Masking, Keywords, Info | Yes, in Edit, without Presets | Step 3 | Adds Presets. It starts below the histogram; in Lightroom it runs the full height |
+| Strip of icons at the right edge: Edit, Presets, Versions, Crop, Remove, Masking, Keywords, Info | Yes, in Edit (with Favorites) | – | Starts below the histogram; in Lightroom it runs the full height |
 | Strip of icons at the left edge: Add Photos, Photos, Filter | Fixed panels | Step 4 | Built like the right one. The other icons there are Adobe's services |
 | Buttons under the photo: grid, compare, detail, stars, labels, flags, sort order, thumbnail size, copy settings, zoom | Yes | – | In Lightroom they are below the filmstrip, here they can only be above it |
 | Nothing else on the screen | Yes | – | "Show all darktable panels" brings darktable's own things back |
@@ -125,13 +125,13 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Lightroom | Here today | Next | Note |
 |---|---|---|---|
-| Presets in Edit | Only in Library | Step 3, tested | No preview when you point at one |
-| Your own preset for every new photo | No | Step 3 | darktable tells a plugin when a photo is added |
+| Presets in Edit | Yes, in the Presets page | – | No preview when you point at one |
+| Your own preset for every new photo | Yes, in Presets > On import | – | Applied automatically on import |
 | Presets made for Lightroom, Adobe's film presets | No | Not possible | darktable can't read them |
-| Favorites: your own set of sliders | No | Step 3 |  |
-| Versions with names | darktable's duplicates, without names | Step 3, tested |  |
-| Show the original (`\`) | Shows the photo as it was when you opened it | Step 3 | The real original needs a trial |
-| Copy and paste settings | Yes | Step 3, tested | Adds a choice of settings |
+| Favorites: your own set of sliders | Yes, in the Favorites page | – |  |
+| Versions with names | Yes, in the Versions page | – |  |
+| Show the original (`\`) | Yes | – | Captures the unedited state once, then toggles instantaneously |
+| Copy and paste settings | Yes, with Copy… choice | – |  |
 | Undo, reset, history | Yes | – |  |
 | Export | Yes, and a whole album to JPG | – |  |
 | Drag a photo into another program as a small JPG | Drags the original file | Not possible | A plugin can't change what is dragged |
@@ -146,8 +146,6 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Key | Lightroom | Today | With |
 |---|---|---|---|
-| Shift+P, Shift+V | Presets, Versions | – | step 3 |
-| Ctrl+Shift+S | new version | Ctrl+' does it | step 3 |
 | Z, U | pick, unflag | Z zooms | step 4 |
 | T | add to the target album | – | step 4 |
 | Ctrl+F, Ctrl+K | search, add a keyword | – | step 4 |

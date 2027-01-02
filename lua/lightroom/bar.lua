@@ -88,6 +88,12 @@ local function copy()
   dt.print("settings copied from " .. list[1].filename)
 end
 
+local function copy_parts()
+  if not chosen() then return end
+  if window.view() == "darkroom" then command("views/thumbtable/copy history parts")
+  else command("lib/copy_history/selective copy...", "", "activate") end
+end
+
 local function paste()
   if not chosen() then return end
   if window.view() == "darkroom" then command("views/thumbtable/paste history")
@@ -187,6 +193,7 @@ local bars = {
   left = row("lr_bar", { icons({ b.grid, b.compare, b.detail }), icons({ b.filter }), sort_group }),
   center = row("lr_bar", { star_group, label_group, icons({ b.label, b.reject }) }),
   right = row("lr_bar", { row("lr_texts", { text_button("Copy settings", "copy this photo's edits  (Ctrl+C)", copy),
+                                            text_button("Copy…", "choose which edits to copy  (Ctrl+Shift+C)", copy_parts),
                                             text_button("Paste", "paste them onto the selected photos  (Ctrl+V)", paste) }),
                           library_group, open_group, edit_group, filmstrip_group }),
   more = row("lr_bar", { more_group, icons({ b.more }) }),
@@ -299,7 +306,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = open_edit,
-                    rate = rate, reject = reject, set_label = set_label, copy = copy, paste = paste, filter_on = filter_on }
+                    rate = rate, reject = reject, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

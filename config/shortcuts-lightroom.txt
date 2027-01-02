@@ -106,8 +106,13 @@
 # Shift+E and Ctrl+Shift+E export
 +e;shift=lib/export/start export
 +e;shift;ctrl=lib/export/start export
-# \ before/after (compares with the last snapshot; see auto_snapshot plugin)
-+backslash=lib/snapshots/toggle last snapshot
+# \ before/after (shows the real original)
+~backslash=lib/snapshots/toggle last snapshot
++backslash=lua/lightroom original
+# Shift+P Presets / Shift+V Versions / Ctrl+Shift+S new version
++p;shift=lua/lightroom tool presets
++v;shift=lua/lightroom tool versions
++s;shift;ctrl=lua/lightroom new version
 # Ctrl+Shift+V pastes straight away, like Lightroom's Paste Settings
 # (Ctrl+Shift+C still opens the "which modules" dialog, like Lightroom's Copy
 # Settings). darktable's "paste parts" dialog moves to Ctrl+Alt+V.
