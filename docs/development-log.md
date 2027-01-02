@@ -119,7 +119,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Trial for step 5 ([research](../specs/008-select-subject/research.md)): a mask from a file works, also after cropping. An AI model is still missing.
 - Found with a copy of the owner's settings, where the Library was last left in Compare: stars in Edit went to the photo clicked in Compare, and **E** did nothing without a click. Now Edit opens from the grid.
 - Counted the crash at the start again, with a copy of the owner's settings: 10 of 54 starts stopped (0xc0000374), always before the first line of any plugin. Without plugins 4 of 18, with this version 4 of 18, with the one before 2 of 18. It's darktable 5.8.0 itself. Nothing is lost; start it again.
-- The owner asked for Lightroom's reset under the mouse ([specification](../specs/009-reset-and-eye/spec.md)): a slider's name lights up with an arrow, and a section's name shows one. darktable doesn't tell a plugin where the mouse is, so an invisible button lies over the name and the style file lights it up.
+- The owner asked for Lightroom's reset under the mouse ([specification](../specs/009-reset-and-eye/spec.md)): a slider's name lights up with an arrow, and a section's name shows one. darktable doesn't tell a plugin where the mouse is, so an invisible button lies over the name and the style file lights it up. Then the **eye** for each section, which hides its edits and brings them back.
 
 ## Progress
 

@@ -22,7 +22,7 @@ Automated darktable tests (WSL, darktable closed):
   window       strip, bar, compare, window, guard, freeze, leave, full, keys, edit_keys
   layout       panels, tools, mask, brush, linear, range, color, switch
   panels       collections, deleted
-  pages        Favorites and Presets, extras, onphoto, reset, remove, versions, geometry, crop, info, presets, dialogs, editor
+  pages        Favorites and Presets, extras, onphoto, reset, eye, remove, versions, geometry, crop, info, presets, dialogs, editor
   install      install.cmd, upgrade (with OLD=<ref>), undo.cmd
 
 Opt-in / skipped in 'all' (run by name):
@@ -54,7 +54,7 @@ is_known() {
     fast|all|settings|lua|install|auto|auto_stress|basic_plus|\
     look|size|strip|bar|compare|window|guard|freeze|leave|full|keys|edit_keys|close|\
     panels|tools|mask|brush|linear|range|color|switch|\
-    collections|deleted|pages|extras|onphoto|reset|remove|versions|geometry|crop|info|presets|dialogs|editor) return 0 ;;
+    collections|deleted|pages|extras|onphoto|reset|eye|remove|versions|geometry|crop|info|presets|dialogs|editor) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -110,7 +110,7 @@ run_one() {
         exit $c
         ;;
 
-      look|size|strip|bar|compare|window|guard|freeze|leave|full|keys|edit_keys|close|pages|extras|onphoto|reset|remove|versions|geometry|crop|info|presets|dialogs|editor)
+      look|size|strip|bar|compare|window|guard|freeze|leave|full|keys|edit_keys|close|pages|extras|onphoto|reset|eye|remove|versions|geometry|crop|info|presets|dialogs|editor)
         bench_new window
         bench_settings Garden Holiday
         BREAK=${BREAK:-}
@@ -129,8 +129,8 @@ run_one() {
           cp "$T/img/lake-1.jpg" "$T/img/Zürich 100% & Söhne.jpg"; ps1 program.ps1 "$T_WIN\\config"
         fi
         PROBE=probe_window.lua
-        case $name in pages|extras|onphoto|reset|remove|versions|geometry|crop|info|presets|dialogs|editor) PROBE=probe_pages.lua;; esac
-        case $name in versions|presets) bench_rc 'write_sidecar_files=after edit';; esac
+        case $name in pages|extras|onphoto|reset|eye|remove|versions|geometry|crop|info|presets|dialogs|editor) PROBE=probe_pages.lua;; esac
+        case $name in versions|presets|eye) bench_rc 'write_sidecar_files=after edit';; esac
         [ "$name" != close ] || { PROBE=probe_close.lua; bench_rc 'write_sidecar_files=after edit'; }
         bench_run "$REPO/tests/$PROBE"
         ;;
@@ -209,7 +209,7 @@ else
       fast) tests+=(settings lua) ;;
       all)
         used_all=1
-        tests+=(settings lua strip pages extras onphoto reset remove versions geometry crop info presets dialogs editor bar compare window guard freeze leave full keys edit_keys \
+        tests+=(settings lua strip pages extras onphoto reset eye remove versions geometry crop info presets dialogs editor bar compare window guard freeze leave full keys edit_keys \
                 panels tools mask brush linear range color switch \
                 collections deleted install)
         ;;

@@ -372,7 +372,9 @@ local function to_lr(c, v)
   return (v - base) / c.k
 end
 
+local reset, eye               -- lib/reset.lua, lib/eye.lua: set sliders back, hide a section's edits
 local function push(c, lr)
+  if c.paths then eye.touched(c) end
   if c.before_push then c.before_push() end
   local v = to_dt(c, lr)
   for _, path in ipairs(c.paths) do
@@ -396,7 +398,6 @@ end
 -- controls
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-local reset                    -- lib/reset.lua: sets sliders back
 local function make_slider(c)
   local soft = c.soft or LR
   local hard = c.hard or soft
@@ -425,6 +426,7 @@ local function make_toggle(c)
     clicked_callback = turns.callback(function(self)
       if c.stale or self.value == c.shown or not in_darkroom() then return end
       c.shown = self.value
+      eye.touched(c)
       if c.set then c.set(c.shown) else set_module(c.module, c.shown) end
     end),
   }
@@ -634,6 +636,7 @@ local function sync_open()
   if tool_open and tool_open.name == "crop" then crop_ui.sync(on) end
   if tool_open and tool_open.name == "favorites" then p3.sync_favorites(on) end
   if mask.on then mask.sync() end
+  eye.show()
   sync_gen = sync_gen + 1
   syncing = false
 end
@@ -673,9 +676,15 @@ local function forget_captured()
   p3.forget_favorites()
 end
 
-reset = require("lightroom/lib/reset")({ act = act, read_value = read_value, at_default = at_default, module_on = module_on,
-  set_module = set_module, in_darkroom = in_darkroom, push = push, to_lr = to_lr, tol_of = tol_of, cap = cap,
-  request_sync = request_sync, changed = function() forget_captured() request_sync() end })
+do
+  local panel = { act = act, read_value = read_value, at_default = at_default, module_on = module_on,
+    set_module = set_module, in_darkroom = in_darkroom, push = push, to_lr = to_lr, tol_of = tol_of, cap = cap,
+    sections = function() return sections end, reset_controls = function(list) reset.controls(list, {}) end,
+    request_sync = request_sync, changed = function() forget_captured() request_sync() end }
+  eye = require("lightroom/lib/eye")(panel)
+  panel.eye = eye
+  reset = require("lightroom/lib/reset")(panel)
+end
 
 local function mark_stale(controls)
   for _, c in ipairs(controls) do c.stale = true end
@@ -874,6 +883,7 @@ local function auto()
   local photo = photos.open()
   if not photo then return end
   auto_running = true
+  eye.back()
   dt.print("Auto: measuring the photo...")
   local ok, value, toned = pcall(auto_steps, photo)
   auto_running = false
@@ -906,6 +916,7 @@ end
 -- grain 25 %, dehaze 0.2 and sharpen 0.5 are darktable defaults with a visible effect)
 local function reset_panel()
   if not in_darkroom() then return end
+  eye.back()
   local on, n = {}, 0
   for _, tbl in ipairs(FIXED_TABLES) do n = n + reset.controls(tbl, on) end
   n = n + reset.shared(SHARED.mixer, on) + reset.shared(SHARED.grading, on)
@@ -1002,10 +1013,12 @@ end
 local function add_section(name, title, controls, extra_top, subs)
   local s = { name = name, title = title, controls = controls, open = false,
               extra_top = extra_top, opened_at = 0, subs = subs or {}, shared = SHARED[name],
-              modules = ({ curve = { "tonecurve" }, geometry = { "ashift" } })[name] }
+              modules = ({ curve = { "tonecurve" }, geometry = { "ashift" } })[name],
+              eyeless = name == "curve" or name == "mixer" or name == "grading" }       -- it's in Light or Color
   local body = dt.new_widget("box"){ orientation = "vertical" }
   if extra_top then body[#body + 1] = extra_top end
   for _, c in ipairs(controls) do
+    c.section = s
     body[#body + 1] = (c.kind == "toggle") and make_toggle(c) or make_slider(c)
   end
   for _, sub in ipairs(s.subs) do
@@ -2091,6 +2104,7 @@ local function on_image_loaded(event, clean, image)
   forget_captured()
   mark_stale(top_controls)
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
+  turns.dispatch(eye.opened)
   request_sync()
 end
 
@@ -2193,7 +2207,7 @@ local function restart()
 end
 
 -- used by the tests
-script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel, resets = reset,
+script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel, resets = reset, eye = eye,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
                       crop = crop_ui, remove = remove_ui, info = ui.info,

@@ -214,7 +214,9 @@ grid > box:first-child > #header-toolbar .dt_quick_filter entry { min-width: 5em
   background-size: 1.3em 1.3em;
 }
 #lr_hover { margin-left: -1.9em; }
-#lr_hover button
+#lr_hover2 { margin-left: -3.5em; }
+#lr_hover button,
+#lr_hover2 button
 {
   min-width: 1.4em;
   min-height: 1.4em;
@@ -229,13 +231,25 @@ grid > box:first-child > #header-toolbar .dt_quick_filter entry { min-width: 5em
   background-size: 1.3em 1.3em;
   opacity: 0;
 }
-#lr_hover button label { font-size: 0; }
+#lr_hover button label,
+#lr_hover2 button label
+{
+  font-size: 0;
+}
 #lr_head:hover ~ #lr_hover button,
-#lr_hover button:hover
+#lr_head:hover ~ #lr_hover2 button,
+#lr_hover button:hover,
+#lr_hover2 button:hover,
+#lr_hover2 button:hover ~ button,
+#lr_hover2 #lr_eye_off
 {
   opacity: 1;
 }
-#lr_hover button:hover { background-color: alpha(white, 0.25); }
+#lr_hover button:hover,
+#lr_hover2 button:hover
+{
+  background-color: alpha(white, 0.25);
+}
 /* ---- Temp & Tint colour tracks ---- */
 #lr_temp,
 #lr_tint

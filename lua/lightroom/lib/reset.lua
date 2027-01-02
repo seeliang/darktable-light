@@ -3,7 +3,8 @@
 
   Like in Lightroom, they only show up while the mouse is over a name:
     a slider's name      an arrow; a click sets the slider back
-    a section's name     an arrow at its right end; a click sets the whole section back
+    a section's name     an arrow at its right end; a click sets the whole section back.
+                         Beside it the eye (lib/eye.lua)
 
   darktable doesn't tell a plugin where the mouse is, and its sliders can't get another button. So
   an invisible button lies over the slider's name, and the style file lights it up
@@ -45,10 +46,19 @@ return function(panel)
     return 1
   end
 
+  -- Temp and Tint move each other a little. So with both set back the white balance isn't quite
+  -- As Shot, and its list says something else: darktable's own button does it exactly
+  local WB = "iop/temperature/"
+  local OTHER = { [WB .. "temperature"] = WB .. "tint", [WB .. "tint"] = WB .. "temperature" }
+  local function as_shot() act(WB .. "settings/as shot", "", "on", 1) end
+
   function R.slider(c)
     if not panel.in_darkroom() or c.stale or not c.widget.sensitive then return end
     if darktables(c) then
+      local other = OTHER[c.paths[1]]
+      local both = other and panel.at_default(other)
       for _, path in ipairs(c.paths) do back(path) end
+      if both then as_shot() end
       panel.request_sync()
     else
       c.widget.value = c.off_value or 0        -- and from there like a slider you moved
@@ -68,17 +78,20 @@ return function(panel)
 
   -- these sliders to Lightroom's neutral. on = which modules are on, asked for once
   function R.controls(list, on)
-    local n = 0
+    local n, white_balance = 0, false
     for _, c in ipairs(list) do
       if c.module and on[c.module] == nil then on[c.module] = module_on(c.module) end
       if c.kind == "toggle" or c.no_reset or c.module and not on[c.module] then             -- nothing to do
       elseif darktables(c) then
+        local before = n
         for _, path in ipairs(c.paths) do n = n + back(path) end
+        white_balance = white_balance or n > before and OTHER[c.paths[1]] ~= nil
       else
         local v, neutral = panel.read_value(c.paths[1]), c.off_value or 0
         if v == v and math.abs(panel.to_lr(c, v) - neutral) > panel.tol_of(c) then panel.push(c, neutral) n = n + 1 end
       end
     end
+    if white_balance then as_shot() end
     return n
   end
 
@@ -112,6 +125,9 @@ return function(panel)
 
   function R.section(s)
     if not panel.in_darkroom() then return end
+    local top = s
+    while top.parent do top = top.parent end
+    panel.eye.back(top)
     whole(s, {})
     dt.print(cap(s.title) .. " is reset. Ctrl+Z undoes it")
     panel.changed()
@@ -122,8 +138,9 @@ return function(panel)
     s.header.name = "lr_head"
     s.reset_icon = icon("reset", "Reset", "reset " .. cap(s.title), turns.callback(R.section, s))
     local row = box(nil, "horizontal", s.header)
-    local icons = box("lr_hover", "horizontal")
-    icons[1] = s.reset_icon.widget
+    local icons = box(s.eyeless and "lr_hover" or "lr_hover2", "horizontal")
+    if not s.eyeless then icons[1] = panel.eye.icon(s) end
+    icons[#icons + 1] = s.reset_icon.widget
     row[#row + 1] = icons
     return row
   end

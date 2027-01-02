@@ -4,7 +4,7 @@
 
 **Created**: 2027-01-02
 
-**Status**: Reset is built, the eye is next
+**Status**: Built
 
 **Input**: The owner: "could we have reset when hover as lightroom?" and, for an on/off switch for each section, "sure".
 
@@ -35,11 +35,14 @@ An eye beside the arrow switches a section's edits off, and on again with its va
 1. **Given** edits in *Light*, **When** the user clicks on its eye, **Then** the photo looks as if *Light* had no edits, and the eye stays visible, crossed out.
 2. **Given** *Light* is off, **When** the user clicks on the eye again, **Then** every value is back.
 3. **Given** *Light* is off, **When** the user opens another photo, or closes darktable, and comes back, **Then** it's still off and can be switched on again.
-4. **Given** *Light* is off, **When** the user moves one of its sliders, **Then** that value stays, and the eye brings back the others.
+4. **Given** *Light* is off, **When** the user moves one of its sliders, **Then** *Light* comes back, with the new value.
+5. **Given** *Light* is off, **When** the user presses **Auto** or a reset, **Then** it comes back first.
 
 ### Edge Cases
 
 - The white balance goes back to *As shot*, and Exposure to the photo's own start value, as with *Reset all sliders*.
+- While a section is off, its sliders show 0.
+- *Curve*, *Color Mixer* and *Color Grading* go with the section they are in.
 - darktable's style file is missing: there are no arrows, and nothing lies over the sliders.
 
 ## Requirements *(mandatory)*
@@ -54,4 +57,5 @@ An eye beside the arrow switches a section's edits off, and on again with its va
 
 ## Assumptions
 
+- In Lightroom you can also hold the eye down. A plugin only hears about a whole click.
 - Adobe's help pages can't be read by a program, so the look follows the owner's description.

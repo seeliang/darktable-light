@@ -402,6 +402,7 @@ function parts.reset()
   P.resets.section(by_name.color) wait(1500) shot("color-reset")
   for path in pairs(colors) do check("Color takes the mixer and grading along: " .. path, near(get(path), start[path], 0.01), start[path] .. " > " .. get(path)) end
   check("its own sliders too", near(value("color vibrance"), 0) and near(value("color tint"), 0, 0.6), value("color tint"))
+  check("the white balance is As Shot again", P.wb_combo.value == "As Shot", P.wb_combo.value)
   check("and leaves Light alone", near(value("light contrast"), 30, 0.1), value("light contrast"))
 
   act("iop/ashift/rotation", "value", "set", 3) wait(900)
@@ -414,6 +415,62 @@ function parts.reset()
   P.mask.controls[1].widget.value = 2 P.mask.amount.widget.value = 50 wait(1200) shot("mask")
   P.resets.slider(P.mask.controls[1]) P.resets.slider(P.mask.amount) wait(1200)
   check("and a mask's sliders", near(P.mask.controls[1].widget.value, 0) and near(P.mask.amount.widget.value, 100), P.mask.amount.widget.value)
+end
+
+-- the eye beside the arrow: the photo without one section's edits
+local eye_later
+function parts.eye()
+  if T.start == 2 then return eye_later() end
+  local photo = open("lake-1")
+  local c, by_name = {}, {}
+  for _, s in ipairs(P.sections) do by_name[s.name] = s for _, one in ipairs(s.controls) do c[s.name .. " " .. one.label] = one end end
+  local function value(name) return c[name].widget.value end
+  local function set(name, v) c[name].widget.value = v wait(700) end
+  local function crossed(name) return by_name[name].eye.name == "lr_eye_off" end
+  local function press(name) P.eye.press(by_name[name]) wait(1300) end
+  for _, name in ipairs({ "light", "color" }) do if not by_name[name].open then P.set_open(by_name[name], true) end end
+  wait(900) press("light") check("no edits, nothing to hide", not crossed("light"))
+  set("light exposure", 1.5) set("light highlights", -40) dt.gui.action("iop/contrastntexture/medium details", 1, "value", "set", 0.1) set("color tint", 40) set("color vibrance", 30)
+  local function raw(path) return get(path) end
+  local graph = { "exposure/exposure", "contrastntexture/highlights", "contrastntexture/medium details", "temperature/temperature", "temperature/tint", "colorbalancergb/global vibrance" }
+  local function all() local t = {} for i, path in ipairs(graph) do t[i] = raw(path) end return t end
+  act("iop/tonecurve", "enable", "on") dt.gui.action("iop/colorequal/hue/blue", 1, "value", "set", 20) wait(1200)
+  local before = all() shot("edited")
+  T.tap("hover", "hover", 1500, 283) wait(500) shot("on-heading") T.tap("hover-back", "back") wait(300)
+  T.tap("light", "on", 1607, 283) wait(1500) shot("light-off")
+  check("the eye hides Light", crossed("light") and near(raw("exposure/exposure"), 0, 0.01) and near(raw("contrastntexture/highlights"), 0) and not on("tonecurve"), raw("exposure/exposure"))
+  check("and nothing else", near(raw("contrastntexture/medium details"), before[3]) and near(raw("temperature/tint"), before[5]) and on("colorbalancergb"))
+  press("color") shot("both-off")
+  check("Color too, with the mixer", crossed("color") and near(value("color tint"), 0, 0.6) and not on("colorbalancergb") and not on("colorequal"), value("color tint"))
+  open("lake-2") check("the next photo isn't touched", not crossed("light") and not crossed("color"))
+  open("lake-1") wait(900) check("back again: still off", crossed("light") and crossed("color"))
+  press("light") press("color") shot("both-on")
+  local after, same = all(), true
+  for i, v in ipairs(before) do local ok = near(v, after[i], 1e-3 * math.max(1, math.abs(v))) same = same and ok if not ok then T.log("different", graph[i], v, after[i]) end end
+  check("every value is back", same and on("tonecurve") and on("colorequal") and not crossed("light") and not crossed("color"))
+  check("the sliders show them", near(value("light exposure"), 1.5, 0.01) and near(value("light highlights"), -40, 0.6) and near(value("color vibrance"), 30, 0.6), value("light highlights"))
+
+  press("light") T.undo() wait(1500)
+  check("undo: on again", near(raw("exposure/exposure"), before[1], 0.01) and not crossed("light"), raw("exposure/exposure"))
+  T.undo(true) wait(1500) check("redo: off again", near(raw("exposure/exposure"), 0, 0.01) and crossed("light"), raw("exposure/exposure"))
+  set("light shadows", 25) wait(900)
+  check("moving one of its sliders brings the section back", not crossed("light") and near(raw("exposure/exposure"), before[1], 0.01) and near(raw("contrastntexture/shadows"), 0.25, 0.01), raw("exposure/exposure"))
+  press("light") P.resets.section(by_name.light) wait(1500)
+  check("reset while it's off: no edits, and nothing comes back", not crossed("light") and near(raw("exposure/exposure"), 0, 0.01) and near(raw("contrastntexture/shadows"), 0), raw("contrastntexture/shadows"))
+  press("light") check("nothing to hide then", not crossed("light") and near(raw("exposure/exposure"), 0, 0.01))
+  press("effects") check("Effects", crossed("effects") and near(raw("contrastntexture/medium details"), 0))
+  T.library() wait(900)
+  return "AGAIN"
+end
+
+-- after a restart: what was off can come back
+function eye_later()
+  open("lake-1") wait(900)
+  local effects
+  for _, s in ipairs(P.sections) do if s.name == "effects" then effects = s end end
+  check("after a restart the eye is still crossed", effects.eye.name == "lr_eye_off" and near(get("contrastntexture/medium details"), 0), effects.eye.name) shot("restarted")
+  P.eye.press(effects) wait(1500)
+  check("and brings the edits back", effects.eye.name == "lr_eye" and near(get("contrastntexture/medium details"), 0.1, 0.01), get("contrastntexture/medium details"))
 end
 
 -- Info and Keywords
