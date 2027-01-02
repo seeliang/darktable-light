@@ -88,7 +88,8 @@ TOOLS_PRESET = "lightroom-tools"
 # without a tool: its module (external raster masks) is made invisible by hide-darktable.css
 TOOLS = [("no tool", "basic", ["rasterfile"]), ("masking", "favorites", ["colorbalancergb"]),
          ("crop", "technical", ["crop"]), ("remove", "correct", ["retouch"]),
-         ("geometry", "effect", ["ashift"])]
+         ("geometry", "effect", ["ashift"]), ("curve", "tone", ["tonecurve"]),
+         ("tones on the photo", "active", ["toneequal"]), ("colors on the photo", "color", ["colorequal"])]
 
 
 def preset_params(groups=GROUPS, quick=QAP):

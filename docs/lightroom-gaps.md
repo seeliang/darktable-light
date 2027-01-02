@@ -42,9 +42,9 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
-| **Parametric curve** (Highlights / Lights / Darks / Shadows) | Edit panel *Curve*: four sliders | partial | They move the tone equalizer's exposure zones. No graph |
-| Point curve, R/G/B channels | rgb curve | yes | |
-| Targeted adjustment (drag on the photo) | tone equalizer: scroll over the photo | yes | Brightens or darkens the tones under the pointer |
+| **Parametric curve** (Highlights / Lights / Darks / Shadows) | Edit panel *Curve*: four sliders | partial | They move the tone equalizer's exposure zones |
+| Point curve, R/G/B channels | Curve > *Graph*: darktable's tone curve; rgb curve | yes | |
+| Targeted adjustment (drag on the photo) | Curve > *On the photo*: turn the mouse wheel over the photo | yes | Brightens or darkens the tones under the pointer |
 
 ## Color Mixer / HSL
 
@@ -75,7 +75,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 |---|---|---|---|
 | Lens profile corrections | lens correction (lensfun, or the maker's embedded data) | yes | |
 | Remove chromatic aberration | chromatic aberrations; raw chromatic aberrations | yes | |
-| Defringe (purple / green sliders) | none current | partial | The old defringe module is deprecated. Use chromatic aberrations, or the color equalizer on the fringe hue |
+| Defringe (purple / green sliders) | Optics > *Defringe*: one slider | partial | Purple and green can't be set apart. For one of them, use the color equalizer on its hue |
 | Lens vignetting | lens correction (vignetting part) | yes | |
 
 ## Transform, Crop
@@ -106,7 +106,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Select Subject / Sky / Background, Objects (AI) | **AI object mask** (5.8, SAM 2.1): click the object | partial | No one-click sky or subject |
 | People (face, skin, eyes, hair…) | none | missing | |
 | Adaptive presets | none | missing | |
-| A mask with its own set of sliders | our Masking panel: Exposure, Contrast, Highlights, Shadows, Temp, Tint, Hue, Saturation, Vibrance | partial | Missing: Whites, Blacks, Curve, Texture, Clarity, Dehaze, Sharpness. Why: [research.md, R15](../specs/001-lightroom-layout/research.md) |
+| A mask with its own set of sliders | our Masking panel: Exposure, Contrast, Highlights, Shadows, Temp, Tint, Hue, Saturation, Vibrance, and Amount | partial | Missing: Whites, Blacks, Curve, Texture, Clarity, Dehaze, Sharpness. Why: [research.md, R15](../specs/001-lightroom-layout/research.md) |
 | Add / Subtract | Add only | partial | A plugin can't choose what a new shape is subtracted from |
 
 ## Healing

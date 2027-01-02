@@ -36,6 +36,9 @@ The icons at the right edge work like Lightroom's. Each shows its name and key w
 - **History** opens and closes darktable's panel, at the top of the left column. A plugin can't move it to the right.
 - **"…"** has *Show all darktable panels*, *Darktable's preferences*, *Reset all sliders*, *Vectorscope or histogram*, *Second window* and *One section at a time*.
 - **Geometry** has a button for darktable's perspective tool, which straightens buildings by itself.
+- **Curve > Graph** opens darktable's tone curve below the page: click on the line and drag it. It comes on top of the four Curve sliders. In a small window only its upper half fits: turn the mouse wheel over the title, or hide the photos below with **/**.
+- **Curve > On the photo** and **Color Mixer > On the photo**: point at the photo and turn the mouse wheel. The tone or the color under the mouse gets lighter or darker, or changes its hue, saturation or brightness. Lightroom drags up and down instead.
+- **Color Mixer > Point Color** starts a mask with a color range. Drag a small box over the color, then use the mask's sliders.
 
 **Masking** replaces the sliders with a Masks panel, like Lightroom:
 
@@ -46,6 +49,7 @@ The icons at the right edge work like Lightroom's. Each shows its name and key w
 │ [ Add to mask 1 ]                  │  another shape in the same mask
 │ ☐ Show overlay                     │  yellow, on a gray photo
 │ Size, Feather                      │  the shape being drawn or picked on the photo
+│ Amount                             │  all changes of this mask together, 0 to 100
 │ Light: Exposure, Contrast, Highlights, Shadows
 │ Color: Temp, Tint, Hue, Saturation, Vibrance
 │ [Invert] [Delete] [Done]           │
@@ -134,9 +138,12 @@ After that it appears in the script manager under the folder **lightroom**, wher
 | | Noise reduction (luminance) | `iop/denoiseprofile/strength` | lr / 50 (50 = darktable's default 1.0) |
 | optics | Enable profile corrections | *lens correction* module on/off | checkbox |
 | | Remove chromatic aberration | *chromatic aberrations* (`cacorrectrgb`) on/off | checkbox |
+| | Defringe | `iop/cacorrectrgb/strength`, in the same module as *Remove chromatic aberration* | lr / 50 (25 = darktable's default 0.5) |
 | geometry | Rotate | `iop/ashift/rotation` | degrees, same sign as darktable shows (stored with factor −1) |
 | | Vertical / Horizontal | `iop/ashift/lens shift (vertical)` / `(horizontal)` | ±100 → ±1.0, darktable's own slider range |
-| effects | Vignette amount | `iop/vignette/brightness` | lr / 100 (− = darker); also sets the vignette's saturation to 0 |
+| effects | Glow | `iop/bloom/strength`, and a threshold of 75 % so that only bright parts glow | lr / 2 |
+| | Glow size | `iop/bloom/size` | darktable's own number |
+| | Vignette amount | `iop/vignette/brightness` | lr / 100 (− = darker); also sets the vignette's saturation to 0 |
 | | Midpoint | `iop/vignette/fall-off start` | 1.6 × lr % (50 → darktable's default 80 %) |
 | | Roundness | `iop/vignette/shape` | shape = 2^(−lr/100) (− = squarer); approximate |
 | | Feather | `iop/vignette/fall-off radius` | lr % (50 = darktable's default) |

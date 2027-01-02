@@ -1116,6 +1116,16 @@ local function toggle_wb_picker()
   request_sync()
 end
 
+-- small buttons above a section's sliders, which open one of the tools below
+local function tool_buttons(list)
+  local box = dt.new_widget("box"){ orientation = "horizontal" }
+  for _, b in ipairs(list) do
+    box[#box + 1] = dt.new_widget("button"){ label = b[1], tooltip = b[2],
+      clicked_callback = turns.callback(b.run or function() press_tool(b.open) end) }
+  end
+  return box
+end
+
 local wb_row do
   local wb_entries = {}
   for _, p in ipairs(WB_PRESETS) do wb_entries[#wb_entries + 1] = p.name end
@@ -1236,8 +1246,15 @@ local upright_row do
   }
 end
 
-local curve = add_section("curve", "curve", TONE)
-local mixer = add_section("mixer", "color mixer", hsl_controls, hsl_combo)
+local curve = add_section("curve", "curve", TONE, tool_buttons({
+  { "Graph", "a curve you draw yourself: darktable's tone curve", open = "curve" },
+  { "On the photo", "point at the photo and turn the mouse wheel to make that tone lighter or darker", open = "tones" } }))
+local mixer = add_section("mixer", "color mixer", hsl_controls, dt.new_widget("box"){ orientation = "vertical",
+  tool_buttons({
+    { "On the photo", "point at the photo and turn the mouse wheel to change that color", open = "colors" },
+    { "Point Color", "pick one color on the photo and change only that: a mask with a color range  (Shift+C)",
+      run = function() mask.point_color() end } }),
+  hsl_combo })
 local grading = add_section("grading", "color grading", grade_all, grade_combo)
 local effects = pick(BASIC, { "texture", "clarity", "dehaze" })
 for _, c in ipairs(EFFECTS) do effects[#effects + 1] = c end
@@ -1300,7 +1317,12 @@ local TOOLS = {
   { name = "crop", module = "crop", custom_page = 5 },
   { name = "remove", module = "retouch", hint = "Pick a shape below, then click\nor draw on what should go." },
   { name = "masking", module = "colorbalancergb", mask = true },
-  { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below." },
+  { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below.", slider = true },
+  { name = "curve", module = "tonecurve", hint = "Click on the line and drag it.\nRight-click takes a point away.", slider = true },
+  { name = "tones", title = "Light on the photo", module = "toneequal", slider = true,
+    hint = "Point at the photo and turn the\nmouse wheel: that tone gets\nlighter or darker." },
+  { name = "colors", title = "Color on the photo", module = "colorequal", slider = true,
+    hint = "Choose hue, saturation or brightness\nbelow. Then point at the photo\nand turn the mouse wheel." },
   { name = "presets", custom_page = 6 },
   { name = "versions", custom_page = 7 },
   { name = "favorites", custom_page = 8 },
@@ -1765,6 +1787,18 @@ local function show_tool(t, on)
   end
   dt.gui.action("iop/" .. t.module, inst, "show", on and "on" or "off", 1)
   dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
+  if t.name ~= "colors" then return end
+  if on then                                   -- it only sees the photo while it's on
+    t.was_off = not module_on(t.module)
+    if t.was_off then set_module(t.module, true) end
+  elseif t.was_off then
+    for _, page in ipairs(HSL_PAGES) do
+      for _, colour in ipairs(HSL_COLOURS) do
+        if not at_default("iop/colorequal/" .. page.page .. "/" .. colour[2]) then return end
+      end
+    end
+    set_module(t.module, false)
+  end
 end
 
 local function close_tool(done)
@@ -1829,6 +1863,8 @@ local function new_mask(f, kind)
   mask.adding = "new"
   f(kind)
 end
+
+mask.point_color = function() new_mask(mask.range, "color") end
 
 -- the mask in yellow while Masking is open, otherwise darktable's guide lines
 local function toggle_overlay()
@@ -1986,7 +2022,7 @@ show_strip = function()
     ui.all_button.label = all and "Hide darktable's panels" or "Show all darktable panels"
   end
   local open = tool_open and tool_open.name
-  strip.edit:show("edit", not more_open and (not open or open == "perspective"))
+  strip.edit:show("edit", not more_open and (not open or tool_open.slider == true))
   strip.more:show("more", more_open)
   for _, name in ipairs({ "favorites", "presets", "versions", "crop", "remove", "masking", "keywords", "info" }) do strip[name]:show(name, open == name) end
   strip.history:show("history", in_darkroom() and panel_open("darkroom", "history"))
@@ -1996,7 +2032,7 @@ show_page = function()
   mask.stack.active = mask.on and 2 or 1
   mask.page = mask.on and 1 or (tool_open and (tool_open.custom_page or 3)) or more_open and 4 or 2
   if mask.page == 3 then
-    ui.tool_title.label = cap(tool_open.name)
+    ui.tool_title.label = tool_open.title or cap(tool_open.name)
     ui.tool_hint.label = tool_open.hint
   end
   ui.whole_stack.active = mask.page

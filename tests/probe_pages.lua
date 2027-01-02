@@ -7,6 +7,7 @@ local function near(a, b, tolerance) return a == a and b == b and math.abs(a - b
 local function get(path) return dt.gui.action("iop/" .. path, 1, "value", "set", "") end
 local function exposure(v) return dt.gui.action("iop/exposure/exposure", 1, "value", "set", v or "") end
 local function lit(i) return i.name:match("_on$") ~= nil end
+local function on(module) return dt.gui.action("iop/" .. module, 1, "enable", "", "") == 1 end
 
 local P, S                     -- the Edit panel and its icons
 local function open(photo)
@@ -24,7 +25,6 @@ local parts = {}
 
 -- Glow, Defringe and the Amount of a mask
 function parts.extras()
-  local function on(module) return dt.gui.action("iop/" .. module, 1, "enable", "", "") == 1 end
   open("lake-1")
   local function section(name)
     for _, s in ipairs(P.sections) do
@@ -61,6 +61,33 @@ function parts.extras()
   check("Amount", near(P.mask.amount.get(), 40, 0.5), P.mask.amount.get())
   P.show_sliders() wait(600) P.press_tool("masking") wait(1200)
   check("and it's still there when Masking opens again", near(amount.value, 40, 0.5), amount.value)
+end
+
+-- the curve's graph, and the mouse wheel on the photo
+function parts.onphoto()
+  local function shown(module) return dt.gui.action("iop/" .. module, 1, "show", "", "") == 1 end
+  local function list(prefix, names) local t = {} for i, n in ipairs(names) do t[i] = string.format("%.3f", get(prefix .. n)) end return table.concat(t, " ") end
+  local function tones() return list("toneequal/simple/", { "-6 EV", "-5 EV", "-4 EV", "-3 EV", "-2 EV", "-1 EV", "+0 EV" }) end
+  local function colors() return list("colorequal/saturation/", { "red", "orange", "yellow", "green", "cyan", "blue", "lavender", "magenta" }) end
+  open("lake-1")
+  P.press_tool("curve") wait(1500)
+  check("Graph opens darktable's curve below its page", shown("tonecurve") and P.view() == 3 and lit(S.edit), P.view()) shot("curve")
+  P.press_tool("tones") wait(3000)
+  check("only one of them is open", shown("toneequal") and not shown("tonecurve"))
+  local before = tones() T.tap("lighter", "wheel", 1000, 330, 4) wait(1500) shot("tones")
+  check("the wheel makes the tone under the mouse lighter", tones() ~= before, before .. " > " .. tones())
+  P.show_sliders() wait(1200)
+  check("Done closes it, and the change stays", not shown("toneequal") and tones() ~= before and P.view() == 2)
+  P.press_tool("colors") wait(1500) P.show_sliders() wait(800)
+  check("the color tool is off again if nothing was changed", not on("colorequal"))
+  P.press_tool("colors") wait(3000)
+  dt.gui.action("iop/colorequal/page", 1, "saturation", "activate", 1) wait(800)
+  before = colors() T.tap("color", "wheel", 1000, 330, 4) wait(1500) shot("colors")
+  check("and the color under the mouse", colors() ~= before, before .. " > " .. colors())
+  P.show_sliders() wait(1000)
+  P.mask.point_color() wait(1500)
+  check("Point Color starts a mask with a color range", P.view() == 1 and #P.mask.list == 1 and lit(S.masking)) shot("point-color")
+  P.show_sliders()
 end
 
 -- Favorites and Presets
@@ -146,7 +173,6 @@ function parts.geometry()
     for i, n in ipairs({ "rotation", "lens shift (vertical)", "lens shift (horizontal)" }) do t[i] = get("ashift/" .. n) end
     return t, string.format("%.2f %.3f %.3f", table.unpack(t))
   end
-  local function on(module) return dt.gui.action("iop/" .. module, 1, "enable", "", "") == 1 end
   local function cropping() return dt.gui.action("iop/ashift/automatic cropping", 1, "selection", "", "") ~= -1 end
   open("house-1")
   local G, constrain
