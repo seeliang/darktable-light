@@ -4,6 +4,7 @@
 ]]
 
 local dt = require "darktable"
+local preset_file = require "lightroom/lib/preset_file"
 
 local MODULE = "lightroom_basic_plus"
 local DEFAULT_FAVS = "exposure,contrast,highlights,shadows,temp (K),vibrance,sharpening"
@@ -22,24 +23,75 @@ local function trim(s)
   return (s or ""):gsub("^%s+", ""):gsub("%s+$", "")
 end
 
+-- darktable comes with hundreds of styles for cameras, and going through them takes 0.3 s.
+-- So the list is read when the page opens, and not for each new photo
+local known
+local function read_styles()
+  known = {}
+  for _, s in ipairs(dt.styles) do
+    local name = s.name
+    if not name:match("^_l10n_darktable|") and not name:match("^__lr_") then known[name] = s end
+  end
+end
+
 local function find_style(name)
   if not name or name == "" then return nil end
-  for _, s in ipairs(dt.styles) do
-    if s.name == name then return s end
-  end
+  if not known or not known[name] then read_styles() end
+  return known[name]
 end
 
 local function user_styles(filter)
   local list, f = {}, (filter or ""):lower()
-  for _, s in ipairs(dt.styles) do
-    if not s.name:match("^_l10n_darktable|") and not s.name:match("^__lr_") then
-      if f == "" or s.name:lower():find(f, 1, true) then
-        list[#list + 1] = s.name
-      end
-    end
+  for name in pairs(known) do
+    if f == "" or name:lower():find(f, 1, true) then list[#list + 1] = name end
   end
   table.sort(list, function(a, b) return a:lower() < b:lower() end)
   return list
+end
+
+-- a white balance is made of numbers for one kind of photo
+local FOR_RAW, FOR_OTHERS = "with the white balance of a raw photo", "with the white balance of a photo that isn't raw"
+local function fits(style, photo)
+  local d = style.description
+  return not (d == FOR_RAW and not photo.is_raw or d == FOR_OTHERS and photo.is_raw)
+end
+
+-- Lua and darktable both have to find the file. On Windows Lua can't open a folder with letters
+-- such as é in its name, and a user's own folders can have them
+local function folder()
+  local dir = dt.configuration.tmp_dir
+  if dt.configuration.running_os == "windows" and dir:find("[\128-\255]") then dir = os.getenv("ProgramData") or dir end
+  return dir
+end
+
+-- a preset of this photo's edits, by way of a file (lib/preset_file.lua)
+local function save_preset(photo, name, white_balance)
+  local work = "lightroom_preset_" .. os.time()
+  local style = dt.styles.create(photo, work, "")
+  if not style then return false, "darktable couldn't read this photo's edits" end
+  local dir = folder()
+  local path, own = dir .. "/" .. work .. ".dtstyle", dt.configuration.config_dir .. "/styles"
+  dt.styles.export(style, dir, true)
+  dt.styles.delete(style)
+  os.remove(own .. "/" .. work .. ".dtstyle")            -- darktable keeps a copy of each style here
+  local f = io.open(path, "rb")
+  local text = f and f:read("a")
+  if f then f:close() end
+  local preset = text and preset_file.make(text, name, white_balance and (photo.is_raw and FOR_RAW or FOR_OTHERS) or "", white_balance)
+  f = preset and io.open(path, "wb")
+  if f then
+    f:write(preset) f:close()
+    local old = find_style(name)
+    if old then dt.styles.delete(old) end
+    dt.styles.import(path)
+  end
+  os.remove(path)
+  if not text or preset and not f then return false, "no access to " .. dir end
+  if not preset then return false, "this photo has no edits for a preset" end
+  read_styles()
+  if not known[name] then return false, "darktable didn't take it" end
+  dt.styles.export(known[name], own, true)
+  return true
 end
 
 local function set_combo(combo, items, select_value)
@@ -81,6 +133,7 @@ function M.init(ctx)
 
   local function refresh_presets(select_name)
     filling = filling + 1
+    read_styles()
     preset_names = user_styles(preset_filter.text)
     local shown = #preset_names > 0 and preset_names or { NONE_PRESET }
     set_combo(preset_combo, shown, select_name)
@@ -101,6 +154,7 @@ function M.init(ctx)
     if not in_darkroom() then return end
     local photo, st = photos.open(), selected_preset()
     if not photo or not st then dt.print("presets: pick a preset first") return end
+    if not fits(st, photo) then dt.print("not applied: this preset comes " .. st.description) return end
     dt.styles.apply(st, photo)
     request_sync()
     dt.print("applied preset: " .. st.name)
@@ -110,9 +164,9 @@ function M.init(ctx)
     if not in_darkroom() then return end
     local photo, name = photos.open(), trim(preset_name.text)
     if not photo or name == "" then dt.print("presets: type a name first") return end
-    local old = find_style(name)
-    if old then dt.styles.delete(old) end
-    dt.styles.create(photo, name, "")
+    local as_shot = dt.gui.action("iop/temperature/settings/as shot", 0, "", "", "") == 1
+    local ok, why = save_preset(photo, name, not as_shot)
+    if not ok then dt.print("no preset: " .. why) return end
     preset_name.text = ""
     refresh_presets(name)
     dt.print("saved preset: " .. name)
@@ -141,7 +195,7 @@ function M.init(ctx)
       mask_button("Delete", "delete selected preset", delete_preset) },
     dt.new_widget("box"){ orientation = "horizontal",
       preset_name,
-      mask_button("Create", "save current edits as a preset", create_preset) },
+      mask_button("Create", "save this photo's edits as a preset,\nwithout crop, geometry, healing and masks", create_preset) },
     dt.new_widget("section_label"){ label = "On import" },
     import_combo,
     mask_button("Done", "back to the sliders", ctx.show_sliders),
@@ -325,9 +379,9 @@ function M.init(ctx)
   local import_event_on = false
   local function on_import(_, image)
     local name = dt.preferences.read(MODULE, "import_style", "string") or ""
-    if name == "" or not image then return end
+    if name == "" or not image or image.is_altered then return end        -- it came with edits of its own
     local st = find_style(name)
-    if st then dt.styles.apply(st, image) end
+    if st and fits(st, image) then dt.styles.apply(st, image) end
   end
 
   local function start()
@@ -341,8 +395,6 @@ function M.init(ctx)
     import_event_on = false
     dt.destroy_event("lightroom_import_preset", "post-import-image")
   end
-
-  refresh_presets()
 
   return {
     presets_page = presets_page,

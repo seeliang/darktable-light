@@ -228,4 +228,62 @@ function parts.dialogs()
   press("copy3", false, B.copy_parts)
 end
 
+-- What is in a preset, and what it does to other photos
+function parts.presets()
+  local function style(name) for _, s in ipairs(dt.styles) do if s.name == name then return s end end end
+  local function copies(path)                -- how many copies of a module: a new value shows in one of them only
+    local n, first = 1, dt.gui.action(path, 1, "value", "set", "")
+    for i = 2, 4 do local v = dt.gui.action(path, i, "value", "set", "") if not near(v, first) then n = n + 1 end end
+    return n
+  end
+  local function contrast(v) return dt.gui.action("iop/colorbalancergb/contrast", 1, "value", "set", v or "") end
+  local a = open("lake-1")
+  exposure(0.5) wait(700) contrast(0.3) wait(700) exposure(1) wait(700)
+  get("crop/left") dt.gui.action("iop/crop/left", 1, "value", "set", 0.2) wait(700)
+  dt.gui.action("iop/colorbalancergb", 1, "instance", "duplicate", 1) wait(1500)
+  exposure(1.5) wait(1200)
+  page("presets")
+  P.p3.preset_name.text = "Sun & sea" P.p3.create_preset() wait(800) shot("presets")
+  local s, names = style("Sun & sea"), {}
+  for i = 1, s and #s or 0 do names[#names + 1] = s[i].name end
+  table.sort(names)
+  check("a preset has each module once, without crop and copies", #names == 2 and names[1]:find("^colorbalancergb") and names[2]:find("^exposure"), table.concat(names, ", "))
+  check("it is in the list", P.p3.preset_combo.value == "Sun & sea" and #P.p3.preset_combo == 1, P.p3.preset_combo.value)
+  check("the photo it comes from stays as it is", near(exposure(), 1.5) and near(get("crop/left"), 0.2), exposure())
+
+  local b = open("lake-2") page("presets")
+  P.p3.apply_preset() wait(1800)
+  check("another photo gets the edits", near(exposure(), 1.5) and near(contrast(), 0.3), exposure() .. " " .. contrast())
+  check("once", copies("iop/exposure/exposure") == 1 and copies("iop/colorbalancergb/contrast") == 1)
+  check("and no crop", near(get("crop/left"), 0), get("crop/left"))
+
+  -- new photos: a plain one, and one that comes with edits
+  P.p3.import_combo.selected = 2 wait(600)
+  check("a preset for new photos", dt.preferences.read("lightroom_basic_plus", "import_style", "string") == "Sun & sea")
+  open("lake-3") exposure(-1) wait(1500) T.library() wait(1500)
+  local from = T.photo("lake-3")
+  local function copy(x, y)
+    local f = io.open(x, "rb") local data = f and f:read("a") if f then f:close() end
+    if data then f = io.open(y, "wb") f:write(data) f:close() end
+    return data ~= nil
+  end
+  local file = from.path .. "/" .. from.filename
+  local new = from.path .. "/../new"
+  dt.control.execute('mkdir "' .. (new:gsub("/", "\\")) .. '"')
+  copy(file, new .. "/plain.png") copy(file, new .. "/edited.png")
+  check("(the photo has a file with its edits)", copy(from.sidecar, new .. "/edited.png.xmp"), from.sidecar)
+  dt.database.import(new) wait(6000)
+  local plain, edited = T.photo("plain.png"), T.photo("edited.png")
+  check("both are in the library", plain and edited)
+  open("edited.png")
+  check("a new photo with edits keeps them", near(exposure(), -1), exposure())
+  open("plain.png")
+  check("a new one without edits gets the preset", near(exposure(), 1.5) and near(contrast(), 0.3), exposure() .. " " .. contrast())
+  page("presets") P.p3.preset_combo.selected = 1 P.p3.delete_preset() wait(600)
+  check("deleted, it isn't used for new photos either", dt.preferences.read("lightroom_basic_plus", "import_style", "string") == "" and P.p3.import_combo.value == "(none)")
+  open("house-1") page("presets")
+  P.p3.preset_name.text = "Nothing" P.p3.create_preset() wait(600)
+  check("no edits, no preset", style("Nothing") == nil)
+end
+
 T.run(parts)

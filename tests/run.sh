@@ -22,7 +22,7 @@ Automated darktable tests (WSL, darktable closed):
   window       strip, bar, window, guard, freeze, leave, full, keys, edit_keys
   layout       panels, tools, mask, brush, linear, range, color, switch
   panels       collections, deleted
-  pages        Favorites and Presets, versions, geometry, crop, dialogs
+  pages        Favorites and Presets, versions, geometry, crop, presets, dialogs
   install      install.cmd, upgrade (with OLD=<ref>), undo.cmd
 
 Opt-in / skipped in 'all' (run by name):
@@ -54,7 +54,7 @@ is_known() {
     fast|all|settings|lua|install|auto|auto_stress|basic_plus|\
     look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|\
     panels|tools|mask|brush|linear|range|color|switch|\
-    collections|deleted|pages|versions|geometry|crop|dialogs) return 0 ;;
+    collections|deleted|pages|versions|geometry|crop|presets|dialogs) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -106,10 +106,11 @@ run_one() {
         c=0
         WSLENV=${WSLENV:+$WSLENV:}NAMES_FILES NAMES_FILES="$T_WIN\\files.txt" ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\names_test.lua" || c=1
         ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\turns_test.lua" || c=1
+        ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\preset_test.lua" || c=1
         exit $c
         ;;
 
-      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages|versions|geometry|crop|dialogs)
+      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages|versions|geometry|crop|presets|dialogs)
         bench_new window
         bench_settings Garden Holiday
         BREAK=${BREAK:-}
@@ -125,8 +126,8 @@ run_one() {
         cp "$REPO/config/shortcuts-lightroom.txt" "$T/config/"
         bench_photos drawn
         PROBE=probe_window.lua
-        case $name in pages|versions|geometry|crop|dialogs) PROBE=probe_pages.lua;; esac
-        [ "$name" != versions ] || bench_rc 'write_sidecar_files=after edit'
+        case $name in pages|versions|geometry|crop|presets|dialogs) PROBE=probe_pages.lua;; esac
+        case $name in versions|presets) bench_rc 'write_sidecar_files=after edit';; esac
         [ "$name" != close ] || { PROBE=probe_close.lua; bench_rc 'write_sidecar_files=after edit'; }
         bench_run "$REPO/tests/$PROBE"
         ;;
@@ -205,7 +206,7 @@ else
       fast) tests+=(settings lua) ;;
       all)
         used_all=1
-        tests+=(settings lua strip pages versions geometry crop dialogs bar window guard freeze leave full keys edit_keys \
+        tests+=(settings lua strip pages versions geometry crop presets dialogs bar window guard freeze leave full keys edit_keys \
                 panels tools mask brush linear range color switch \
                 collections deleted install)
         ;;
