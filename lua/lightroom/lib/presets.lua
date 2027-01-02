@@ -1,5 +1,5 @@
 --[[
-  Presets, Versions, Favorites, and Show real original (\) for basic_plus.lua.
+  The Presets, Versions and Favorites pages of basic_plus.lua, and its key \ (the original).
   Not a plugin: darktable's script manager leaves files in lib/ alone.
 ]]
 
@@ -148,105 +148,111 @@ function M.init(ctx)
   }
 
   -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  -- 2. Versions page (named duplicates)
+  -- 2. Versions page: a version is one of darktable's duplicates, with a name
   -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  local MAX_VERSIONS = 8
   local versions_list = {}
   local ver_rows = {}
+  local ver_box = dt.new_widget("box"){ orientation = "vertical" }
   local ver_name = dt.new_widget("entry"){ text = "", placeholder = "version name", editable = true }
   local refresh_versions
 
+  -- darktable puts a duplicate in the group of its photo. Searching the whole library for it
+  -- takes long: two questions to the database for each photo
   local function list_versions(photo)
     local t = {}
     if not photo then return t end
-    for _, img in ipairs(dt.database) do
-      if img.path == photo.path and img.filename == photo.filename then
-        t[#t + 1] = img
-      end
+    local path, filename = photo.path, photo.filename
+    for _, img in ipairs(photo:get_group_members()) do
+      if img.filename == filename and img.path == path then t[#t + 1] = img end
     end
-    table.sort(t, function(a, b) return (a.duplicate_index or 0) < (b.duplicate_index or 0) end)
+    table.sort(t, function(a, b) return a.duplicate_index < b.duplicate_index end)
     return t
   end
 
-  local function switch_version(idx)
-    local target = versions_list[idx]
-    if not target or not in_darkroom() then return end
-    dt.gui.views.darkroom.display_image(target)
-    refresh_versions()
-    request_sync()
+  local function label_of(i, photo)
+    local name = trim(photo.version_name)
+    return name ~= "" and name or "Version " .. i
   end
 
-  for i = 1, MAX_VERSIONS do
-    ver_rows[i] = mask_button("Version " .. i, "open this version", switch_version, i)
+  local function switch_version(i)
+    if versions_list[i] and in_darkroom() then photos.show(versions_list[i]) end
   end
 
   refresh_versions = function()
-    local photo = photos.open()
-    versions_list = list_versions(photo)
-    for i = 1, MAX_VERSIONS do
+    local open = photos.open()
+    versions_list = list_versions(open)
+    for i = #ver_rows + 1, #versions_list do
+      ver_rows[i] = mask_button("", "open this version", switch_version, i)
+      ver_box[#ver_box + 1] = ver_rows[i]
+    end
+    for i, row in ipairs(ver_rows) do
       local v = versions_list[i]
       if v then
-        local vn = trim(v.version_name)
-        local base = (v.duplicate_index or 0) == 0 and "Original" or ("Version " .. i)
-        local label = (photo and v.id == photo.id and "▸  " or "    ") .. base .. (vn ~= "" and (": " .. vn) or "")
-        ver_rows[i].label = label
-        ver_rows[i].halign = "start"
-        ver_rows[i].visible = true
-      else
-        ver_rows[i].visible = false
+        row.label = (v.id == open.id and "▸  " or "     ") .. label_of(i, v)
+        row.halign = "start"                         -- a changed label is a new one, centered again
       end
+      row.visible = v ~= nil
     end
   end
 
+  -- the version you see, kept under this name. You go on in the new one, as in Lightroom
   local function create_version(name)
     if not in_darkroom() then return end
-    local photo = photos.open()
+    local photo = photos.open()                      -- this also saves its latest edits
     if not photo then return end
     local label = trim(name or ver_name.text)
-    local dup = photo:duplicate()
-    if not dup then return end
-    if label ~= "" then dup.version_name = label end
+    local new = photo:duplicate_with_history()
+    if new.id == photo.id then dt.print("versions: darktable couldn't make one") return end
+    new.version_name = label                         -- also if it's empty: a duplicate takes over the name
     ver_name.text = ""
-    dt.gui.views.darkroom.display_image(dup)
-    refresh_versions()
-    request_sync()
-    dt.print("created version" .. (label ~= "" and (": " .. label) or ""))
+    photos.show(new)
+    dt.print("this is a new version now" .. (label ~= "" and ": " .. label or ""))
   end
 
   local function rename_version()
-    if not in_darkroom() then return end
     local photo = photos.open()
+    if not photo then return end
     local label = trim(ver_name.text)
-    if not photo or label == "" then dt.print("versions: type a name first") return end
+    if label == "" then dt.print("versions: type a name first") return end
     photo.version_name = label
     ver_name.text = ""
     refresh_versions()
   end
 
   local function delete_version()
-    if not in_darkroom() then return end
     local photo = photos.open()
     if not photo then return end
-    local all = list_versions(photo)
-    if #all <= 1 then dt.print("versions: can't delete the only version") return end
-    local nxt = all[1].id == photo.id and all[2] or all[1]
-    dt.gui.views.darkroom.display_image(nxt)
+    if photo.duplicate_index == 0 then
+      dt.print("versions: the first one stays, it is the photo itself. Open another one to delete it")
+      return
+    end
+    local before
+    for _, v in ipairs(list_versions(photo)) do if v.duplicate_index < photo.duplicate_index then before = v end end
+    if not before then return end
+    photos.show(before)
+    for _ = 1, 100 do                                -- darktable works on the old one until the next is loaded
+      turns.nap(100)
+      local open = photos.open()
+      if not open or open.id == before.id then break end
+    end
     turns.nap(500)
-    photo:delete()
+    local open, file = photos.open(), photo.sidecar
+    if open and open.id == photo.id then return end
+    photo:delete()                                   -- from the library; darktable leaves its edits on the disk
+    if file:match("_%d+%.[^%.]+%.xmp$") then os.remove(file) end
     refresh_versions()
-    request_sync()
   end
 
   local versions_page = dt.new_widget("box"){ orientation = "vertical",
     dt.new_widget("section_label"){ label = "Versions" },
+    ver_box,
+    ver_name,
+    dt.new_widget("box"){ orientation = "horizontal",
+      mask_button("New version", "keep the photo as it is now, and go on in a new version  (Ctrl+Shift+S)", create_version),
+      mask_button("Rename", "rename the current version", rename_version),
+      mask_button("Delete", "delete the current version", delete_version) },
+    mask_button("Done", "back to the sliders", ctx.show_sliders),
   }
-  for i = 1, MAX_VERSIONS do versions_page[#versions_page + 1] = ver_rows[i] end
-  versions_page[#versions_page + 1] = ver_name
-  versions_page[#versions_page + 1] = dt.new_widget("box"){ orientation = "horizontal",
-    mask_button("New version", "create a named version  (Ctrl+Shift+S)", create_version),
-    mask_button("Rename", "rename the current version", rename_version),
-    mask_button("Delete", "delete the current version", delete_version) }
-  versions_page[#versions_page + 1] = mask_button("Done", "back to the sliders", ctx.show_sliders)
 
   -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   -- 3. Favorites page
@@ -411,6 +417,7 @@ function M.init(ctx)
       delete_preset = delete_preset,
       ver_name = ver_name,
       create_version = create_version,
+      switch_version = switch_version,
       rename_version = rename_version,
       delete_version = delete_version,
       list_versions = list_versions,

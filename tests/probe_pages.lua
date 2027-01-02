@@ -16,7 +16,8 @@ local function open(photo)
   return p
 end
 local function page(name)
-  P.press_tool(name) wait(900)
+  if not lit(S[name]) then P.press_tool(name) end
+  wait(900)
 end
 
 local parts = {}
@@ -60,6 +61,40 @@ function parts.pages()
   check("it works on another photo", near(exposure(), 1.5), exposure())
   P.p3.delete_preset() wait(500)
   check("and can be deleted", P.p3.preset_combo.value ~= "Test Preset", P.p3.preset_combo.value)
+end
+
+-- Versions. This darktable writes sidecar files, as it does by default
+function parts.versions()
+  local first = open("lake-1")
+  local V = P.p3
+  local function count() return #V.list_versions(photos.open()) end
+  local function on_disk(photo) local f = io.open(photo.sidecar) if f then f:close() end return f ~= nil end
+  exposure(1.5) wait(1200)
+  page("versions")
+  check("Versions opens its page", P.view() == 7 and lit(S.versions))
+  V.create_version("Warm") wait(2500)
+  local warm = photos.open()
+  check("a new version has its name, and starts from the current edit", warm.id ~= first.id and warm.version_name == "Warm" and near(exposure(), 1.5), warm.version_name .. " " .. exposure())
+  check("the page stays open", P.view() == 7)
+  exposure(0.5) wait(1200)
+  V.switch_version(1) wait(2500)
+  check("the first version keeps its own edit", photos.open().id == first.id and near(exposure(), 1.5), exposure())
+  V.switch_version(2) wait(2500)
+  check("and so does the new one", photos.open().id == warm.id and near(exposure(), 0.5), exposure())
+  V.ver_name.text = "Cold" V.rename_version() wait(400)
+  check("Rename", warm.version_name == "Cold", warm.version_name) shot("versions")
+  V.create_version() wait(2500)
+  exposure(1) wait(1200)
+  V.switch_version(2) wait(2500) V.switch_version(3) wait(2500)
+  local third = photos.open()
+  check("a version without a name", count() == 3 and third.version_name == "" and on_disk(third), count())
+  V.delete_version() wait(1500)
+  check("Delete goes back to the one before", photos.open().id == warm.id and near(exposure(), 0.5) and count() == 2, count())
+  check("and takes the edits of the deleted one from the disk", not on_disk(third) and on_disk(warm) and on_disk(first))
+  V.switch_version(1) wait(2500)
+  V.delete_version() wait(1500)
+  check("the first version stays", photos.open().id == first.id and count() == 2 and near(exposure(), 1.5), count())
+  open("lake-2") check("the next photo has one version", count() == 1 and P.view() == 7, count())
 end
 
 T.run(parts)

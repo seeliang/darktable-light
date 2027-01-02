@@ -2086,8 +2086,11 @@ main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
-  if p3 then p3.on_photo_changed() end
-  turns.dispatch(show_sliders)
+  p3.on_photo_changed()
+  turns.dispatch(function()    -- a tool closes, but Presets, Versions and Favorites stay, like in Lightroom
+    if not tool_open or tool_open.module then show_sliders()
+    elseif tool_open.name == "versions" then p3.refresh_versions() end
+  end)
   tm_warn_pending = true
   forget_captured()
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
