@@ -580,10 +580,11 @@ local function sync_tone_mapper(on, photo)
   end
 end
 
-local tool_open
+local tool_open                -- the page or tool that is open, one of TOOLS
 local crop_straighten
 local constrain_crop
 local constrain_syncing = false
+local p3                       -- the pages of lib/presets.lua
 
 local function sync_open()
   local photo = photos.open()
@@ -609,7 +610,7 @@ local function sync_open()
     end
   end
   if tool_open and tool_open.name == "crop" and crop_straighten then sync_control(crop_straighten, on) end
-  if tool_open and tool_open.name == "favorites" and p3 then p3.sync_favorites(on) end
+  if tool_open and tool_open.name == "favorites" then p3.sync_favorites(on) end
   if mask.on then mask.sync() end
   sync_gen = sync_gen + 1
   syncing = false
@@ -646,6 +647,7 @@ end
 
 local function forget_captured()
   for _, c in ipairs(BASIC) do c.captured = nil end
+  p3.forget_favorites()
 end
 
 local function mark_stale(controls)
@@ -670,7 +672,7 @@ end
 local function poll_once()
   if mask.on and not syncing then mask.poll() end
   if tool_open and tool_open.name == "crop" and crop_straighten then poll_control(crop_straighten) end
-  if tool_open and tool_open.name == "favorites" and p3 then p3.poll_favorites() end
+  if tool_open and tool_open.name == "favorites" then p3.poll_favorites() end
   for _, s in ipairs(sections) do
     if s.open then
       for _, c in ipairs(s.controls) do
@@ -1542,8 +1544,6 @@ function mask.close()
   mask.adding = nil
 end
 
-local tool_open = nil
-
 -- "Create new mask" and "Add" open the same list of shapes
 function mask.choose(what)
   if not mask.on then return end
@@ -1681,7 +1681,6 @@ local more_open = false        -- the "..." page
 local show_page                -- shows the page that fits tool_open and more_open
 
 -- opens or closes darktable's module for the tool; masking and custom pages have their own controls
-local p3
 local function show_tool(t, on)
   if t.mask then
     mask.on = on

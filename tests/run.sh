@@ -16,12 +16,13 @@ Groups:
 
 Offline / syntax:
   settings     installer screen-size & settings test (Python, works without WSL)
-  lua          Lua syntax check + turns.lua scheduler test (WSL + darktable Lua)
+  lua          Lua syntax check, lost names + turns.lua scheduler test (WSL + darktable Lua)
 
 Automated darktable tests (WSL, darktable closed):
   window       strip, bar, window, guard, freeze, leave, full, keys, edit_keys
   layout       panels, tools, mask, brush, linear, range, color, switch
   panels       collections, deleted
+  pages        Favorites and Presets
   install      install.cmd, upgrade (with OLD=<ref>), undo.cmd
 
 Opt-in / skipped in 'all' (run by name):
@@ -53,7 +54,7 @@ is_known() {
     fast|all|settings|lua|install|auto|auto_stress|basic_plus|\
     look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|\
     panels|tools|mask|brush|linear|range|color|switch|\
-    collections|deleted) return 0 ;;
+    collections|deleted|pages) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -101,10 +102,14 @@ run_one() {
           grep -v '^ok' "$T/check.txt" | sed 's/^/FAIL	/'
           exit 1
         fi
-        ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\turns_test.lua"
+        printf '%s\n' "${files[@]}" > "$T/files.txt"
+        c=0
+        WSLENV=${WSLENV:+$WSLENV:}NAMES_FILES NAMES_FILES="$T_WIN\\files.txt" ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\names_test.lua" || c=1
+        ps1 lua.ps1 "${DT_EXE%\\*}" run "$T_WIN\\turns_test.lua" || c=1
+        exit $c
         ;;
 
-      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close)
+      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages)
         bench_new window
         bench_settings Garden Holiday
         BREAK=${BREAK:-}
@@ -120,6 +125,7 @@ run_one() {
         cp "$REPO/config/shortcuts-lightroom.txt" "$T/config/"
         bench_photos drawn
         PROBE=probe_window.lua
+        [ "$name" != pages ] || PROBE=probe_pages.lua
         [ "$name" != close ] || { PROBE=probe_close.lua; bench_rc 'write_sidecar_files=after edit'; }
         bench_run "$REPO/tests/$PROBE"
         ;;
@@ -198,7 +204,7 @@ else
       fast) tests+=(settings lua) ;;
       all)
         used_all=1
-        tests+=(settings lua strip bar window guard freeze leave full keys edit_keys \
+        tests+=(settings lua strip pages bar window guard freeze leave full keys edit_keys \
                 panels tools mask brush linear range color switch \
                 collections deleted install)
         ;;

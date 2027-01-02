@@ -388,6 +388,10 @@ function M.init(ctx)
         if fav_set[c.label] then ctx.sync_control(c, on) end
       end
     end,
+    -- another photo: its values, and its own start value for Exposure
+    forget_favorites = function()
+      for _, c in ipairs(fav_controls) do c.captured, c.stale = nil, true end
+    end,
     poll_favorites = function()
       for _, c in ipairs(fav_controls) do
         if fav_set[c.label] then ctx.poll_control(c) end
