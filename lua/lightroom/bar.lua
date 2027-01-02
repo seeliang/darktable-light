@@ -208,6 +208,8 @@ local function text_button(label, tooltip, f, ...)
   return dt.new_widget("button"){ label = label, tooltip = tooltip, clicked_callback = press(f, ...) }
 end
 
+local function whole(button) button.ellipsize = "none" return button end       -- never "Co..." in a small window
+
 local function row(name, widgets)
   local box = dt.new_widget("box"){ orientation = "horizontal" }
   box.name = name
@@ -271,9 +273,9 @@ end))
 local bars = {
   left = row("lr_bar", { icons({ b.grid, b.compare, b.detail }), icons({ b.filter }), sort_group }),
   center = row("lr_bar", { star_group, label_group, icons({ b.label, b.pick, b.reject }) }),
-  right = row("lr_bar", { row("lr_texts", { text_button("Copy", "copy this photo's edits  (Ctrl+C)", copy),
-                                            text_button("Copy…", "choose which edits to copy  (Ctrl+Shift+C)", copy_parts),
-                                            text_button("Paste", "paste them onto the selected photos  (Ctrl+V)", paste) }),
+  right = row("lr_bar", { row("lr_texts", { whole(text_button("Copy", "copy this photo's edits  (Ctrl+C)", copy)),
+                                            whole(text_button("Copy…", "choose which edits to copy  (Ctrl+Shift+C)", copy_parts)),
+                                            whole(text_button("Paste", "paste them onto the selected photos  (Ctrl+V)", paste)) }),
                           library_group, open_group, edit_group, filmstrip_group }),
   more = row("lr_bar", { more_group, icons({ b.more }) }),
 }

@@ -30,4 +30,4 @@
 - [x] T018 Two arrows at the top of the Photos panel; test `collections`
 
 ## Later
-- [ ] T017 On a screen 1920 pixels wide at 150 %, *Copy*, *Copy…* and *Paste* under the grid are cut to "Co…" and "Pa…". Their tooltips say what they do
+- [x] T017 On a screen 1920 pixels wide at 150 %, *Copy*, *Copy…* and *Paste* under the grid were cut to "Co…" and "Pa…". They keep their full text now
