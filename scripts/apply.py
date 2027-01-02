@@ -313,13 +313,25 @@ def read_layout():
     return rules
 
 
+def filter_bar(cfg):
+    """darktable 5.8's default settings count its filters one too low: the filter bar has a list
+    of "module orders" in place of the stars, and the stars in place of the search box. The keys
+    that put this right, if nobody has changed the bar"""
+    rc, base = cfg / "darktablerc", "plugins/lighttable/filtering/"
+    there = dict(l.split("=", 1) for l in rc.read_text(encoding="utf-8").splitlines() if "=" in l) if rc.exists() else {}
+    if any(there.get(base + k, v) != v for k, v in {"num_rules": "3", "item0": "32", "item1": "18", "item2": "33"}.items()):
+        return {}
+    return {base + "item0": "33", base + "string0": there.get(base + "string2", ""),
+            base + "item2": "34", base + "string2": ""}
+
+
 def install_layout(cfg):
     """Panel order, side and visibility from config/layout.conf, as darktablerc keys."""
     dst = cfg / "lua" / "lightroom"
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copy2(CONF / "layout.conf", dst / "layout.conf")
     shutil.copy2(REPO / "lua" / "lightroom" / "layout.lua", dst / "layout.lua")
-    rc = read_conf(CONF / "layout-settings.conf")
+    rc = read_conf(CONF / "layout-settings.conf") | filter_bar(cfg)
     for (view, panel), (state, pos) in read_layout().items():
         # darkroom keeps visibility and order per layout (0 = the normal one)
         base = f"plugins/{view}/" + ("0/" if view == "darkroom" else "") + panel

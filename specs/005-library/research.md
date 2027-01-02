@@ -7,7 +7,8 @@ Read in the source of darktable 5.8.0, or tried in a test copy.
 - `IMPORT_TIMESTAMP` and `CHANGE_TIMESTAMP` take `>=2026:12:03`. Tried.
 - darktable shows a list of values for the **last** rule only. The rule that hides deleted photos has to come first, or By Date would show a list of tags.
 - "Not" works for the first rule too: darktable puts `1=1 AND NOT` in front of it.
-- Searching everything at once (`TEXTSEARCH`) isn't among the rules a plugin can use. Search has to join file name, title, caption and tag with "or".
+- Searching everything at once (`TEXTSEARCH`) isn't among the rules a plugin can use. Titles and captions can't be asked for either: to a plugin all of them have the same name. darktable's own search box in the Filter bar does all of it, so **Ctrl+F** opens that bar. A plugin can't put the cursor in the box.
+- A new darktable 5.8 doesn't show that search box: [its default settings number the filters one too low](../../docs/darktable-notes.md). The installer corrects the two numbers, unless somebody has arranged the bar.
 
 ### R2 - The list
 - A plugin's button can have its text at the left and a name, and the style file can color it by that name. That's how the open entry is marked.

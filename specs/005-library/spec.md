@@ -47,15 +47,15 @@ At the left of the Library is one **Photos** panel, as in Lightroom: **All Photo
 
 ### User Story 3 - Search (Priority: P2)
 
-**Ctrl+F** goes to a search box at the top of the Photos panel. It finds photos by file name, title, caption and keyword.
+**Ctrl+F** opens the Filter bar above the photos, where Lightroom has its search too. Its search box finds photos by file name, folder, title, caption, keyword and camera while you type.
 
 **Independent Test**: search for a part of a file name, of a title and of a keyword.
 
 **Acceptance Scenarios**:
 
-1. **Given** a photo with the keyword "beach", **When** the user types `bea` and presses Enter, **Then** the photo is shown.
+1. **Given** a photo with the keyword "beach", **When** the user types `bea`, **Then** the photo is shown.
 2. **Given** a search, **When** the user empties the box, **Then** the photos from before are back.
-3. **Given** a search without a result, **Then** the grid is empty and a message says so.
+3. **Given** a search without a result, **Then** the grid is empty.
 
 ### User Story 4 - Info and Keywords (Priority: P2)
 

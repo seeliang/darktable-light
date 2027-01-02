@@ -105,6 +105,9 @@
 # T adds to the target album, or takes out. It was darktable's tethering view
 -t=global/switch views/tethering
 +t=lua/lightroom target album
+# Ctrl+F the Filter bar, with darktable's search box. It was the filmstrip, which is on / and F6
+-f;ctrl=global/panels/filmstrip and timeline
++f;ctrl=lua/lightroom search
 # Ctrl+Shift+Z redo
 +z;shift;ctrl=views/darkroom/redo
 +z;shift;ctrl=views/lighttable/redo

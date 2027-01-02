@@ -127,6 +127,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | 0 to 5 | Stars |
 | 6, 7, 8, 9 | Red, yellow, green, blue label. F1 to F5 also work |
 | Z, U, X | Pick, no flag, reject |
+| Ctrl+F | Filter bar with the search box: click in it and type. It finds file names, folders, titles, captions, keywords and cameras. Ctrl+F again closes the bar, and the search stays on |
 | T | Add to the [target album](collections-export.md), or take out of it |
 | Delete | Move to [Deleted](deleted-group.md) |
 | Ctrl+A | Select all photos (Library) |

@@ -167,6 +167,9 @@ HIDDEN #modules-tabs entry
 {
   margin: 0 0.4em;
 }
+/* the Filter bar in the size of the other text, so that it fits on a small screen with its search box */
+grid > box:first-child > #header-toolbar { font-size: 0.85em; }
+grid > box:first-child > #header-toolbar .dt_quick_filter entry { min-width: 5em; }
 /* ---- the list in the Photos panel ---- */
 #lr_row,
 #lr_row_on

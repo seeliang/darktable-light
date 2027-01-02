@@ -21,7 +21,7 @@ The Albums panel becomes the Photos panel. Albums stay tags and the filters are 
 |---|---|---|
 | 1. Photos, albums, target album | `collections.lua`, `deleted.lua`, `layout.conf`, `hide-darktable.css` | `collections`, `deleted`, `panels` |
 | 2. Pick flag | `collections.lua`, `bar.lua`, `shortcuts-lightroom.txt` | `collections`, `keys`, `bar` |
-| 3. Search | `collections.lua` | `collections`, `keys` |
+| 3. Search | `bar.lua`, `shortcuts-lightroom.txt` | `bar` |
 | 4. Info and Keywords | new `lib/info.lua`, `basic_plus.lua` | new part `info` |
 | 5. Stacks | `bar.lua` | `bar` |
 

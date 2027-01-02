@@ -2,7 +2,7 @@
 
 What the newer Lightroom app has, what this setup has today, and what comes next. Compared with Lightroom 10.1 (December 2026) on 2027-01-01. Lightroom 10 changed the layout in November: its tools are now strips of icons at the left and right edge.
 
-**84 items: 50 work today, 19 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
+**84 items: 51 work today, 18 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
 
 ![The goal for Edit](images/goal-edit.png)
 
@@ -60,7 +60,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Add to a chosen album with one key (T) | Yes | – |  |
 | Album covers, dragging photos onto an album | No | Not possible | A plugin can't draw pictures in a list or receive dragged photos |
 | Deleted, emptied after a while | Yes, after 30 days | – |  |
-| Search | No | Step 4 | By name, title and keyword. Not "dog on a beach" |
+| Search (Ctrl+F) | Yes, in the Filter bar | – | By name, folder, title, caption, keyword and camera. Not "dog on a beach" |
 | Filter by stars, label, camera, date | Yes | – | The Filter button opens darktable's bar above the photos |
 | Square grid | Yes | – |  |
 | Photo grid with different widths | No | Not possible | darktable only draws squares |
@@ -146,7 +146,6 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Key | Lightroom | Today | With |
 |---|---|---|---|
-| Ctrl+F | search | – | step 4 |
 | Ctrl+Shift+E | Edit in Photoshop | Export | step 6 |
 | Ctrl+H, Ctrl+M | HDR merge, panorama | Ctrl+H shows darktable's top bar | step 6 |
 

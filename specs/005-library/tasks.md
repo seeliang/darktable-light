@@ -14,7 +14,7 @@
 - [ ] T009 Tests, docs, pushed and installed
 
 ## Piece 3: search
-- [ ] T010 Search box and **Ctrl+F**
+- [x] T010 **Ctrl+F** opens the Filter bar with its search box
 - [ ] T011 Tests, docs, pushed and installed
 
 ## Piece 4: Info and Keywords

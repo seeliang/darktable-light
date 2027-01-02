@@ -17,6 +17,7 @@ spec.loader.exec_module(apply)
 HISTOGRAM = "plugins/darkroom/histogram/graphheight"       # darktable writes 180 when it first closes
 SOLO_OFF = "lua/lightroom_basic_plus/solo_off"
 OPEN = "lua/lightroom_basic_plus/open_sections"
+FILTER = "plugins/lighttable/filtering/"
 
 
 def install(folder, height):
@@ -58,5 +59,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check((after[HISTOGRAM], after[OPEN]) == ("180", ""), "an update keeps the height 180 and all sections folded, if somebody chose that")
     before = json.loads((folder / apply.RECORD).read_text())["rc"]["darktablerc"]
     check((before[HISTOGRAM], before[SOLO_OFF]) == ("180", None), "undo knows what was there before the first install")
+
+    def bar(*items, string2=""):
+        folder = settings(tmp, "".join(f"{FILTER}item{i}={n}\n" for i, n in enumerate(items)) + f"{FILTER}string2={string2}\n")
+        new = apply.filter_bar(folder)
+        return [new.get(f"{FILTER}{k}") for k in ("item0", "string0", "item2", "string2")]
+
+    check(bar() == ["33", "", "34", ""], "a new darktable gets the star filter and the search box")
+    check(bar(32, 18, 33, string2=">=3") == ["33", ">=3", "34", ""], "a star filter that is on stays on")
+    check(bar(33, 18, 34) == [None] * 4 and bar(32, 17, 33) == [None] * 4, "a filter bar somebody has arranged stays")
 
 sys.exit(1 if failed else 0)

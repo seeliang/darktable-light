@@ -202,7 +202,7 @@ local b = {
   grid = icon("grid", "Grid", "Grid  (G)", press(open_view, "grid")),
   compare = icon("compare", "Compare", "Compare the selected photos  (Alt+C)", press(open_view, "compare")),
   detail = icon("detail", "Detail", "One photo, large  (D)", press(open_view, "detail")),
-  filter = icon("filter", "Filter", "Filter by stars, label or text", press(toggle, window.FILTER)),
+  filter = icon("filter", "Filter", "Filter by stars or label, and search  (Ctrl+F)", press(toggle, window.FILTER)),
   sort = icon("sort", "Sort", "Sort order", press(command, "lib/filtering/sort order", "selection", "popup")),
   pick = icon("pick", "Pick", "Pick  (Z), or take the flag off  (U)", press(press_pick)),
   reject = icon("reject", "Reject", "Reject  (X)", press(reject)),
@@ -334,8 +334,9 @@ for name, place in pairs(WHERE) do
     { [dt.gui.views.lighttable] = where, [dt.gui.views.darkroom] = where }, bars[name], nil, nil)
 end
 
--- the keys Z, U and X. Registered after the start, like basic_plus.lua's
-local KEYS = { ["lightroom pick"] = pick, ["lightroom unflag"] = unflag, ["lightroom reject"] = reject }
+-- the keys Z, U, X and ctrl+F. Registered after the start, like basic_plus.lua's
+local KEYS = { ["lightroom pick"] = pick, ["lightroom unflag"] = unflag, ["lightroom reject"] = reject,
+               ["lightroom search"] = function() toggle(window.FILTER) end }
 local keys_on = false
 local function register_keys()
   turns.nap(5000)
@@ -379,7 +380,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = open_edit,
-                    rate = rate, reject = reject, pick = pick, unflag = unflag, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
+                    rate = rate, reject = reject, pick = pick, unflag = unflag, search = KEYS["lightroom search"], press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"
