@@ -2,13 +2,15 @@
   reset: sets one slider or a whole section back, and makes the buttons for it.
 
   Like in Lightroom, they only show up while the mouse is over a name:
-    a slider's name      an arrow; a click sets the slider back
+    a slider's name      turns into the word "Reset"; a click sets the slider back
     a section's name     an arrow at its right end; a click sets the whole section back.
                          Beside it the eye (lib/eye.lua)
 
-  darktable doesn't tell a plugin where the mouse is, and its sliders can't get another button. So
-  an invisible button lies over the slider's name, and the style file lights it up
-  (config/hide-darktable.css, #lr_name and #lr_hover). Without the style file there are none.
+  darktable doesn't tell a plugin where the mouse is, and a slider's name can't change by itself. So
+  the slider gets no name, a button over its empty place shows it, and the style file swaps the
+  words (config/hide-darktable.css, #lr_name and #lr_hover). Where the button lies, the slider
+  can't be dragged: so it's as wide as the name and ends above the slider's handle. Without the
+  style file the sliders have darktable's own name, and there is no reset.
 
   Not a plugin: darktable's script manager leaves files in a folder named lib alone.
 ]]
@@ -65,14 +67,21 @@ return function(panel)
     end
   end
 
+  -- the name darktable writes on the slider: none if R.named does it
+  function R.own_name(c)
+    if not styled or c.shape then return cap(c.label) end
+  end
+
   -- what goes on the page for a slider. Two boxes: an appended widget only gets the width it needs
   function R.named(c)
-    if not styled or c.shape then return c.widget end
-    local name = dt.new_widget("button"){ label = cap(c.label), ellipsize = "none",
-      tooltip = "reset " .. cap(c.label), clicked_callback = turns.callback(R.slider, c) }
+    if R.own_name(c) then return c.widget end
+    local name = dt.new_widget("button"){ label = cap(c.label), ellipsize = "none", clicked_callback = turns.callback(R.slider, c) }
     name.name = "lr_name"
+    name.halign = "start"                      -- its words; only works once it has them
+    local word = dt.new_widget("label"){ label = "Reset", halign = "start" }
+    word.name = "lr_name_reset"
     local line = box("lr_name_line", "horizontal")
-    line[1] = name
+    line[1] = box(nil, "vertical", name, word)
     return box(nil, "vertical", c.widget, line)
   end
 

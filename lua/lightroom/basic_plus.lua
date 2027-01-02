@@ -402,7 +402,7 @@ local function make_slider(c)
   local soft = c.soft or LR
   local hard = c.hard or soft
   c.widget = dt.new_widget("slider"){
-    label = cap(c.label),
+    label = reset.own_name(c),
     soft_min = soft[1], soft_max = soft[2],
     hard_min = hard[1], hard_max = hard[2],
     step = c.step or 1,

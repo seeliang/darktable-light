@@ -185,34 +185,43 @@ grid > box:first-child > #header-toolbar .dt_quick_filter entry { min-width: 5em
 }
 #lr_row:hover { background-color: alpha(white, 0.08); }
 #lr_row_on { background-color: alpha(white, 0.16); }
-/* ---- reset, under the mouse (lib/reset.lua): on a slider's name, and at the end of a section's ----
-   the name's button lies over the slider, so the slider must be see-through */
+/* ---- reset, under the mouse (lib/reset.lua): instead of a slider's name, and at the end of a section's ----
+   the name is a button over the slider, so the slider must be see-through. It ends above the
+   slider's handle, a little higher than its letters do. #lr_name_line adds nothing to the height */
 #lr_slider,
 #lr_temp,
 #lr_tint
 {
   background-color: transparent;
 }
-#lr_name_line { margin-top: -1.73em; margin-bottom: 0.23em; }
-#lr_name
+#lr_name_line { margin-top: -1.7em; margin-bottom: 0.54em; }
+#lr_name_line #lr_name
 {
-  min-height: 1.5em;
+  min-height: 1.1em;
+  min-width: 0;
   margin: 0;
-  padding: 0 1.5em 0 0;
+  padding: 0;
   border: none;
-  border-radius: 0.25em;
   box-shadow: none;
   background-color: transparent;
 }
-#lr_name label { color: transparent; }
-#lr_name:hover
+#lr_name_line #lr_name label
 {
-  background-color: alpha(white, 0.15);
-  background-image: url("lua/lightroom/icons/reset.svg");
-  background-repeat: no-repeat;
-  background-position: right center;
-  background-size: 1.3em 1.3em;
+  min-height: 0;
+  min-width: 0;
+  margin: 0.19em 0 -0.53em 0;
+  padding: 0;
 }
+#lr_name_line #lr_name_reset
+{
+  min-height: 1.4em;
+  margin: -1.04em 0 -0.36em 0;
+  padding: 0;
+  color: transparent;
+}
+#lr_name_line #lr_name:hover label { color: transparent; }
+#lr_name_line #lr_name:hover ~ #lr_name_reset { color: #f1f1f1; }
+#lr_slider:disabled ~ #lr_name_line { opacity: 0.5; }
 #lr_hover { margin-left: -1.9em; }
 #lr_hover2 { margin-left: -3.5em; }
 #lr_hover button,

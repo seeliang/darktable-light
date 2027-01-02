@@ -369,7 +369,13 @@ function parts.reset()
   wait(900) check("Curve is folded", not by_name.curve.open)
   set("light exposure", 1.2) set("light contrast", 30) set("color tint", 40) set("color vibrance", 30) shot("edited")
   local function hover(name, x, y) T.tap(name, "hover", x, y) wait(500) shot(name) T.tap(name .. "-back", "back") wait(300) end
-  hover("on-name", 1341, 312) T.tap("name", "on", 1341, 312) wait(1200)
+  hover("on-name", 1330, 312)
+  T.tap("low", "on", 1345, 320) wait(1000)     -- the handle of a low value, right under the name
+  local low = value("light exposure") check("the line can be used right under the name", near(low, -3.7, 0.2), low)
+  T.tap("low-drag", "pull", 1345, 321, 80) wait(1200)     -- the slider follows only the first step of such a drag
+  check("and a low value can be dragged", value("light exposure") > low + 0.05 and value("light exposure") < -0.5, value("light exposure"))
+  T.tap("beside", "on", 1400, 314) wait(1000) check("right beside the name too", near(value("light exposure"), -2, 0.3), value("light exposure"))
+  set("light exposure", 1.2) T.tap("name", "on", 1341, 312) wait(1200)
   check("a click on a slider's name sets it back", near(value("light exposure"), 0) and near(exposure(), 0, 0.01), exposure())
   check("and only that one", near(value("light contrast"), 30, 0.1) and near(value("color tint"), 40, 0.1), value("light contrast"))
   T.tap("drag", "pull", 1480, 325, 80) wait(1200) check("the slider itself still works", value("light exposure") > 0.3, value("light exposure"))

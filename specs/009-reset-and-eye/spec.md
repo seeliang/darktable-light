@@ -12,7 +12,7 @@
 
 ### User Story 1 - Reset under the mouse (Priority: P1)
 
-The mouse is over a slider's name: the name lights up with an arrow. A click sets the slider back. The mouse is over a section's name: an arrow shows up at its right end. A click sets the whole section back.
+The mouse is over a slider's name: the name turns into the word "Reset". A click sets the slider back. The mouse is over a section's name: an arrow shows up at its right end. A click sets the whole section back.
 
 **Independent Test**: change Exposure, Contrast and Tint. Click on *Exposure*, then on the arrow beside *Light*.
 
@@ -20,7 +20,7 @@ The mouse is over a slider's name: the name lights up with an arrow. A click set
 
 1. **Given** changed sliders, **When** the user clicks on a slider's name, **Then** only that slider is at its neutral value again.
 2. **Given** changes in *Light* and *Color*, **When** the user clicks on the arrow beside *Light*, **Then** everything in *Light* is neutral, with its curve, and *Color* is as it was.
-3. **Given** the mouse is somewhere else, **When** the user looks at the panel, **Then** no arrow is visible, and the panel has the size it had before.
+3. **Given** the mouse is somewhere else, **When** the user looks at the panel, **Then** all names are there, no arrow is visible, and the panel has the size it had before.
 4. **Given** a section was reset, **When** the user presses **Ctrl+Z**, **Then** it's back.
 5. **Given** the page of a mask, *Crop*, *Remove* or *Favorites*, **When** the mouse is over a slider's name there, **Then** it works the same way.
 
@@ -43,13 +43,13 @@ An eye beside the arrow switches a section's edits off, and on again with its va
 - The white balance goes back to *As shot*, and Exposure to the photo's own start value, as with *Reset all sliders*.
 - While a section is off, its sliders show 0.
 - *Curve*, *Color Mixer* and *Color Grading* go with the section they are in.
-- darktable's style file is missing: there are no arrows, and nothing lies over the sliders.
+- darktable's style file is missing: the sliders have darktable's own names, and there is no reset.
 
 ## Requirements *(mandatory)*
 
 - **FR-001**: Neutral means Lightroom's neutral. For some modules darktable's own start value has a visible effect.
 - **FR-002**: Nothing is added to the panel's height or width.
-- **FR-003**: A slider can still be dragged, and typed into with a right-click, everywhere but on its name.
+- **FR-003**: Only the letters of the name are for the reset. The slider's line, its handle, also right under the name, and its number work as before. (Changed on 2027-01-02, after the owner: "the reset is blocking the slide", and "lightroom hover 'white' the wording become reset".)
 
 ## Success Criteria *(mandatory)*
 
