@@ -393,7 +393,8 @@ function parts.edit_keys()
   local before = size.get() key("0xDD", 500) local larger = size.get() key("0xDB", 500)
   check("] and [ change the size", larger > before and size.get() < larger, string.format("%.1f %.1f %.1f", before, larger, size.get()))
   key("0x42", 1500) check("B", armed("brush")) key("0x45")
-  key("0x4F") check("O", ask("views/darkroom/guide lines/toggle") == 1) key("0x4F")
+  local guides = ask("views/darkroom/guide lines/toggle")      -- somebody may have them on already
+  key("0x4F") check("O", ask("views/darkroom/guide lines/toggle") ~= guides) key("0x4F")
   key("0x57") check("W turns WB eyedropper on", ask("iop/temperature/settings/from image area") == 1)
   key("0x57") check("W again turns it off", ask("iop/temperature/settings/from image area") == 0)
   local snaps = dt.gui.libs.snapshots
