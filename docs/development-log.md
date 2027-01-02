@@ -110,6 +110,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Started step 4, the Library ([specification](../specs/005-library/spec.md)): one Photos panel with recent photos, dates, folders and albums as a list; the target album (**T**); the pick flag (**Z**, **U**); Info and Keywords as pages in Edit; **Ctrl+F** for the search box; a button for stacks.
 - A bug only a library with albums shows: darktable calls a panel's "opened" function while the plugin is still loading. Two fillings of the same list at once added a row twice, darktable refused, and the panel didn't load. Now there is one at a time.
 - **Ctrl+F** showed a Filter bar without a search box. It's darktable 5.8's own mistake: [two numbers in its default settings are one too low](darktable-notes.md). The installer corrects them if nobody has changed the bar, and the bar is more compact now, so that it fits on a 1920-wide screen at 150 %.
+- Step 4 is installed: Photos panel, pick flag, search, Info, Keywords, stacks. Checked first with a copy of the owner's settings. Found on the way: JPGs carry the names of a photo's albums as keywords, [and how to leave them out](collections-export.md).
 
 ## Progress
 

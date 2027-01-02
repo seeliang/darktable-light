@@ -18,6 +18,7 @@ What the grid shows is marked in the list. In Edit the panel is in the left colu
 
 - **Where the JPGs go:** the folder set in the export panel, by default `darktable_exported` next to the raws. Size, quality (95) and metadata also come from there.
 - **An album is a tag**, `Collections|<name>`. A photo can be in several, and the tag is saved in the `.xmp`. The pick flag is one too, `Flags|Picked`.
+- **Before you share JPGs:** darktable writes a photo's tags into the JPG as keywords unless you tell it not to. So the names of its albums and "Picked" are in there, and so is the place where it was taken, if the photo has one. A plugin can't keep single tags out. To leave them out, right-click the title of the **Export** panel, choose *preferences…*, and switch off *tags* and *geo tags*.
 - **It refuses to export** if the export panel isn't set to JPEG and *file on disk*, or if a filter or a closed stack hides part of the album. darktable would silently skip those photos.
 
 ## Stacks
