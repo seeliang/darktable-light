@@ -510,14 +510,16 @@ end
 
 local tm_switch   -- the combobox, created with the layout below
 local wb = { shown = 1 }
+-- Camera Raw's values. Its Tint counts from the color of a glowing body, darktable's from daylight
+-- (above 4000 K): Adobe's +10 is our 0 there, and one of our steps is about 2.5 of Adobe's
 local WB_PRESETS = {
   { name = "As Shot", as_shot = true },
   { name = "Daylight", temp = 5500, tint = 0 },
   { name = "Cloudy", temp = 6500, tint = 0 },
   { name = "Shade", temp = 7500, tint = 0 },
   { name = "Tungsten", temp = 2850, tint = 0 },
-  { name = "Fluorescent", temp = 3800, tint = 15 },
-  { name = "Flash", temp = 5500, tint = 0 },
+  { name = "Fluorescent", temp = 3800, tint = 8 },
+  { name = "Flash", temp = 5500, tint = -4 },
   { name = "Custom", custom = true },
 }
 
@@ -537,7 +539,7 @@ local function sync_wb()
     if not is_nan(temp) and not is_nan(tint_v) then
       local tint_lr = to_lr(basic_by_label["tint"], tint_v)
       for i, p in ipairs(WB_PRESETS) do
-        if p.temp and math.abs(temp - p.temp) <= 30 and math.abs(tint_lr - p.tint) <= 3 then
+        if p.temp and math.abs(temp - p.temp) <= 30 and math.abs(tint_lr - p.tint) < 2 then
           want = i
           break
         end

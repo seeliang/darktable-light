@@ -124,6 +124,12 @@ function parts.tools()
   P.wb_combo.selected = 2 wait(800)                             -- Daylight
   local t_day = dt.gui.action("iop/temperature/temperature", 1, "value", "set", "")
   check("WB Daylight sets ~5500 K", math.abs(t_day - 5500) < 50, t_day)
+  local wrong = {}
+  for i = 2, 7 do
+    P.wb_combo.selected = i local name = P.wb_combo.value wait(1200)
+    if P.wb_combo.value ~= name then wrong[#wrong + 1] = name .. " became " .. P.wb_combo.value end
+  end
+  check("each white balance keeps its name", #wrong == 0, table.concat(wrong, ", "))
   P.toggle_wb_picker() wait(400)
   local wb_pick_on = dt.gui.action("iop/temperature/settings/from image area", 1, "", "", "") == 1
   P.toggle_wb_picker() wait(400)
