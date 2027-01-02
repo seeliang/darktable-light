@@ -122,6 +122,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - The owner asked for Lightroom's reset under the mouse ([specification](../specs/009-reset-and-eye/spec.md)): a slider's name lights up with an arrow, and a section's name shows one. darktable doesn't tell a plugin where the mouse is, so an invisible button lies over the name and the style file lights it up. Then the **eye** for each section, which hides its edits and brings them back.
 - **Paste** leaves each photo its own crop, straightening and perspective; the owner wants it like Lightroom. darktable takes the crop along and can't leave it out without asking. So darktable pastes, and then each photo gets its own crop back. Pasting in Edit could also freeze darktable, like stars and undo: now it waits for its turn.
 - **Panorama** on **Ctrl+M**, and in the "…" menu of the Library. The free program Hugin does the work, without opening its window; three drawn photos took 6 seconds. **Edit in** another program, built the same day, is out again: the owner decided that other programs are out of scope. Subject and Sky with one click, and removing with AI, are put off.
+- Found by a test that failed now and then: the shape of a second mask could go to the first one. The panel finds the masks by giving one after the other the focus, and its refresh did that in the middle of making a new one. Without a pause between "new mask" and the shape, 2 of 6 went wrong. Now only one job works on the masks at a time.
 
 ## Progress
 

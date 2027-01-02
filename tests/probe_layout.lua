@@ -204,6 +204,23 @@ function parts.mask()
   check("Delete removes only that mask", #M.list == 1 and state(1) == photo and near(get("global saturation", 2), 0) and state(2) ~= ZERO, state(2))
   M.delete() wait()
   check("deleting the last one keeps the photo's values", #M.list == 0 and state(1) == photo and M.adding == "new")
+  -- the panel's refresh can come at any moment. Here it comes in the middle of counting the masks,
+  -- each time a new one is being made and the panel looks whether a copy is a mask (math.abs)
+  start("ellipse") tap("b", 1150, 700) wait(1200)
+  local abs, me, times = math.abs, coroutine.running(), 0
+  math.abs = function(x)
+    if coroutine.running() == me then
+      local done = false
+      dt.control.dispatch(function() M.sync() done = true end)
+      while not done do wait(5) end
+      times = times + 1
+    end
+    return abs(x)
+  end
+  M.choose("new") M.draw("gradient") math.abs = abs wait()
+  check("a refresh in the middle doesn't disturb a new mask", #M.list == 2 and M.sel == 2 and not M.placed and armed("gradient") and times > 0,
+        string.format("%d masks, mask %d, %d times", #M.list, M.sel, times))
+  tap("h", 1150, 1000) wait(1200) check("and it gets its shape", #M.list == 2 and M.sel == 2 and M.placed)
 end
 
 local function color_mask()

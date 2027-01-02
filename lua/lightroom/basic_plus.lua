@@ -1699,6 +1699,30 @@ function mask.delete()
   mask.select(mask.sel)
 end
 
+-- Masks are found by giving one copy after the other the focus. So only one job may work on them
+-- at a time: a refresh in the middle of "make a new mask" put the focus back on the first mask, and
+-- the new shape went there. What the user asked for waits for its turn; a refresh is done afterwards
+do
+  local holder, missed
+  local function one_at_a_time(name, can_wait)
+    local f = mask[name]
+    mask[name] = function(...)
+      local me = coroutine.running()
+      if holder == me then return f(...) end
+      if holder and can_wait then missed = true return end
+      while holder do turns.nap(20) end
+      holder = me
+      local result = table.pack(pcall(f, ...))
+      holder = nil
+      if missed and not can_wait then missed = false request_sync() end
+      if not result[1] then error(result[2], 0) end
+      return table.unpack(result, 2, result.n)
+    end
+  end
+  for _, name in ipairs({ "sync", "poll" }) do one_at_a_time(name, true) end
+  for _, name in ipairs({ "select", "open", "close", "choose", "draw", "range", "pick", "invert", "delete" }) do one_at_a_time(name) end
+end
+
 local function mask_button(label, tooltip, f, ...)
   local args = { ... }
   local b = dt.new_widget("button"){ label = label, tooltip = tooltip,
