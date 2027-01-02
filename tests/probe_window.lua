@@ -17,11 +17,23 @@ local parts = {}
 -- pictures of both views, to look at
 function parts.look()
   local layout, panel = plugin("layout"), plugin("basic_plus").panel
-  act("lib/select/select all", "", "activate") count(6)
-  plugin("bar").bar.rate(3) wait(600)
-  select("lake-1") shot("library")
+  -- the first two are the pictures in the README
+  for name, stars in pairs({ ["house-1"] = 2, ["house-2"] = 4, ["lake-1"] = 5, ["lake-2"] = 3, ["lake-3"] = 1 }) do T.photo(name).rating = stars end
+  T.photo("house-2").yellow, T.photo("lake-1").green = true, true
+  for album, names in pairs({ ["Summer at the lake"] = { "lake-1", "lake-2", "lake-3" }, Houses = { "house-1", "house-2" } }) do
+    for _, name in ipairs(names) do dt.tags.attach(dt.tags.create("Collections|" .. album), T.photo(name)) end
+  end
+  plugin("collections").refresh() T.edit("lake-1") wait(1500)
+  local EDITS = { exposure = 0.35, contrast = 12, highlights = -38, shadows = 24, vibrance = 18 }
+  for _, s in ipairs(panel.sections) do
+    if s.name == "light" or s.name == "color" then
+      panel.set_open(s, true) wait(900)
+      for _, c in ipairs(s.controls) do if EDITS[c.label] then c.widget.value = EDITS[c.label] wait(600) end end
+    end
+  end
+  T.library() select("lake-1") wait(1500) shot("library")
   layout.toggle() wait(900) shot("library-all") layout.toggle() wait(600)
-  T.edit("lake-1") shot("edit")
+  T.edit("lake-1") wait(4000) shot("edit")
   panel.press_tool("info") wait(700) shot("edit-info") panel.press_tool("info")
   panel.press_tool("crop") wait(1200) shot("edit-crop") panel.show_sliders()
   panel.press_more() wait(700) shot("edit-more")

@@ -59,10 +59,10 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 ## Finish
 
 - [x] T024 Undo removes everything; `tests/run.sh install` covers the new files, theme and keys; upgrade from the version before
-- [ ] T025 Pictures at 1366 x 768, 1920 x 1080 and a large window; Light and Color fit together; time of the start before and after
+- [x] T025 Pictures at 1366 x 768, 1920 x 1080 (also at 150 %) and a large window; Light and Color fit together; time of the start: 5.8 seconds after step 7, 4.9 before step 1
 - [x] T026 All tests of the first feature, adapted to the new window
 - [x] T027 Docs: `README.md`, `docs/lightroom-interface.md` (hidden things, keys and their new places), `docs/basic-plus.md`, roadmap, log, notes
-- [ ] T028 Install in the owner's darktable after a backup
+- [x] T028 Install in the owner's darktable after a backup
 - [ ] T029 By hand: keys, buttons, a day of normal use (owner)
 
 ## Order

@@ -2,11 +2,11 @@
 
 What the newer Lightroom app has, what this setup has today, and what comes next. Compared with Lightroom 10.1 (December 2026) on 2027-01-01. Lightroom 10 changed the layout in November: its tools are now strips of icons at the left and right edge.
 
-**84 items: 51 work today, 18 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
+**84 items: 60 work today, 8 are still open, 4 aren't planned, 12 aren't possible.** What is open needs a decision or a download first.
 
 ![The goal for Edit](images/goal-edit.png)
 
-*The goal for steps 1, 2 and 4, in a test copy of darktable 5.8. The photos in it are drawings, and most new buttons don't do anything yet. [The Library](images/goal-library.png)*
+*The goal for steps 1, 2 and 4, as it was drawn before they were built. The photos in it are drawings. [The Library](images/goal-library.png)*
 
 ## The plan
 
@@ -15,13 +15,12 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | **1. The Lightroom window** ✓ | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Done: [specification](../specs/002-lightroom-window/spec.md) |
 | **2. Sliders and Crop** ✓ | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | Done: [specification](../specs/003-sliders-and-crop/spec.md) |
 | **3. Presets and versions** ✓ | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings | Medium | Done: [specification](../specs/004-presets-and-versions/spec.md) |
-| **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |
-| **5. Masks with one click** | Subject, Sky, Background | Large | Trial first. A plugin can run the AI (tested), but putting its mask on the photo hasn't been tried |
-| **6. Extras** | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with your edits, HDR merge, panorama | Small pieces | Glow is tested |
-| **7. Remove and clean-up** | Own Remove page with Heal and Clone. Paint over something and AI removes it | Large | Trial first. Healing and the AI worked on a drawing |
+| **4. Library** ✓ | Photos panel with albums as a list, Back and Forward, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Done: [specification](../specs/005-library/spec.md) |
+| **5. Masks with one click** | Subject, Sky, Background | Large | The trial worked: a plugin can run the AI and put its mask on the photo ([specification](../specs/008-select-subject/spec.md)). It needs a download and waits for the owner |
+| **6. Extras** ✓ | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with your edits, HDR merge. Panorama waits: it needs the free program Hugin | Small pieces | Done: [specification](../specs/006-extras/spec.md) |
+| **7. Remove and clean-up** | Own Remove page with Heal and Clone ✓. Paint over something and AI removes it | Large | The page is done: [specification](../specs/007-remove/spec.md). The AI needs a download of 208 MB and waits for the owner |
 
 - **Why the window comes first:** the pages of steps 2, 3, 4 and 7 open in the icon strip. Built earlier, they'd have to be moved later.
-- **Remove and clean-up is last** because the project owner asked for that. Until then the Remove button opens darktable's tool, as it does now.
 - **Steps 5 and 7 need a download:** free AI models, 208 MB for the one that removes things. Everything runs on the computer, without internet after that.
 - **Each step** gets its own specification and plan, is tested in a separate darktable, installed after a backup, and can be used without the later steps.
 
@@ -38,15 +37,15 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Dark colors | Yes | – |  |
 | Compact sliders | Yes | – |  |
 | Strip of icons at the right edge: Edit, Presets, Versions, Crop, Remove, Masking, Keywords, Info | Yes, in Edit (with Favorites) | – | Starts below the histogram; in Lightroom it runs the full height |
-| Strip of icons at the left edge: Add Photos, Photos, Filter | Fixed panels | Step 4 | Built like the right one. The other icons there are Adobe's services |
+| Strip of icons at the left edge: Add Photos, Photos, Filter | Fixed panels | Open question | It would stand inside darktable's column and not make it narrower, so it adds little. The other icons there are Adobe's services |
 | Buttons under the photo: grid, compare, detail, stars, labels, flags, sort order, thumbnail size, copy settings, zoom | Yes | – | In Lightroom they are below the filmstrip, here they can only be above it |
 | Nothing else on the screen | Yes | – | "Show all darktable panels" brings darktable's own things back |
 | "…" menu | Yes | – |  |
 | Histogram, clipping warning (J) | Yes | – |  |
 | Full screen photo (F) | Yes | – |  |
 | Second window | Yes, in the "…" menu | – | It shows the open photo, not the grid |
-| Top bar: search, back and forward, export | No | Step 4 | Its place is tested, the search isn't |
-| Eye button that turns a section off for a moment | No | Step 6 | Only for sections that don't share a darktable module |
+| Top bar: search, back and forward, export | Yes, in other places: Ctrl+F, arrows in the Photos panel, Export panel | – |  |
+| Eye button that turns a section off while you hold it | No | Not possible | A plugin only hears that a button was clicked, not that it's held down |
 | Light and Dusk colors, other workspaces | No | Not planned | One layout, done well |
 
 ### Library
@@ -84,19 +83,19 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | B&W | Yes | – |  |
 | Profile, with pictures | A short list without pictures | Not possible | A plugin can't show live previews |
 | Light: Exposure, Contrast, Highlights, Shadows, Whites, Blacks | Yes | – |  |
-| Curve | Four sliders, no graph | Step 6 | A button that opens darktable's curve below the panel |
+| Curve | Yes, four sliders, and a button for the graph | – | The graph opens below the page |
 | White balance: As Shot, Daylight…, eyedropper | Yes (W) | – |  |
 | Temp, Tint, Vibrance, Saturation | Yes, with blue-yellow and green-magenta tracks | – |  |
 | Color Mixer | Yes | – |  |
 | Color Grading | Yes, with sliders | – | Color wheels aren't possible in a plugin |
-| Point Color | No | Step 6 | Through a color range mask |
-| Change a color or tone directly on the photo | Only in darktable's own tools | Step 6 | A button turns darktable's tool on: point at the photo and turn the mouse wheel |
+| Point Color | Yes, in Color Mixer | – | It makes a mask with a color range |
+| Change a color or tone directly on the photo | Yes, *On the photo* in Curve and Color Mixer | – | You turn the mouse wheel instead of dragging |
 | Texture, Clarity, Dehaze, Vignette, Grain | Yes | – |  |
-| Glow | No | Step 6, tested | Bloom and Diffusion. No Halation or Streak |
+| Glow | Yes, in Effects | – | No Halation or Streak |
 | Sharpening, Noise Reduction | Yes, with fewer sliders | – |  |
 | AI Denoise, Super Resolution | darktable's *Denoise* panel, needs a download | Step 5 | darktable's AI starts on an AMD card (tested); its speed isn't measured yet |
 | Lens correction, chromatic aberration | Yes | – |  |
-| Defringe | No | Step 6 |  |
+| Defringe | Yes, one slider | – | Purple and green can't be set apart |
 | Geometry: Rotate, Vertical, Horizontal | Yes | – |  |
 | Upright: Level, Vertical, Full | Yes, in Geometry | – |  |
 | Upright: Guided | Yes (Shift+G) | – | You draw lines on the photo, then press it again |
@@ -111,13 +110,13 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Lightroom | Here today | Next | Note |
 |---|---|---|---|
 | Crop: shape, flip, straighten, rotate | Yes, own Crop page | – |  |
-| Remove: heal, clone, size, feather, opacity | darktable's tool, with many extra controls | Step 7, tested | Own page. You drag the spot it copies from; Lightroom picks one by itself |
+| Remove: heal, clone, size, feather, opacity | Yes, own Remove page | – | You drag the spot it copies from; Lightroom picks one by itself |
 | Remove with AI: paint over something and it's gone | No | Step 7, tested | Trial first. The AI is tested; painting the area and putting the result back aren't |
 | Distraction, dust, blemish and reflection removal, Eye Correction, Expand, Prompt to Edit | No | Not possible | Needs Adobe's AI |
 | Masks: Brush, Linear, Radial, Color Range, Luminance Range | Yes, waiting for your check | – |  |
-| Masks: Subject, Sky, Background | No | Step 5 | Trial first. A plugin can run the AI (tested); putting its mask on the photo hasn't been tried |
+| Masks: Subject, Sky, Background | No | Step 5, tested | A mask from a file works, also after cropping. The AI that makes it needs a download |
 | Masks: Objects, People, Depth | No | Step 5 | Only if the trial goes well |
-| Mask sliders for Light and Color | Nine sliders | Step 6 | Adds Amount and Color Grading |
+| Mask sliders for Light and Color | Nine sliders and Amount | – | No Color Grading. Amount ends at 100, Lightroom's at 200 |
 | Mask sliders: Whites, Blacks, Curve, Texture, Clarity, Dehaze, Sharpness | No | Not possible | [Why](../specs/001-lightroom-layout/research.md) |
 | Subtract and Intersect | No | Not possible | A plugin can't choose what a shape is subtracted from |
 
@@ -136,9 +135,9 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Export | Yes, and a whole album to JPG | – |  |
 | Drag a photo into another program as a small JPG | Drags the original file | Not possible | A plugin can't change what is dragged |
 | Watermark on export, Content Credentials | No | Not planned | darktable has a *watermark* tool, under "Show all darktable panels" |
-| Edit in Photoshop | Yes, in Library, but it opens the original without your edits | Step 6 | Lightroom opens a copy with your edits. Adds Lightroom's key |
-| HDR merge | Hidden under *Actions on selection* | Step 6 | Adds Lightroom's key |
-| Panorama merge | No | Step 6 | Needs the free program Hugin |
+| Edit in Photoshop | Yes, with your edits (Ctrl+Shift+E), or in another program | – | Not tried with Photoshop itself |
+| HDR merge | Yes (Ctrl+H) | – | Not tried with real raws yet |
+| Panorama merge | No | Needs a download | The free program Hugin |
 
 ## Keys
 
@@ -146,15 +145,14 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Key | Lightroom | Today | With |
 |---|---|---|---|
-| Ctrl+Shift+E | Edit in Photoshop | Export | step 6 |
-| Ctrl+H, Ctrl+M | HDR merge, panorama | Ctrl+H shows darktable's top bar | step 6 |
+| Ctrl+M | Panorama | – | Hugin |
 
 ## What the tests showed
 
 - **Upright:** first find the lines, then press Vertical, Full or Level. A tilted building came out straight.
 - **White balance:** As Shot, a fixed temperature and the eyedropper all worked on a raw.
 - **Own bars:** a plugin can put panels in the top bar, above and below the photo, and at the bottom of both columns. The [project rules](../.specify/memory/constitution.md) still say "only in the left column or at the top of the right column"; correcting that needs the owner's approval.
-- **Healing:** one click covered a red ball in the sky but left a colored shadow, because darktable copies from right beside the spot. After dragging that second circle away, the ball was gone without a trace.
+- **Healing** (the trial before the Remove page): one click covered a red ball in the sky but left a colored shadow, because darktable copies from right beside the spot. After dragging that second circle away, the ball was gone without a trace.
 - **AI:** since 5.8 a plugin can run AI models inside darktable. The free model [LaMa](https://huggingface.co/Carve/LaMa-ONNX) (Apache 2.0, 208 MB) removed a signpost in 1.4 seconds, after 8 seconds of loading, on a Ryzen 7 5800X. On the RX 9060 XT darktable's AI started, but this model stopped with an error.
 
 | Before | After: the signpost removed by AI, inside darktable |

@@ -6,7 +6,8 @@ Makes [darktable](https://www.darktable.org) look and work like Adobe Lightroom.
 
 - **Lightroom's window:** dark, with the tool icons at the right edge, and views, filter, stars, labels and copy settings under the photo.
 - **Edit panel:** Light, Color, Effects, Detail, Optics and Geometry, with Lightroom's slider names, order and neutral positions.
-- **Masking:** brush, linear and radial gradients, color and luminance range, each with its own sliders.
+- **Masking:** brush, linear and radial gradients, color and luminance range, each with its own sliders. **Remove** with Heal and Clone.
+- **Edit in Photoshop** or another program, with your edits, and **HDR merge**.
 - **Photos panel**: recently added, by date, by folder, and albums with *Export all to JPG*. One click opens any of them. **Deleted** keeps photos until you empty it.
 - **Lightroom's keys**, such as E, G, C, H, M, F and Shift+A, and one click to open a photo.
 - **Everything else in darktable is hidden, not removed.** *Show all darktable panels* brings it back.
@@ -56,6 +57,7 @@ Don't copy `data.db` back from a backup folder unless it is damaged: it also hol
 | Crop, remove spots, mask | The icons at the right edge, then *Done* |
 | Compare before and after | **\\** |
 | Export | **Export** panel, or *Export all to JPG* for an album |
+| Go on in Photoshop or another program | **Ctrl+Shift+E**. [Choosing the program](docs/lightroom-interface.md#edit-in-another-program) |
 | Copy edits to other photos | *Copy* under the photo, then select the others and *Paste* |
 | Find a darktable tool that is hidden | **"…"**, then *Show all darktable panels* |
 | Change darktable's preferences | **"…"**, then *Darktable's preferences* |
@@ -66,7 +68,7 @@ Point at a button to see its name and key. All keys, and where darktable's own w
 
 - **Auto** measures the photo and sets Exposure, Contrast, Highlights, Shadows, Whites and Blacks. It has no AI, so results differ from Lightroom's. On JPGs it sets only Exposure, Highlights and Shadows.
 - **Masks:** no Subtract, and no one-click subject, sky or people. A mask has no Whites, Blacks, Curve, Texture, Clarity, Dehaze or Sharpness.
-- **No** panorama merge, generative remove or Lens Blur.
+- **No** panorama merge, generative remove or Lens Blur. Heal and Clone copy from right beside the spot until you choose another place.
 - Library and Edit are two views, so switching takes a moment.
 - History opens at the left in Edit.
 - In Compare, click on a photo before you give it stars.
