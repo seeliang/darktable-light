@@ -130,7 +130,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Favorites: your own set of sliders | Yes, in the Favorites page | – |  |
 | Versions with names | Yes, in the Versions page | – |  |
 | Show the original (`\`) | Shows the photo as it was when you opened it | Needs another trial | The first way to show the real original could lose your edits. [What happened](../specs/004-presets-and-versions/research.md) |
-| Copy and paste settings | Yes, with Copy… choice | – |  |
+| Copy and paste settings | Yes, each photo keeps its own crop. Copy… lets you choose | – |  |
 | Undo, reset, history, the eye of a section | Yes. Point at the name of a slider or a section | – | [Specification](../specs/009-reset-and-eye/spec.md) |
 | Export | Yes, and a whole album to JPG | – |  |
 | Drag a photo into another program as a small JPG | Drags the original file | Not possible | A plugin can't change what is dragged |

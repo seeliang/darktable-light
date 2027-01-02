@@ -5,6 +5,7 @@
 
 local dt = require "darktable"
 local preset_file = require "lightroom/lib/preset_file"
+local style_file = require "lightroom/lib/style_file"
 
 local MODULE = "lightroom_basic_plus"
 local DEFAULT_FAVS = "exposure,contrast,highlights,shadows,temp (K),vibrance,sharpening"
@@ -56,29 +57,14 @@ local function fits(style, photo)
   return not (d == FOR_RAW and not photo.is_raw or d == FOR_OTHERS and photo.is_raw)
 end
 
--- Lua and darktable both have to find the file. On Windows Lua can't open a folder with letters
--- such as é in its name, and a user's own folders can have them
-local function folder()
-  local dir = dt.configuration.tmp_dir
-  if dt.configuration.running_os == "windows" and dir:find("[\128-\255]") then dir = os.getenv("ProgramData") or dir end
-  return dir
-end
-
 -- a preset of this photo's edits, by way of a file (lib/preset_file.lua)
 local function save_preset(photo, name, white_balance)
-  local work = "lightroom_preset_" .. os.time()
-  local style = dt.styles.create(photo, work, "")
-  if not style then return false, "darktable couldn't read this photo's edits" end
-  local dir = folder()
-  local path, own = dir .. "/" .. work .. ".dtstyle", dt.configuration.config_dir .. "/styles"
-  dt.styles.export(style, dir, true)
-  dt.styles.delete(style)
-  os.remove(own .. "/" .. work .. ".dtstyle")            -- darktable keeps a copy of each style here
-  local f = io.open(path, "rb")
-  local text = f and f:read("a")
-  if f then f:close() end
-  local preset = text and preset_file.make(text, name, white_balance and (photo.is_raw and FOR_RAW or FOR_OTHERS) or "", white_balance)
-  f = preset and io.open(path, "wb")
+  local text, problem = style_file.read(photo)
+  if not text then return false, problem end
+  local dir, own = style_file.folder(), dt.configuration.config_dir .. "/styles"
+  local path = dir .. "/lightroom_preset_" .. os.time() .. ".dtstyle"
+  local preset = preset_file.make(text, name, white_balance and (photo.is_raw and FOR_RAW or FOR_OTHERS) or "", white_balance)
+  local f = preset and io.open(path, "wb")
   if f then
     f:write(preset) f:close()
     local old = find_style(name)
@@ -86,7 +72,7 @@ local function save_preset(photo, name, white_balance)
     dt.styles.import(path)
   end
   os.remove(path)
-  if not text or preset and not f then return false, "no access to " .. dir end
+  if preset and not f then return false, "no access to " .. dir end
   if not preset then return false, "this photo has no edits for a preset" end
   read_styles()
   if not known[name] then return false, "darktable didn't take it" end

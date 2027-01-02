@@ -473,6 +473,58 @@ function eye_later()
   check("and brings the edits back", effects.eye.name == "lr_eye" and near(get("contrastntexture/medium details"), 0.1, 0.01), get("contrastntexture/medium details"))
 end
 
+-- Paste: each photo keeps its own crop
+function parts.paste()
+  local B = package.loaded["lightroom/bar"].bar
+  local function left(v) return dt.gui.action("iop/crop/left", 1, "value", "set", v or "") end
+  local function turned(v) return dt.gui.action("iop/ashift/rotation", 1, "value", "set", v or "") end
+  local function state() return string.format("exposure %.2f, crop %s %.2f, turned %s %.1f", exposure(), on("crop"), left(), on("ashift"), turned()) end
+  local function pasted() B.paste() wait(1500) end
+  local from = open("lake-1") exposure(1.5) left(0.3) turned(4) wait(1800) shot("source")
+  check("the first photo is cropped and straightened", near(left(), 0.3, 0.01) and near(turned(), 4, 0.01) and on("crop") and on("ashift"), state())
+  local own = open("lake-3") left(0.1) exposure(-1) wait(1800)
+  local plain, other = T.photo("lake-2"), T.photo("house-1")
+  open("house-2") left(0.2) wait(1500)
+  T.library()
+  dt.gui.selection({ from }) wait(500) B.copy() wait(500)
+  dt.gui.selection({ plain, own, from }) wait(500) shot("before") pasted() shot("pasted")
+  check("the selection stays", #dt.gui.selection() == 3, #dt.gui.selection())
+  open("lake-2") check("a photo without a crop gets the edits and no crop", near(exposure(), 1.5) and not on("crop") and not on("ashift"), state()) shot("no-crop")
+  open("lake-3") check("a cropped one keeps its own", near(exposure(), 1.5) and on("crop") and near(left(), 0.1, 0.01) and not on("ashift"), state()) shot("own-crop")
+  open("lake-1") check("the first one is as it was", near(exposure(), 1.5) and near(left(), 0.3, 0.01) and near(turned(), 4, 0.01), state())
+
+  open("house-2") pasted() check("the same in Edit", near(exposure(), 1.5) and on("crop") and near(left(), 0.2, 0.01) and not on("ashift"), state()) shot("in-edit")
+  local steps = 0
+  repeat T.undo() wait(900) steps = steps + 1 until near(exposure(), 0) or steps == 8
+  check("undo", near(exposure(), 0) and near(left(), 0.2, 0.01) and not on("ashift"), steps .. " steps: " .. state())
+
+  -- three photos without a crop: one step for all of them
+  T.library() dt.gui.selection({ from }) wait(500) B.copy() wait(500)
+  local three = { T.photo("house-1"), T.photo("house-3"), from }
+  local function framed(p)
+    local last, value = -1, "0"
+    for step in (require("lightroom/lib/style_file").read(p) or ""):gmatch("<plugin>.-</plugin>") do
+      local n = tonumber(step:match("<num>(%d+)")) or 0
+      if step:find("<operation>crop</operation>", 1, true) and n > last then last, value = n, step:match("<enabled>(%d)") end
+    end
+    return value == "1"
+  end
+  dt.gui.selection(three) wait(500) pasted() wait(1500)
+  check("several at once", three[1].is_altered and three[2].is_altered and not framed(three[1]) and not framed(three[2]) and framed(from))
+  check("the same photos are selected", #dt.gui.selection() == 3, #dt.gui.selection()) shot("several")
+  local back = 0
+  repeat T.undo() wait(900) back = back + 1 until not (three[1].is_altered or three[2].is_altered) or back == 6
+  check("undo in the Library", back == 2 and framed(from), back .. " steps")
+
+  T.library() dt.gui.selection({ other }) wait(500) B.copied(nil) B.paste() wait(4000)
+  open("house-1") check("chosen with Copy..., the crop is pasted", near(exposure(), 1.5) and near(left(), 0.3, 0.01) and near(turned(), 4, 0.01), state())
+  T.library() dt.gui.selection({ T.photo("lake-2"), T.photo("house-3") }) wait(500)
+  local first = dt.gui.action_images[1]
+  B.copy() wait(500) check("copied from one of two, both stay selected", #dt.gui.selection() == 2, first.filename)
+  local styles = 0 for _, s in ipairs(dt.styles) do if s.name:find("lightroom") then styles = styles + 1 end end
+  check("no style is left over", styles == 0, styles)
+end
+
 -- Info and Keywords
 function parts.info()
   local a, b = T.photo("lake-1"), T.photo("lake-2")

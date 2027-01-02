@@ -9,3 +9,4 @@
 - [x] T005 Bind `Shift+P`, `Shift+V` and `Ctrl+Shift+S` in `config/shortcuts-lightroom.txt`
 - [x] T006 Add automated assertions in `tests/probe_window.lua` and verify with `tests/run.sh fast` and `tests/run.sh strip bar keys edit_keys tools look`
 - [x] T007 Update `docs/lightroom-roadmap.md`, `docs/lightroom-interface.md`, `docs/basic-plus.md`, and `docs/development-log.md`
+- [x] T008 Paste without the crop: `lib/paste.lua`, `lib/style_file.lua`, keys Ctrl+C, Ctrl+V; test `paste`

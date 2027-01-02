@@ -128,15 +128,25 @@
 +p;shift=lua/lightroom tool presets
 +v;shift=lua/lightroom tool versions
 +s;shift;ctrl=lua/lightroom new version
-# Ctrl+Shift+V pastes straight away, like Lightroom's Paste Settings
-# (Ctrl+Shift+C still opens the "which modules" dialog, like Lightroom's Copy
-# Settings). darktable's "paste parts" dialog moves to Ctrl+Alt+V.
+# Ctrl+C copies, Ctrl+V and Ctrl+Shift+V paste, and each photo keeps its own crop (lib/paste.lua).
+# Ctrl+Shift+C opens the "which modules" dialog, like Lightroom's Copy Settings.
+# darktable's "paste parts" dialog moves to Ctrl+Alt+V.
 # Mouse copy/paste isn't possible: darktable only treats a click as a shortcut
 # while a normal key is held, and has no right-click menu on thumbnails.
+-c;ctrl=views/thumbtable/copy history
+-c;ctrl=lib/copy_history/copy
++c;ctrl=lua/lightroom copy
+-c;shift;ctrl=views/thumbtable/copy history parts
+-c;shift;ctrl=lib/copy_history/selective copy...
++c;shift;ctrl=lua/lightroom copy parts
+-v;ctrl=views/thumbtable/paste history
+-v;ctrl=lib/copy_history/paste
++v;ctrl=lua/lightroom paste
 -v;shift;ctrl=views/thumbtable/paste history parts
 -v;shift;ctrl=lib/copy_history/selective paste...
-+v;shift;ctrl=views/thumbtable/paste history
-+v;shift;ctrl=lib/copy_history/paste
+~v;shift;ctrl=views/thumbtable/paste history
+~v;shift;ctrl=lib/copy_history/paste
++v;shift;ctrl=lua/lightroom paste
 +v;ctrl;alt=views/thumbtable/paste history parts
 +v;ctrl;alt=lib/copy_history/selective paste...
 # Shift+A and Ctrl+U Auto: the Edit panel's button

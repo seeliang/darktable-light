@@ -221,7 +221,7 @@ Under each photo in the grid are its file name and its stars.
 | In Compare, a photo has to be clicked before it gets stars; Lightroom starts with the first one | darktable limit |
 | After closing darktable in full screen, its window isn't maximized at the next start | darktable limit: it saves the size when it closes |
 | One zoom button instead of Fit and 100% | darktable has one command for both and doesn't tell which one is on |
-| Undoing pasted settings in Edit takes Ctrl+Z twice | darktable records two steps |
+| Undoing pasted settings can take Ctrl+Z twice | darktable records several steps |
 | Versions, Keywords, Info and History open in the left column | darktable limit for its own panels; own pages at the right come with steps 3 and 4 |
 | No Favorites, Presets, pick flag, stack button, search | steps 3 and 4 |
 | History, which the newer Lightroom app doesn't have | the owner wants it |

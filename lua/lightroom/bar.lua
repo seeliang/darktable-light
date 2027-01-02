@@ -16,6 +16,7 @@ local window = require "lightroom/lib/window"
 local icon = require "lightroom/lib/icon"
 local photos = require "lightroom/lib/photos"
 local editor = require "lightroom/lib/editor"
+local paste_lib = require "lightroom/lib/paste"
 
 local MODULE = "lightroom_bar"
 local LOOK_MS = 300
@@ -128,8 +129,11 @@ end)
 local function copy()
   local list = chosen()
   if not list then return end
+  paste_lib.copied(list[1])
+  if #list > 1 then dt.gui.selection({ list[1] }) end       -- or darktable may copy from another one of them
   if window.view() == "darkroom" then command("views/thumbtable/copy history")
   else command("lib/copy_history/copy", "", "activate") end
+  if #list > 1 then turns.nap(600) dt.gui.selection(list) end             -- darktable presses that button a moment later
   dt.print("settings copied from " .. list[1].filename)
 end
 
@@ -137,6 +141,7 @@ end
 local function copy_parts()
   turns.alone(function()
     if not chosen() then return end
+    paste_lib.copied(nil)
     if window.view() == "darkroom" then command("views/thumbtable/copy history parts")
     else command("lib/copy_history/selective copy...", "", "activate") end
   end)
@@ -144,8 +149,10 @@ end
 
 local function paste()
   if not chosen() then return end
-  if window.view() == "darkroom" then command("views/thumbtable/paste history")
-  else command("lib/copy_history/paste", "", "activate") end
+  paste_lib.run(function()
+    if window.view() == "darkroom" then command("views/thumbtable/paste history")
+    else command("lib/copy_history/paste", "", "activate") end
+  end)
 end
 
 -- darktable's filter bar has rules with neutral values that don't hide anything
@@ -363,6 +370,7 @@ end
 -- the keys Z, U, X and ctrl+F. Registered after the start, like basic_plus.lua's
 local KEYS = { ["lightroom pick"] = pick, ["lightroom unflag"] = unflag, ["lightroom reject"] = reject,
                ["lightroom edit in"] = editor.open, ["lightroom hdr"] = merge_hdr,
+               ["lightroom copy"] = copy, ["lightroom copy parts"] = copy_parts, ["lightroom paste"] = paste,
                ["lightroom search"] = function() toggle(window.FILTER) end }
 local keys_on = false
 local function register_keys()
@@ -407,7 +415,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = window.edit,
-                    rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], editor = editor, hdr = merge_hdr, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
+                    rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], editor = editor, hdr = merge_hdr, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, copied = paste_lib.copied, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

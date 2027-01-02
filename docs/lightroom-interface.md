@@ -132,13 +132,13 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | T | Add to the [target album](collections-export.md), or take out of it |
 | Delete | Move to [Deleted](deleted-group.md) |
 | Ctrl+A | Select all photos (Library) |
-| Ctrl+C, Ctrl+V | Copy and paste the edits |
-| Ctrl+Shift+C | Choose which edits to copy |
+| Ctrl+C, Ctrl+V | Copy and paste the edits. Each photo keeps its own crop, straightening and perspective |
+| Ctrl+Shift+C | Choose which edits to copy. Here the crop can come along |
 | Ctrl+Shift+V | Paste the edits |
 | Ctrl+Alt+V | Choose which edits to paste |
 | Ctrl+' | Virtual copy. Ctrl+D also works |
 | Ctrl+[, Ctrl+] | Rotate left, right |
-| Ctrl+Z, Ctrl+Shift+Z | Undo, redo. Pasted edits take Ctrl+Z twice in Edit |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo. Pasted edits can take Ctrl+Z twice: once for the crops that were kept, once for the edits |
 | Ctrl+R, Ctrl+Shift+R | Reset the edits. It asks first, and Ctrl+Z undoes it |
 | Shift+E | Export |
 | Ctrl+Shift+E | Edit in Photoshop or [another program](#edit-in-another-program) |

@@ -34,6 +34,8 @@ In the bottom bar ([bar.lua](../../lua/lightroom/bar.lua)), a **Copy…** button
 
 **Independent Test**: Verify `Copy…` button is present in the bar and triggers the selective-copy action.
 
+**Added on 2027-01-02, wanted by the owner:** plain **Copy** and **Paste** leave each photo its own crop, straightening and perspective. With **Copy…** they can be chosen.
+
 ### User Story 5 - Show the real original (`\`) (taken out)
 
 **`\`** should show the photo without any edits. The way that was built reset the photo for a moment and then put the edits back, which could lose them ([research](./research.md)). Until there is a safe way, `\` works as before: it shows the photo as it was when you opened it.
@@ -44,6 +46,7 @@ In the bottom bar ([bar.lua](../../lua/lightroom/bar.lua)), a **Copy…** button
 - **FR-002 (Versions):** `versions` page listing `path` + `filename` duplicates sorted by `duplicate_index`, switch, New version (`Ctrl+Shift+S`), Rename, Delete, bound to `Shift+V`.
 - **FR-003 (Favorites):** `favorites` page with persisted slider list (`lua/lightroom_basic_plus/favorites`) synced and polled like normal sections.
 - **FR-004 (Selective copy):** `Copy…` button in `bar.lua`.
+- **FR-005 (Paste without the crop):** `lib/paste.lua`. darktable pastes in the background; then each photo gets its own *crop* and *rotate and perspective* step back, or a switched-off one, by way of a style.
 - **FR-005 (Before and after):** `\` never changes the photo.
 
 ## Success Criteria *(mandatory)*
