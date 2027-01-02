@@ -70,7 +70,7 @@ In Edit, **Info** (I) and **Keywords** (K) are pages in the strip at the right, 
 
 ### User Story 5 - Stacks (Priority: P3)
 
-A button in the bar puts the selected photos in a stack, and another opens and closes the stacks in the grid.
+A button in the bar puts the selected photos in a stack. With one photo or none selected, it opens and closes the stacks in the grid.
 
 **Independent Test**: stack three photos, close the stacks, and count the photos in the grid.
 

@@ -8,7 +8,7 @@ What darktable looks like after `install.cmd`, which keys it has, and how to cha
 |---|---|---|
 | **Left** | Add photos, [Photos](collections-export.md) (all, recent, by date and folder, albums), Deleted | Photos, Deleted, Denoise, Export. History opens here when you press its icon |
 | **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
-| **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, pick, reject; Copy settings, Paste; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, pick, reject; Copy settings, Paste; Fit / 100%; filmstrip |
+| **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, pick, reject; Copy, Paste; stacks; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, pick, reject; Copy, Paste; Fit / 100%; filmstrip |
 
 - **The buttons change** the selected photos in the Library, and the open photo in Edit. In **Compare**, click on one of the photos first: it gets a frame, and the buttons change that one.
 - **The same star or label again** takes it off.
@@ -127,6 +127,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | 0 to 5 | Stars |
 | 6, 7, 8, 9 | Red, yellow, green, blue label. F1 to F5 also work |
 | Z, U, X | Pick, no flag, reject |
+| Ctrl+G, Ctrl+Shift+G | Put the selected photos in a stack, take it apart (Library) |
 | Ctrl+F | Filter bar with the search box: click in it and type. It finds file names, folders, titles, captions, keywords and cameras. Ctrl+F again closes the bar, and the search stays on |
 | T | Add to the [target album](collections-export.md), or take out of it |
 | Delete | Move to [Deleted](deleted-group.md) |

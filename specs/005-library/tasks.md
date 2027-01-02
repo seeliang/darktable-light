@@ -23,5 +23,8 @@
 - [ ] T014 Tests, docs, pushed and installed
 
 ## Piece 5: stacks
-- [ ] T015 Stack button, and one that opens and closes stacks
+- [x] T015 Stack button, which also opens and closes stacks
 - [ ] T016 Tests, docs, pushed and installed
+
+## Later
+- [ ] T017 On a screen 1920 pixels wide at 150 %, *Copy*, *Copy…* and *Paste* under the grid are cut to "Co…" and "Pa…". Their tooltips say what they do

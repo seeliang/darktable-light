@@ -168,6 +168,21 @@ end
 
 local function toggle(panel) window.show(panel, not window.visible(panel)) end
 
+-- Stacks are darktable's groups. Closed, the grid shows one photo of each
+local function stacks_open() return not dt.gui.libs.global_toolbox.grouping end
+
+local function stack()
+  local toolbox, list = dt.gui.libs.global_toolbox, photos.chosen() or {}
+  local leader, apart = list[1] and list[1].group_leader, false
+  for i = 2, #list do if list[i].group_leader ~= leader then apart = true break end end
+  if not apart then toolbox.grouping = not toolbox.grouping return end
+  toolbox.grouping = false                       -- or the new stack would stay open
+  command("lib/image/group", "", "activate")
+  turns.nap(600)                                 -- darktable presses that button a moment later
+  toolbox.grouping = true
+  dt.print(#list .. " photos in one stack. Ctrl+Shift+G takes it apart")
+end
+
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- the buttons
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -208,6 +223,7 @@ local b = {
   reject = icon("reject", "Reject", "Reject  (X)", press(reject)),
   smaller = icon("smaller", "-", "Smaller photos", press(command, "views/lighttable/zoom out")),
   larger = icon("larger", "+", "Larger photos", press(command, "views/lighttable/zoom in")),
+  stacks = icon("stacks", "Stacks", "Stack the selected photos  (Ctrl+G).\nWith one photo or none selected: open or close the stacks", press(stack)),
   filmstrip = icon("filmstrip", "Filmstrip", "Filmstrip  (/)", press(toggle, window.FILMSTRIP)),
   edit = icon("edit", "Edit", "Edit this photo  (E)", press(open_edit)),
 }
@@ -223,7 +239,7 @@ labels[6] = icon("label_none", "None", "No label", press(function() set_label() 
 
 local sort_group, label_group = icons({ b.sort }), icons(labels)
 local star_group = icons(stars)
-local library_group = icons({ b.smaller, b.larger })
+local library_group = icons({ b.stacks, b.smaller, b.larger })
 local edit_group = row("lr_texts", { text_button("Fit / 100%", "the whole photo, or every pixel  (Space)", command, "views/darkroom/zoom close-up") })
 local filmstrip_group, open_group = icons({ b.filmstrip }), icons({ b.edit })
 
@@ -300,6 +316,7 @@ look = function()
   b.filter:show("filter", window.visible(window.FILTER) or filter_on())
   b.filmstrip:show("filmstrip", window.visible(window.FILMSTRIP))
   b.more:show("more", shown.more or shown.all)
+  b.stacks:show("stacks", not stacks_open())
 
   -- in the grid the photo is the first selected one, and there can be thousands
   if mode ~= "grid" or selection_changed then
@@ -380,7 +397,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = open_edit,
-                    rate = rate, reject = reject, pick = pick, unflag = unflag, search = KEYS["lightroom search"], press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
+                    rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

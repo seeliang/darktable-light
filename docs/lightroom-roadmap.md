@@ -69,7 +69,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Reject flag | Yes | – |  |
 | Pick flag (Z, U) | Yes, under the photos and as *Picked* in the Photos panel | – | Kept as a keyword. It doesn't show on the thumbnail |
 | File name and stars under the thumbnails | Yes | – |  |
-| Stacks | darktable's groups, same key (Ctrl+G) | Step 4 | Adds a button to open and close them |
+| Stacks (Ctrl+G, Ctrl+Shift+G) | Yes, with a button under the photos | – | darktable's groups. Its own sign on the photo opens just that stack |
 | Keywords and Info at the right | Yes. In Edit you can also change title, caption and copyright | – |  |
 | Edit title, caption and copyright | Yes, on the Info page (I) | – |  |
 | People, Assisted Culling, automatic stacks, tethering, map | No, or in a hidden darktable view | Not planned |  |

@@ -56,7 +56,7 @@ Don't copy `data.db` back from a backup folder unless it is damaged: it also hol
 | Crop, remove spots, mask | The icons at the right edge, then *Done* |
 | Compare before and after | **\\** |
 | Export | **Export** panel, or *Export all to JPG* for an album |
-| Copy edits to other photos | *Copy settings* under the photo, then select the others and *Paste* |
+| Copy edits to other photos | *Copy* under the photo, then select the others and *Paste* |
 | Find a darktable tool that is hidden | **"…"**, then *Show all darktable panels* |
 | Change darktable's preferences | **"…"**, then *Darktable's preferences* |
 

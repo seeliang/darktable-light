@@ -155,7 +155,7 @@ HIDDEN #modules-tabs entry
   background-size: 1.35em 1.35em;
 }
 #lr_icons button label { font-size: 0; }
-#lr_texts button { padding: 0.3em 0.6em; }
+#lr_texts button { padding: 0.3em 0.4em; }
 #lr_icons button:hover,
 #lr_texts button:hover
 {
@@ -165,7 +165,7 @@ HIDDEN #modules-tabs entry
 #lr_bar #lr_icons,
 #lr_bar #lr_texts
 {
-  margin: 0 0.4em;
+  margin: 0 0.25em;
 }
 /* the Filter bar in the size of the other text, so that it fits on a small screen with its search box */
 grid > box:first-child > #header-toolbar { font-size: 0.85em; }

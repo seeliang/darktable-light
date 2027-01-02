@@ -116,7 +116,7 @@ run_one() {
         BREAK=${BREAK:-}
         bench_rc ui_last/window_w=${W:-1700} ui_last/window_h=${H:-1000} ${DPI:+screen_dpi_overwrite=$DPI} \
           "lua/probe/part=$name" "lua/probe/broken=$BREAK" \
-          lua/probe/star_x=${STAR_X:-648} lua/probe/star_y=${STAR_Y:-975}
+          lua/probe/star_x=${STAR_X:-661} lua/probe/star_y=${STAR_Y:-975}
         bench_install lightroom,panel,layout
         case $BREAK in
           '') ;;

@@ -348,7 +348,7 @@ local function export_all()
   for _, img in ipairs(dt.collection) do visible[img.id] = true end
   for _, img in ipairs(images) do
     if not visible[img.id] then
-      say("not exported: a filter hides part of '%s'. clear it (Filter, under the photos) and try again", name)
+      say("not exported: a filter or a closed stack hides part of '%s'. Look at Filter and Stacks under the photos", name)
       return
     end
   end

@@ -18,8 +18,10 @@ What the grid shows is marked in the list. In Edit the panel is in the left colu
 
 - **Where the JPGs go:** the folder set in the export panel, by default `darktable_exported` next to the raws. Size, quality (95) and metadata also come from there.
 - **An album is a tag**, `Collections|<name>`. A photo can be in several, and the tag is saved in the `.xmp`. The pick flag is one too, `Flags|Picked`.
-- **It refuses to export** if the export panel isn't set to JPEG and *file on disk*, or if a filter hides part of the album. darktable would silently skip those photos.
+- **It refuses to export** if the export panel isn't set to JPEG and *file on disk*, or if a filter or a closed stack hides part of the album. darktable would silently skip those photos.
 
-darktable's own *group* (Ctrl+G) is Lightroom's *stack*, not an album.
+## Stacks
+
+A stack is several photos that take one place in the grid, for example a burst. Select them and press the stack button under the photos, or **Ctrl+G**. With one photo or none selected, the button opens or closes all stacks. **Ctrl+Shift+G** takes a stack apart. It's what darktable calls a *group*: a raw and its JPG are in one from the start, and so are versions of a photo.
 
 Tests: `tests/run.sh collections deleted` (throwaway darktable).
