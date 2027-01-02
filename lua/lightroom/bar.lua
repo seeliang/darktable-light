@@ -49,10 +49,6 @@ local function chosen()
   dt.print(window.mode() == "compare" and "click on one of the photos first" or "select a photo first")
 end
 
-local function open_edit()
-  if chosen() then turns.view(dt.gui.views.darkroom) end
-end
-
 local RATING, LABEL = "views/thumbtable/rating", "views/thumbtable/color label"
 local STARS = { "one", "two", "three", "four", "five" }
 local COLORS = { "red", "yellow", "green", "blue", "purple" }
@@ -235,7 +231,7 @@ local b = {
   larger = icon("larger", "+", "Larger photos", press(command, "views/lighttable/zoom in")),
   stacks = icon("stacks", "Stacks", "Stack the selected photos  (Ctrl+G).\nWith one photo or none selected: open or close the stacks", press(stack)),
   filmstrip = icon("filmstrip", "Filmstrip", "Filmstrip  (/)", press(toggle, window.FILMSTRIP)),
-  edit = icon("edit", "Edit", "Edit this photo  (E)", press(open_edit)),
+  edit = icon("edit", "Edit", "Edit this photo  (E)", press(window.edit)),
 }
 local stars, labels = {}, {}
 for n = 1, 5 do stars[n] = icon("star", "*", n == 1 and "1 star" or n .. " stars", press(rate, n)) end
@@ -410,7 +406,7 @@ local function restart()
 end
 
 -- used by tests/probe_window.lua
-script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = open_edit,
+script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = window.edit,
                     rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], editor = editor, hdr = merge_hdr, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
 
 script_data.destroy = destroy

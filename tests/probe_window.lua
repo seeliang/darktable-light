@@ -194,6 +194,28 @@ function parts.bar()
   check("without a photo nothing happens", dt.gui.current_view().id == "lighttable" and stars() == 0)
 end
 
+-- from Compare to Edit: stars and keys go to the open photo, not to the one clicked in Compare
+function parts.compare()
+  local B = plugin("bar").bar
+  local h1, h2, l1, l2 = T.photo("house-1"), T.photo("house-2"), T.photo("lake-1"), T.photo("lake-2")
+  local function ratings() local t = {} for i, p in ipairs({ h1, h2, l1, l2 }) do t[i] = p.rating end return table.concat(t, " ") end
+  local function in_edit(p) local now = dt.gui.current_view().id == "darkroom" and dt.gui.views.darkroom.display_image() return now and now.id == p.id or false end
+  local function grid() return setting("plugins/lighttable/layout", "integer") == 1 end
+  local function compare() T.library() select("house-1", "house-2") B.open_view("compare") wait(1500) end
+  local function key(name, code) T.tap(name, "key", code, 1) wait(1200) end
+  local function show(p) require("lightroom/lib/photos").show(p) wait(4000) end
+  compare() B.open_edit() wait(2500) check("Edit from Compare opens the first selected photo", in_edit(h1) and grid())
+  compare() T.tap("pick", "on", 838, 650) wait(700) key("edit", "0x45") wait(1500) check("E opens the one that was clicked", in_edit(h2) and grid()) shot("clicked")
+  show(l1) B.rate(3) wait(900) check("a star goes to the open photo", ratings() == "0 0 3 0", ratings())
+  key("four", "0x34") check("so does the key 4", ratings() == "0 0 4 0", ratings())
+  compare() T.tap("open", "double", 838, 650) wait(3000) check("a double click opens Edit too", in_edit(h2)) shot("double")
+  B.rate(2) wait(900) check("a star after the double click", ratings() == "0 2 4 0", ratings())
+  show(l2) check("the next photo stays open", in_edit(l2) and grid()) shot("next")
+  B.rate(5) wait(900) key("one", "0x31") check("and gets its stars", ratings() == "0 2 4 1", ratings())
+  compare() B.open_view("detail") wait(900) B.open_edit() wait(2500) show(l1) B.rate(5) wait(900)
+  check("from Compare by way of Detail", in_edit(l1) and grid() and ratings() == "0 2 5 1", ratings())
+end
+
 -- Lightroom's window and darktable's
 function parts.window()
   local layout = plugin("layout")

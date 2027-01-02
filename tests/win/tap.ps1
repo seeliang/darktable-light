@@ -6,6 +6,7 @@
 #                                      of the others, and back
 #   tap.ps1 PROCESS_ID rest X Y        the same, but the mouse rests there before the click. For a
 #                                      spot or a mask's outline: it's chosen while the mouse moves
+#   tap.ps1 PROCESS_ID double X Y      the same as "on", with a double click
 #   tap.ps1 PROCESS_ID wheel X Y N     turn the mouse wheel over X,Y: N steps up, or down if it's negative.
 #                                      The window moves under the mouse, as with "on"
 #   tap.ps1 PROCESS_ID key CODE [N]    press a key N times (Windows key code, e.g. 0x7B = F12)
@@ -35,7 +36,7 @@ if($x -eq 'keys'){ foreach($one in $y -split ','){ $code,$ms=$one -split ':' | F
     [M]::PostMessage($h,0x101,[IntPtr]$code,[IntPtr](0xC0000001L -bor ($scan -shl 16)))|Out-Null; Start-Sleep -Milliseconds $ms }
   exit }
 function At($x,$y){ [IntPtr](($y -shl 16) -bor $x) }
-if($x -in 'on','rest','wheel'){ $wheel=$x -eq 'wheel'; $rest=$x -eq 'rest'; $x=[int]$y; $y=[int]$x2
+if($x -in 'on','rest','double','wheel'){ $wheel=$x -eq 'wheel'; $rest=$x -eq 'rest'; $double=$x -eq 'double'; $x=[int]$y; $y=[int]$x2
   $r=New-Object M+R; $c=New-Object M+P; $p=New-Object M+P; $p.X=$x; $p.Y=$y
   [M]::GetWindowRect($h,[ref]$r)|Out-Null; [M]::ClientToScreen($h,[ref]$p)|Out-Null; [M]::GetCursorPos([ref]$c)|Out-Null
   [M]::SetWindowPos($h,[IntPtr](-1),$r.L+$c.X-$p.X,$r.T+$c.Y-$p.Y,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 300
@@ -43,6 +44,7 @@ if($x -in 'on','rest','wheel'){ $wheel=$x -eq 'wheel'; $rest=$x -eq 'rest'; $x=[
   if($wheel){ $n=[int]$y2; $turn=[IntPtr]([long]([math]::Sign($n)*120) -shl 16)
     foreach($i in 1..[math]::Abs($n)){ [M]::PostMessage($h,0x20A,$turn,(At $c.X $c.Y))|Out-Null; Start-Sleep -Milliseconds 400 } }
   elseif($rest){ foreach($m in 0x200,0x200,0x201,0x202){ [M]::Send($h,(At $x $y),@($m)); Start-Sleep -Milliseconds 150 } }
+  elseif($double){ foreach($m in 0x200,0x201,0x202,0x201,0x202){ [M]::Send($h,(At $x $y),@($m)); Start-Sleep -Milliseconds 40 } }
   else { [M]::Send($h,(At $x $y),@(0x2A3,0x200,0x201,0x202)); Start-Sleep -Milliseconds 300 }
   [M]::SetWindowPos($h,[IntPtr](-2),$r.L,$r.T,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 200; exit }
 $x=[int]$x; $y=[int]$y

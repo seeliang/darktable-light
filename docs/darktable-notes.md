@@ -69,7 +69,7 @@ Found while building the [Lightroom window](../specs/002-lightroom-window/resear
 ## More about the window
 
 - **Commands answer oddly.** `dt.gui.action` returns "not a number" for every button, also when it worked. Commands that a plugin registers itself (`lua/...`) only run from keys.
-- **In Compare, darktable acts on no photo until you click one.** Another click on it takes that back.
+- **In Compare, darktable acts on no photo until you click one.** Another click on it takes that back. Its choice also counts while Edit is open, and stars then go to the wrong photo. So Edit opens from the grid ([lib/window.lua](../lua/lightroom/lib/window.lua)).
 - **darktable's mask panel takes room in the left column** while a mask is being edited, also when the style file makes it invisible. So our panel, if it is on the left, comes before it.
 - **Style rules skip what is invisible.** `box:first-child` is the first visible one. So one rule can tell whether darktable's top bar is shown, and everything else can depend on it ([hide-darktable.css](../config/hide-darktable.css)).
 - **The X of the window only closes one large photo in the Library**, and goes back to the grid. The second click closes darktable.

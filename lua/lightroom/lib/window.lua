@@ -8,6 +8,7 @@
 
 local dt = require "darktable"
 local turns = require "lightroom/lib/turns"
+local photos = require "lightroom/lib/photos"
 
 local M = {
   TOP = "DT_UI_PANEL_TOP",                     -- logo and view switch. The style file looks at it:
@@ -102,6 +103,43 @@ function M.open(mode)
     else dt.gui.action("views/lighttable/toggle filemanager layout", 0, "", "", 1) end
   end)
 end
+
+-- Edit. As long as the Library shows photos in Compare, darktable keeps the one clicked there as
+-- the chosen one, also while Edit is open: stars, labels and Copy would go to that photo, not to
+-- the open one. Compare can only be left while the Library is open, so Edit opens from the grid
+local function in_compare() return M.setting("plugins/lighttable/layout", "integer") > GRID end
+
+local function open_from_grid(photo)
+  dt.gui.selection({ photo })
+  dt.gui.action("views/lighttable/toggle filemanager layout", 0, "", "", 1)
+  turns.nap(100)
+  turns.view(dt.gui.views.darkroom)
+end
+
+-- opens the chosen photo in Edit, and the first selected one from Compare without a click
+function M.edit()
+  M.change(function()
+    local mode = M.mode()
+    if not mode or mode == "edit" then return end
+    local photo = photos.chosen()[1] or mode == "compare" and dt.gui.selection()[1]
+    if not photo then dt.print("select a photo first")
+    elseif in_compare() then open_from_grid(photo)
+    else turns.view(dt.gui.views.darkroom) end
+  end)
+end
+
+-- darktable's own double click in Compare opens Edit without that. The chosen photo is right until
+-- another one opens; then Edit is opened once more
+dt.register_event("lightroom_window", "darkroom-image-loaded", turns.callback(function()
+  if not in_compare() then return end
+  turns.nap(400)                               -- a snapshot of the photo may be under way
+  M.change(function()
+    local photo, chosen = photos.open(), photos.chosen()[1]
+    if not photo or not in_compare() or chosen and chosen.id == photo.id then return end
+    turns.view(dt.gui.views.lighttable)
+    open_from_grid(photo)
+  end)
+end))
 
 -- another of our plugins, if it runs
 function M.plugin(name)

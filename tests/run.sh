@@ -19,7 +19,7 @@ Offline / syntax:
   lua          Lua syntax check, lost names + turns.lua scheduler test (WSL + darktable Lua)
 
 Automated darktable tests (WSL, darktable closed):
-  window       strip, bar, window, guard, freeze, leave, full, keys, edit_keys
+  window       strip, bar, compare, window, guard, freeze, leave, full, keys, edit_keys
   layout       panels, tools, mask, brush, linear, range, color, switch
   panels       collections, deleted
   pages        Favorites and Presets, extras, onphoto, remove, versions, geometry, crop, info, presets, dialogs, editor
@@ -52,7 +52,7 @@ fi
 is_known() {
   case "$1" in
     fast|all|settings|lua|install|auto|auto_stress|basic_plus|\
-    look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|\
+    look|size|strip|bar|compare|window|guard|freeze|leave|full|keys|edit_keys|close|\
     panels|tools|mask|brush|linear|range|color|switch|\
     collections|deleted|pages|extras|onphoto|remove|versions|geometry|crop|info|presets|dialogs|editor) return 0 ;;
     *) return 1 ;;
@@ -110,7 +110,7 @@ run_one() {
         exit $c
         ;;
 
-      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages|extras|onphoto|remove|versions|geometry|crop|info|presets|dialogs|editor)
+      look|size|strip|bar|compare|window|guard|freeze|leave|full|keys|edit_keys|close|pages|extras|onphoto|remove|versions|geometry|crop|info|presets|dialogs|editor)
         bench_new window
         bench_settings Garden Holiday
         BREAK=${BREAK:-}
@@ -209,7 +209,7 @@ else
       fast) tests+=(settings lua) ;;
       all)
         used_all=1
-        tests+=(settings lua strip pages extras onphoto remove versions geometry crop info presets dialogs editor bar window guard freeze leave full keys edit_keys \
+        tests+=(settings lua strip pages extras onphoto remove versions geometry crop info presets dialogs editor bar compare window guard freeze leave full keys edit_keys \
                 panels tools mask brush linear range color switch \
                 collections deleted install)
         ;;

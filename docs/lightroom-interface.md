@@ -10,7 +10,7 @@ What darktable looks like after `install.cmd`, which keys it has, and how to cha
 | **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
 | **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, pick, reject; Copy, Paste; stacks; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, pick, reject; Copy, Paste; Fit / 100%; filmstrip |
 
-- **The buttons change** the selected photos in the Library, and the open photo in Edit. In **Compare**, click on one of the photos first: it gets a frame, and the buttons change that one.
+- **The buttons change** the selected photos in the Library, and the open photo in Edit. In **Compare**, click on one of the photos first: it gets a frame, and the buttons change that one. *Edit* opens it, or the first photo if you haven't clicked on one. The Library shows the grid afterwards.
 - **The same star or label again** takes it off.
 - **Filter** opens darktable's filter bar above the photos. The button stays lit while a filter hides photos.
 - **Under each photo** are its file name and stars. New photos have no star; darktable gives them one.

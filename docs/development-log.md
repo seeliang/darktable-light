@@ -117,6 +117,8 @@ How this project was made, on one computer: its setup, what was tried and what i
 - A stricter test found that just opening the Remove page already counted as an edit: darktable switches its module on for the brush. Now that step is taken back when nothing was removed. The first version of this froze darktable at times, because undo lets other events run in the middle. It now waits for its turn like the stars and labels do.
 - Exposure of a JPG was off by 0.7 when the photo was opened again. darktable starts raws at +0.7 EV and JPGs at 0, and the panel used 0.7 for both.
 - Trial for step 5 ([research](../specs/008-select-subject/research.md)): a mask from a file works, also after cropping. An AI model is still missing.
+- Found with a copy of the owner's settings, where the Library was last left in Compare: stars in Edit went to the photo clicked in Compare, and **E** did nothing without a click. Now Edit opens from the grid.
+- Counted the crash at the start again, with a copy of the owner's settings: 10 of 54 starts stopped (0xc0000374), always before the first line of any plugin. Without plugins 4 of 18, with this version 4 of 18, with the one before 2 of 18. It's darktable 5.8.0 itself. Nothing is lost; start it again.
 
 ## Progress
 

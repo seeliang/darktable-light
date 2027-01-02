@@ -2127,9 +2127,7 @@ end
 
 -- E: back to the sliders, and in the Library the photo opens in Edit
 local function edit()
-  if in_darkroom() then show_sliders() return end
-  if not window.view() then return end
-  if photos.chosen()[1] then turns.view(dt.gui.views.darkroom) else dt.print("select a photo first") end
+  if in_darkroom() then show_sliders() else window.edit() end
 end
 
 local function fold_key(name)
