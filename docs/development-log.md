@@ -98,9 +98,18 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Tested with the room a common laptop has (1920 × 1080 at 150 %): everything fits with one section open at a time. On such low screens the installer now also makes the histogram a little lower, so that the buttons of Masking stay on the screen.
 - Large photos have no frame any more. In Compare only the photo you clicked has one.
 - With the Edit panel on the left (an option), Masking no longer starts far down the column.
+- One test copy crashed at 21:39, in the second in which Windows replaced the graphics driver: for a moment there was no monitor. Close darktable before a driver update.
+
+**2027-01-02**
+- The Lightroom window (step 1 of the plan) is done: built, tested and installed. Every change goes to `main` as a small commit of its own, because the cause of a bug is easier to find then.
+- All tests now use one script (`tests/win/bench.sh`) with a separate darktable, and most of them drawn photos. It also reports errors of our plugins from darktable's log.
+- Crash found and fixed: closing darktable while a new mask was still waiting for its shape crashed it now and then. The edits were kept, but the settings of that session were lost.
 - Built step 2, Sliders and Crop ([specification](../specs/003-sliders-and-crop/spec.md)): White balance preset row and eyedropper (`W`), Temp/Tint color tracks, dedicated Crop page (aspect ratios, flip orientation, Straighten, rotate/flip 90°/H/V, Reset, Done), Geometry Upright (`Auto`, `Level`, `Vertical`, `Full`, `Guided` on `Shift+G`), `Aspect` & `Constrain crop`, Auto with Vibrance & Saturation, and Color Calibration folded at the bottom.
 - Built step 3, Presets and versions ([specification](../specs/004-presets-and-versions/spec.md)): Presets page (`Shift+P`) with import-preset option, Versions page (`Shift+V`, `Ctrl+Shift+S`) with named duplicates, Favorites page, and `Copy…` selective-copy button in the bar.
-- One test copy crashed at 21:39, in the second in which Windows replaced the graphics driver: for a moment there was no monitor. Close darktable before a driver update.
+- Fixes after steps 2 and 3: a preset cropped the next photo and counted edits twice; the sliders in Favorites and Straighten did nothing; versions and crop shapes; Upright; **Copy…** in Edit could freeze darktable; the white balances Flash and Fluorescent.
+- Started step 4, the Library ([specification](../specs/005-library/spec.md)): one Photos panel with recent photos, dates, folders and albums as a list; the target album (**T**); the pick flag (**Z**, **U**); Info and Keywords as pages in Edit; **Ctrl+F** for the search box; a button for stacks.
+- A bug only a library with albums shows: darktable calls a panel's "opened" function while the plugin is still loading. Two fillings of the same list at once added a row twice, darktable refused, and the panel didn't load. Now there is one at a time.
+- **Ctrl+F** showed a Filter bar without a search box. It's darktable 5.8's own mistake: [two numbers in its default settings are one too low](darktable-notes.md). The installer corrects them if nobody has changed the bar, and the bar is more compact now, so that it fits on a 1920-wide screen at 150 %.
 
 ## Progress
 

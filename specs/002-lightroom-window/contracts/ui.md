@@ -22,7 +22,7 @@ New, next to those of the first feature:
 
 | Plugin | Offers |
 |---|---|
-| `lib/turns.lua` | `job(f)` runs a job in turn, `nap(ms)` pauses it, `outside(f)` runs something slow without blocking others, `alone(f)` runs a command while no job is busy, `dispatch(f)` starts a job, `callback(f)` is for buttons and events |
+| `lib/turns.lua` | `job(f)` runs a job in turn, `nap(ms)` pauses it, `outside(f)` runs something slow without blocking others, `alone(f)` runs a command while no job is busy, `dispatch(f)` starts a job, `callback(f)` is for buttons and events, `view(new)` asks for the open view or opens another one. When darktable closes, it lets the jobs finish and ends the others |
 | `lib/window.lua` | `view()`, `mode()`, `path()`, `setting(key, type)`, `show(panel, on)`, `open("grid"\|"compare"\|"detail")`, `change(f)` for commands that flip something, `put_away()`, `plugin(name)` |
 | `lib/photos.lua` | `chosen()`: the photos darktable's commands act on; `open()`: the photo open in Edit, or nil; `show(photo)`: opens another one there |
 | `lib/icon.lua` | a function: an icon button, with `show(picture, lit)` |
