@@ -146,7 +146,7 @@ After that it appears in the script manager under the folder **lightroom**, wher
 A few notes on the table:
 - **Colour names:** Lightroom's aqua and purple are darktable's cyan and lavender.
 - **Ranges:** shadows / midtones / highlights / global are color balance rgb's lift / power / gain / offset.
-- **`base` (contrast, whites, blacks):** the slider's value when the photo was opened, if it was still at its default. If you had already changed it, the base is darktable's usual default (3.0, 6.5 EV, −10 EV). So 0 in the panel means "what darktable started with", not Lightroom's 0.
+- **`base` (contrast, whites, blacks):** the slider's value when the photo was opened, if it was still at its default. If you had already changed it, the base is darktable's usual default (3.0, 6.5 EV, −10 EV; for Exposure 0.7 EV with a raw and 0 with a JPG). So 0 in the panel means "what darktable started with", not Lightroom's 0.
 - **Modules that are off:** if the module behind a slider is off, the slider shows 0 (blending shows 50). Moving it switches the module on, just like moving the module's own slider.
 
 **Tuning:** every scale is in the tables at the top of the script (`BASIC`, `TONE`, `HSL_PAGES`, `GRADE_RANGES`, `GRADE_FIXED`, `DETAIL`, `LENS`, `EFFECTS`, `CALIB`). Change `k` to make a slider stronger or weaker, then run `apply.py --only panel` again.

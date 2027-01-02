@@ -144,7 +144,7 @@ local BASIC = {
     soft = { -150, 150 }, css_name = "lr_tint" },
   -- 0 = darktable's starting exposure (+0.7 EV for raws), like Lightroom's 0
   { label = "exposure", paths = { "iop/exposure/exposure" }, kind = "linear",
-    base = "capture", fallback = 0.7, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
+    base = "capture", fallback = 0.7, not_raw = 0, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
     digits = 2, step = 0.05 },
   { label = "contrast", tm = "contrast", paths = { "iop/agx/curve/contrast" }, kind = "log2",
     base = "capture", fallback = 3.0, k = 1 / 100 },
@@ -347,6 +347,10 @@ local function base_of(c)
   if not is_nan(v) and at_default(c.paths[1]) then
     c.captured = v
     return v
+  end
+  if c.not_raw then                            -- darktable starts a JPG somewhere else
+    local photo = photos.open()
+    if photo then c.captured = photo.is_raw and c.fallback or c.not_raw return c.captured end
   end
   return c.fallback
 end

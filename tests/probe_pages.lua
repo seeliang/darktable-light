@@ -37,7 +37,10 @@ function parts.extras()
       end
     end
   end
-  local c = section("effects")
+  local c = section("light")
+  c.exposure.widget.value = 0.5 wait(1200) open("lake-2") check("the next photo starts at 0", near(c.exposure.widget.value, 0), c.exposure.widget.value)
+  open("lake-1") check("Exposure of a JPG is the same when it's opened again", near(c.exposure.widget.value, 0.5, 0.01) and near(exposure(), 0.5, 0.01), c.exposure.widget.value .. " " .. exposure())
+  c = section("effects")
   check("no glow at first", c.glow.widget.value == 0 and c["glow size"].widget.value == 20 and not on("bloom"))
   c["glow size"].widget.value = 60 wait(1200)
   check("its size alone changes nothing", near(get("bloom/strength"), 0) and near(get("bloom/size"), 60, 0.01) and c.glow.widget.value == 0, get("bloom/strength"))
@@ -202,7 +205,7 @@ function parts.crop()
   end
   local function drag(name, dx, dy)            -- the bottom right corner of the frame
     local b = box()
-    local x, y = math.floor(347 + 979 * b[3]) - 9, math.floor(89 + 651 * b[4]) - 9
+    local x, y = math.floor(347 + 931 * b[3]) - 9, math.floor(104 + 620 * b[4]) - 9
     T.tap(name, x, y, x + dx, y + dy) wait(1500)
   end
 
