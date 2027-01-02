@@ -1,8 +1,8 @@
 --[[
   lightroom bar : the buttons under the photo in Edit and under the grid in the Library.
 
-  Part of darktable-light. Views, filter and sort order at the left; stars, color label and
-  reject in the middle; copy and paste settings, zoom or thumbnail size at the right. The
+  Part of darktable-light. Views, filter and sort order at the left; stars, color label,
+  pick and reject in the middle; copy and paste settings, zoom or thumbnail size at the right. The
   buttons run darktable's own commands, so ctrl+z undoes them. They act on the photos
   darktable's keys act on: the selected ones in the Library, the open one in Edit.
 
@@ -69,7 +69,55 @@ end
 -- the same star again takes it off
 local rate = with_photos(function(list, n) command(RATING, list[1].rating == n and "zero" or STARS[n]) end)
 
-local reject = with_photos(function() command(RATING, "reject") end)
+-- darktable has no pick flag, so it's a tag. A photo has one flag: picking it takes the reject
+-- off, and rejecting it the pick
+local PICKED = "Flags|Picked"
+local function is_picked(photo)
+  for _, t in ipairs(dt.tags.get_tags(photo)) do if t.name == PICKED then return true end end
+  return false
+end
+
+local function counted()                         -- the number in the Photos panel
+  shown.flag = nil
+  local albums = window.plugin("collections")
+  if albums then albums.picked() end
+end
+
+local function unreject(list)
+  local rejected = {}
+  for _, p in ipairs(list) do if p.rating < 0 then rejected[#rejected + 1] = p end end
+  if #rejected == #list then command(RATING, "reject")          -- gives them their stars back
+  else for _, p in ipairs(rejected) do p.rating = 0 end end
+end
+
+local function unpick(list)
+  local tag = dt.tags.find(PICKED)
+  if tag then for _, p in ipairs(list) do dt.tags.detach(tag, p) end end
+end
+
+local pick = with_photos(function(list)
+  unreject(list)
+  local tag = dt.tags.create(PICKED)
+  for _, p in ipairs(list) do dt.tags.attach(tag, p) end
+  counted()
+end)
+
+local unflag = with_photos(function(list)
+  unreject(list)
+  unpick(list)
+  counted()
+end)
+
+local reject = with_photos(function(list)
+  command(RATING, "reject")
+  if list[1].rating < 0 then unpick(list) end
+  counted()
+end)
+
+local function press_pick()                      -- the button; the keys are Z and U
+  local photo = photos.chosen()[1]
+  if photo and is_picked(photo) then unflag() else pick() end
+end
 
 -- a photo has one label, like in Lightroom; the same color again takes it off
 local set_label = with_photos(function(list, color)
@@ -156,6 +204,7 @@ local b = {
   detail = icon("detail", "Detail", "One photo, large  (D)", press(open_view, "detail")),
   filter = icon("filter", "Filter", "Filter by stars, label or text", press(toggle, window.FILTER)),
   sort = icon("sort", "Sort", "Sort order", press(command, "lib/filtering/sort order", "selection", "popup")),
+  pick = icon("pick", "Pick", "Pick  (Z), or take the flag off  (U)", press(press_pick)),
   reject = icon("reject", "Reject", "Reject  (X)", press(reject)),
   smaller = icon("smaller", "-", "Smaller photos", press(command, "views/lighttable/zoom out")),
   larger = icon("larger", "+", "Larger photos", press(command, "views/lighttable/zoom in")),
@@ -194,8 +243,8 @@ end))
 -- darktable is shown, only "..." stays, and switches it off again: there is no room for more
 local bars = {
   left = row("lr_bar", { icons({ b.grid, b.compare, b.detail }), icons({ b.filter }), sort_group }),
-  center = row("lr_bar", { star_group, label_group, icons({ b.label, b.reject }) }),
-  right = row("lr_bar", { row("lr_texts", { text_button("Copy settings", "copy this photo's edits  (Ctrl+C)", copy),
+  center = row("lr_bar", { star_group, label_group, icons({ b.label, b.pick, b.reject }) }),
+  right = row("lr_bar", { row("lr_texts", { text_button("Copy", "copy this photo's edits  (Ctrl+C)", copy),
                                             text_button("Copy…", "choose which edits to copy  (Ctrl+Shift+C)", copy_parts),
                                             text_button("Paste", "paste them onto the selected photos  (Ctrl+V)", paste) }),
                           library_group, open_group, edit_group, filmstrip_group }),
@@ -257,15 +306,19 @@ look = function()
     selection_changed = false
     shown.photo = photos.chosen()[1]
   end
-  local rating, color = 0, nil
+  local rating, color, picked = 0, nil, false
   if shown.photo then
     local there = pcall(function()                   -- not if it was just removed
       rating = shown.photo.rating
       for _, c in ipairs(COLORS) do color = color or (shown.photo[c] and c) end
+      -- asked once per photo, and after a flag was set
+      if not shown.flag or shown.flag.id ~= shown.photo.id then shown.flag = { id = shown.photo.id, on = is_picked(shown.photo) } end
+      picked = shown.flag.on
     end)
     if not there then shown.photo = nil end
   end
   for n, star in ipairs(stars) do star:show("star", rating >= n) end
+  b.pick:show("pick", picked)
   b.reject:show("reject", rating < 0)
   b.label:show(color and "label_" .. color or "label", shown.labels)
 end
@@ -281,9 +334,22 @@ for name, place in pairs(WHERE) do
     { [dt.gui.views.lighttable] = where, [dt.gui.views.darkroom] = where }, bars[name], nil, nil)
 end
 
+-- the keys Z, U and X. Registered after the start, like basic_plus.lua's
+local KEYS = { ["lightroom pick"] = pick, ["lightroom unflag"] = unflag, ["lightroom reject"] = reject }
+local keys_on = false
+local function register_keys()
+  turns.nap(5000)
+  if keys_on or not script_data.alive then return end
+  keys_on = true
+  for name, f in pairs(KEYS) do
+    dt.register_event(name, "shortcut", turns.callback(function() if window.view() then f() end end), name)
+  end
+end
+
 local function start()
   if script_data.alive then return end
   script_data.alive = true
+  turns.dispatch(register_keys)
   dt.register_event(MODULE, "selection-changed", function() selection_changed = true end)
   turns.dispatch(function()
     while script_data.alive and not dt.control.ending do
@@ -297,6 +363,10 @@ start()
 local function destroy()
   script_data.alive = false
   dt.destroy_event(MODULE, "selection-changed")
+  if keys_on then
+    keys_on = false
+    for name in pairs(KEYS) do dt.destroy_event(name, "shortcut") end
+  end
   for _, bar in pairs(bars) do bar.visible = false end
 end
 
@@ -309,7 +379,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = open_edit,
-                    rate = rate, reject = reject, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
+                    rate = rate, reject = reject, pick = pick, unflag = unflag, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

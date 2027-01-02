@@ -39,8 +39,11 @@
 +5;ctrl=lua/lightroom section 5
 ~6;ctrl=lua/lightroom section 6
 +7;ctrl=lua/lightroom section 7
-# X reject
-+x=views/thumbtable/rating;reject
+# Z pick / U no flag / X reject. darktable has no pick flag, so the bar does all three
+~x=views/thumbtable/rating;reject
++x=lua/lightroom reject
++z=lua/lightroom pick
++u=lua/lightroom unflag
 # Alt+C and N compare (darktable culling, moved from X)
 +c;alt=views/lighttable/toggle culling mode;toggle
 +n=views/lighttable/toggle culling mode;toggle
@@ -85,12 +88,12 @@
 +j=views/darkroom/overexposed/toggle
 ~o=views/darkroom/guide lines/toggle
 +o=lua/lightroom overlay
-# Space and Z zoom / arrows the next and previous photo in Edit
+# Space zooms / arrows the next and previous photo in Edit
 -space=views/darkroom/image forward
 -Left=views/darkroom/move/horizontal;down
 -Right=views/darkroom/move/horizontal;up
 +space=views/darkroom/zoom close-up
-+z=views/darkroom/zoom close-up
+~z=views/darkroom/zoom close-up
 +Left=views/darkroom/image back
 +Right=views/darkroom/image forward
 # I info / K keywords. I showed file details on the photos in the grid

@@ -138,6 +138,15 @@ function parts.bar()
   B.set_label("blue") wait(700) check("the same again takes it off", labels(l1) == "" and b.label.name == "lr_label", labels(l1))
   B.reject() wait(700) check("reject", l1.rating == -1 and lit(b.reject) and stars() == 0, l1.rating)
   B.reject() wait(700) check("reject again", l1.rating ~= -1 and not lit(b.reject), l1.rating)
+  local function picks() local t = {} for _, n in ipairs({ "house-1", "house-2", "lake-1" }) do
+    local on = "-" for _, tag in ipairs(dt.tags.get_tags(T.photo(n))) do if tag.name == "Flags|Picked" then on = "P" end end t[#t + 1] = on end return table.concat(t) end
+  local function in_list() for _, r in ipairs(plugin("collections").test.rows()) do local n = r.label:match("^Picked   (%d+)$") if n then return tonumber(n) end end end
+  B.press_pick() wait(700) check("pick", picks() == "--P" and lit(b.pick) and in_list() == 1, picks() .. " " .. tostring(in_list()))
+  B.reject() wait(700) check("rejecting a picked photo takes the pick off", picks() == "---" and l1.rating == -1 and lit(b.reject) and not lit(b.pick) and in_list() == 0, picks())
+  B.pick() wait(700) check("picking a rejected photo takes the reject off", picks() == "--P" and l1.rating == 3 and lit(b.pick) and not lit(b.reject), picks() .. " " .. l1.rating) shot("picked")
+  B.press_pick() wait(700) check("the button again takes it off", picks() == "---" and not lit(b.pick), picks())
+  select("house-1", "house-2") B.pick() wait(700) check("two photos at once", picks() == "PP-" and in_list() == 2, picks())
+  B.unflag() wait(700) check("no flag", picks() == "---" and in_list() == 0 and ratings() == "2 2 2 3", picks() .. " " .. ratings()) select("lake-1")
 
   B.open_view("detail") wait(900) check("Detail", lit(b.detail) and ask("views/lighttable/preview") == 1)
   B.rate(5) wait(900) check("stars in Detail go to the photo on show", l1.rating == 5 and ratings() == "2 2 2 5", ratings())
@@ -167,7 +176,7 @@ function parts.bar()
   B.open_view("compare") wait(1800) check("Compare from Edit", dt.gui.current_view().id == "lighttable" and lit(b.compare))
   B.open_view("grid") wait(700) dt.gui.selection({}) wait(600)
   check("Copy... button is exposed", type(B.copy_parts) == "function")
-  B.rate(3) B.reject() B.set_label("red") B.copy() B.paste() B.open_edit() wait(500)
+  B.rate(3) B.reject() B.pick() B.unflag() B.set_label("red") B.copy() B.paste() B.open_edit() wait(500)
   check("without a photo nothing happens", dt.gui.current_view().id == "lighttable" and stars() == 0)
 end
 
@@ -314,6 +323,9 @@ function parts.keys()
     return
   end
   select("lake-1")
+  local function picked() for _, tag in ipairs(dt.tags.get_tags(T.photo("lake-1"))) do if tag.name == "Flags|Picked" then return true end end return false end
+  key("0x5A") local z = picked() key("0x58") local x = T.photo("lake-1").rating == -1 and not picked() key("0x55")
+  check("Z, X and U", z and x and not picked() and T.photo("lake-1").rating ~= -1)
   key("0x46", 1500) check("F", ask("views/lighttable/preview") == 1 and not open(LEFT)) key("0x46", 1200) check("F again", open(LEFT) and ask("views/lighttable/preview") == 0)
   key("0x49") check("I", expanded("lighttable", "metadata_view")) key("0x49") check("I again", not expanded("lighttable", "metadata_view"))
   key("0x4B") check("K", expanded("lighttable", "tagging")) key("0x4B")
@@ -324,7 +336,7 @@ function parts.keys()
   key("0x47", 1800) check("N, and G back to the grid", two and grid()) select("lake-1")
   for _, c in ipairs({ "0x48", "0x4D", "0x42", "0x4C", "0x52", "0x4F" }) do key(c, 300) end
   check("H M B L R O do nothing in the Library", dt.gui.current_view().id == "lighttable" and not T.photo("lake-1").is_altered)
-  T.tap("field", 146, 650) wait(300) key("0x46") key("0x4D")
+  T.tap("field", 136, 539) wait(300) key("0x46") key("0x4D")
   local entry = plugin("collections").test.entry
   check("typing in a text field", entry.text:lower() == "fm" and open(LEFT) and dt.gui.current_view().id == "lighttable", entry.text)
   return "AGAIN"

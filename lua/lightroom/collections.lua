@@ -17,6 +17,7 @@ local window = require "lightroom/lib/window"
 local MODULE = "lightroom_collections"
 local PREFIX = "Collections|"
 local DELETED = "Deleted|"
+local PICKED = "Flags|Picked"    -- set by bar.lua
 local RECENT_DAYS = 30
 local NONE = "none"
 
@@ -29,6 +30,7 @@ local ENTRIES = {
     tip = "added in the last " .. RECENT_DAYS .. " days" },
   { id = "edited", label = "Recent Edits", item = P .. "CHANGE_TIMESTAMP", days = RECENT_DAYS,
     tip = "changed in the last " .. RECENT_DAYS .. " days" },
+  { id = "picked", label = "Picked", item = P .. "TAG", data = PICKED, tip = "photos with the pick flag  (Z)" },
   { id = "date", label = "By Date", item = P .. "DAY", list = true, tip = "pick a year, month or day from the list below" },
   { id = "folders", label = "Folders", item = P .. "FOLDERS", list = true, tip = "pick a folder from the list below" },
   { id = "deleted", label = "Deleted", tip = "photos wait here before they are deleted for good" },
@@ -36,6 +38,7 @@ local ENTRIES = {
 
 local names = {}               -- the albums, sorted
 local deleted = 0              -- photos in Deleted
+local deleted_picks = 0        -- those of them that were picked
 local open_id, open_album      -- what the grid shows: an entry's id, or "album" and its name
 local entry_rows, album_rows = {}, {}
 local albums_box, target_combo, entry
@@ -83,6 +86,7 @@ local function where()
     if item == P .. "TAG" then
       if data:sub(1, #DELETED) == DELETED then
         if r.mode ~= AND_NOT then id = "deleted" end
+      elseif data == PICKED then id = "picked"
       elseif data:sub(1, #PREFIX) == PREFIX then id, album = "album", data:sub(#PREFIX + 1)
       else id = "other" end
     elseif item == P .. "FILMROLL" then id = (data == "" or data == "%") and "all" or "folders"
@@ -158,7 +162,7 @@ local function open_entry(id)
         mark()
         return
       end
-      show(e.item, e.days and ">=" .. os.date("%Y:%m:%d", os.time() - e.days * 86400) or "", e.list)
+      show(e.item, e.days and ">=" .. os.date("%Y:%m:%d", os.time() - e.days * 86400) or e.data or "", e.list)
       return
     end
   end
@@ -170,11 +174,16 @@ local function show_album(name)
   return true
 end
 
+local function count_picked()
+  local tag = dt.tags.find(PICKED)
+  set_label(entry_rows.picked, "Picked", (tag and #tag or 0) - deleted_picks)
+end
+
 local refresh                  -- below
 -- the numbers leave out photos that are in Deleted
 local function fill()
   local found, count, in_deleted = {}, {}, 0
-  local away = {}
+  local away, picks = {}, 0
   for _, tag in ipairs(dt.tags) do
     local name = tag.name
     if name:sub(1, #PREFIX) == PREFIX then
@@ -190,13 +199,15 @@ local function fill()
       for _, t in ipairs(dt.tags.get_tags(tag[i])) do
         local album = t.name:sub(1, #PREFIX) == PREFIX and t.name:sub(#PREFIX + 1)
         if album and count[album] then count[album] = count[album] - 1 end
+        if t.name == PICKED then picks = picks + 1 end
       end
     end
   end
   table.sort(found, function(a, b) return a:lower() < b:lower() end)
-  deleted = in_deleted
+  deleted, deleted_picks = in_deleted, picks
   set_label(entry_rows.all, "All Photos", #dt.database - deleted)
   set_label(entry_rows.deleted, "Deleted", deleted)
+  count_picked()
   for i, name in ipairs(found) do
     if not album_rows[i] then
       album_rows[i] = new_row("show this album", function(row)
@@ -438,6 +449,7 @@ script_data.restart = function()
 end
 script_data.show = script_data.restart
 script_data.refresh = refresh              -- for deleted.lua
+script_data.picked = count_picked          -- for bar.lua
 -- for the tests
 script_data.test = { create = create, export_all = export_all, remove_selected = remove_selected, entry = entry,
                      target_combo = target_combo, toggle_target = toggle_target, open = open_entry, open_album = show_album,

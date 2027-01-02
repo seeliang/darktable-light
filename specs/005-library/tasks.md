@@ -10,7 +10,7 @@
 - [ ] T006 Pushed and installed
 
 ## Piece 2: pick flag
-- [ ] T008 Pick: **Z**, **U**, the bar's flag, **Picked** in the list
+- [x] T008 Pick: **Z**, **U**, the bar's flag, **Picked** in the list
 - [ ] T009 Tests, docs, pushed and installed
 
 ## Piece 3: search
