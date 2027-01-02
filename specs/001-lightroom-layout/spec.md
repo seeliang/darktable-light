@@ -146,7 +146,7 @@ Before/after and undo must keep working while snapshots are hidden.
 | Right 2 | Info | folded | image information |
 | Right 3 | Keywords | folded | tagging |
 | Right 4 | Export / share | folded | export |
-| Right 5 | (Denoise, HDR merge, rotate, open in another editor) | folded | neural restore, actions on selection, external editors |
+| Right 5 | (Denoise, HDR merge, rotate) | folded | neural restore, actions on selection |
 | Top | Search and filter bar | visible | darktable's filter bar |
 | Bottom | View buttons, stars, flags, filmstrip | visible | darktable's toolbar |
 

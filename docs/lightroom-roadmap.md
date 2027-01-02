@@ -17,7 +17,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | **3. Presets and versions** ✓ | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings | Medium | Done: [specification](../specs/004-presets-and-versions/spec.md) |
 | **4. Library** ✓ | Photos panel with albums as a list, Back and Forward, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Done: [specification](../specs/005-library/spec.md) |
 | **5. Masks with one click** | Subject, Sky, Background | Large | The trial worked: a plugin can run the AI and put its mask on the photo ([specification](../specs/008-select-subject/spec.md)). It needs a download and waits for the owner |
-| **6. Extras** ✓ | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with your edits, HDR merge. Panorama waits: it needs the free program Hugin | Small pieces | Done: [specification](../specs/006-extras/spec.md) |
+| **6. Extras** ✓ | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, HDR merge. *Edit in Photoshop* was built and taken out again: out of scope. Panorama waits: it needs the free program Hugin | Small pieces | Done: [specification](../specs/006-extras/spec.md) |
 | **7. Remove and clean-up** | Own Remove page with Heal and Clone ✓. Paint over something and AI removes it | Large | The page is done: [specification](../specs/007-remove/spec.md). The AI needs a download of 208 MB and waits for the owner |
 
 - **Why the window comes first:** the pages of steps 2, 3, 4 and 7 open in the icon strip. Built earlier, they'd have to be moved later.
@@ -135,7 +135,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Export | Yes, and a whole album to JPG | – |  |
 | Drag a photo into another program as a small JPG | Drags the original file | Not possible | A plugin can't change what is dragged |
 | Watermark on export, Content Credentials | No | Not planned | darktable has a *watermark* tool, under "Show all darktable panels" |
-| Edit in Photoshop | Yes, with your edits (Ctrl+Shift+E), or in another program | – | Not tried with Photoshop itself |
+| Edit in Photoshop | No | Not planned | Out of scope, decided by the owner on 2027-01-02 |
 | HDR merge | Yes (Ctrl+H) | – | Not tried with real raws yet |
 | Panorama merge | No | Needs a download | The free program Hugin |
 

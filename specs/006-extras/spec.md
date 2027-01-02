@@ -6,7 +6,7 @@
 
 **Status**: Built, except panorama
 
-**Input**: Step 6 of [the roadmap](../../docs/lightroom-roadmap.md): Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with the edits, HDR merge, panorama.
+**Input**: Step 6 of [the roadmap](../../docs/lightroom-roadmap.md): Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, HDR merge, panorama. Edit in Photoshop was part of it until the owner took it out.
 
 Small pieces that don't depend on each other. Each one is tested and pushed on its own.
 
@@ -23,18 +23,9 @@ Small pieces that don't depend on each other. Each one is tested and pushed on i
 1. **Given** a photo with a bright sky, **When** the user moves **Glow** to 60, **Then** the bright part glows and the dark part stays as it was.
 2. **Given** a mask with Exposure +2, **When** the user moves **Amount** to 40, **Then** the change is weaker and Exposure still says +2.
 
-### User Story 2 - Edit in Photoshop (Priority: P1)
+### User Story 2 - Edit in Photoshop (taken out)
 
-**Ctrl+Shift+E** opens the photo, with its edits, in Photoshop or another program. The result is in the library beside the original.
-
-**Independent Test**: open a photo in another program, change and save it there, and look at the grid.
-
-**Acceptance Scenarios**:
-
-1. **Given** an edited raw, **When** the user presses **Ctrl+Shift+E**, **Then** the program opens a 16-bit TIFF that looks like the edited photo, and the original file isn't touched.
-2. **Given** the copy is open, **When** the user saves it, **Then** darktable shows the saved picture without being asked.
-3. **Given** no such program, **Then** a message says where to choose one.
-4. **Given** a name such as `Zürich 100% & Söhne.jpg`, **Then** all of this works too.
+It was built, and taken out on 2027-01-02: the owner decided that working in other programs is out of scope. The code is in the git history, `lua/lightroom/lib/editor.lua`.
 
 ### User Story 3 - Curve graph, and changes on the photo (Priority: P2)
 
@@ -49,21 +40,16 @@ Buttons in Curve and Color Mixer open darktable's curve, or let the user point a
 ### Edge Cases
 
 - A tool that is only looked at must not change the photo or stay switched on.
-- The other program is still open when darktable closes.
-- Two copies of the same photo.
-- The preset for new photos must not be applied to a copy that has the edits in its pixels.
 
 ## Requirements *(mandatory)*
 
 - **FR-001**: Every slider stands where Lightroom has it, and 0 means no change.
 - **FR-002**: The original file is never written to.
-- **FR-003**: Keys are Lightroom's: Ctrl+Shift+E, Ctrl+H. What darktable had on them stays reachable.
-- **FR-004**: The program is found by itself, or chosen once in darktable's preferences.
+- **FR-003**: Keys are Lightroom's: Ctrl+H. What darktable had on them stays reachable.
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: From an edited photo to the other program with one key, and no window to fill in.
-- **SC-002**: No piece leaves an error in darktable's log.
+- **SC-001**: No piece leaves an error in darktable's log.
 
 ## Assumptions
 

@@ -292,8 +292,12 @@ def install_panel(cfg):
         print(f"  lua: {dst / f}")
     for folder, files in LUA_FOLDERS.items():
         (dst / folder).mkdir(exist_ok=True)
-        for f in (REPO / "lua" / "lightroom" / folder).glob(files):
-            shutil.copy2(f, dst / folder / f.name)
+        ours = {f.name: f for f in (REPO / "lua" / "lightroom" / folder).glob(files)}
+        for name, f in ours.items():
+            shutil.copy2(f, dst / folder / name)
+        for f in (dst / folder).glob(files):                   # from an earlier version, not used any more
+            if f.name not in ours:
+                f.unlink()
     rc = read_conf(CONF / "panel.conf")
     height = screen_height()
     if 0 < height < SMALL_SCREEN:

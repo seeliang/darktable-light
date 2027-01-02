@@ -32,7 +32,7 @@ The same kind of plugin as auto_snapshot and the other bundled scripts. They're 
 
 ### 2. External tools called from Lua
 
-A Lua script exports the photo, runs a program on it, and imports the result back as a new file grouped with the original. The `hugin` and `ext_editor` scripts already work this way.
+A Lua script exports the photo, runs a program on it, and imports the result back as a new file grouped with the original. The `hugin` script already works this way.
 
 The cost: the result is a fixed TIFF or JPEG, not raw edits you can keep changing.
 

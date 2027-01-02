@@ -323,54 +323,6 @@ function parts.dialogs()
   press("copy3", false, B.copy_parts)
 end
 
--- a copy with the edits, in another program. The program here puts a picture of a house over it
-function parts.editor()
-  local B, dir = package.loaded["lightroom/bar"].bar, dt.configuration.config_dir
-  local function exists(path) local f = io.open(path, "rb") if f then f:close() end return f ~= nil end
-  local house = dt.new_format("tiff") house.max_width, house.max_height = 600, 600
-  house:write_image(T.photo("house-1"), dir .. "/house.tif", false)
-  dt.preferences.write("lightroom_bar", "editor", "file", "")
-  B.editor.open() wait(500) check("nothing happens without a photo", #dt.database == 7, #dt.database)
-  dt.preferences.write("lightroom_bar", "editor", "file", dir:gsub("/", "\\") .. "\\Stand-in.exe")
-  check("the chosen program", B.editor.program() == "Stand-in", (B.editor.program()))
-  local photo = open("Söhne")
-  exposure(1.5) wait(1000)
-  P.p3.preset_name.text = "Import" P.press_tool("presets") wait(500) P.p3.create_preset() wait(500)
-  dt.preferences.write("lightroom_basic_plus", "import_style", "string", P.p3.preset_combo.value)
-  P.show_sliders() wait(500)
-  local copy, file = B.editor.open()
-  check("the copy is beside the original, with its name", copy and copy.filename == photo.filename:gsub("%.jpg$", "") .. "-Edit.tif", copy and copy.filename)
-  check("in a stack with it", copy and copy.group_leader.id == photo.group_leader.id)
-  wait(2000) check("its edits are in the picture: no preset on top", copy and not copy.is_altered)
-  local f = io.open(dir .. "/opened.txt") local name = f and f:read("a") if f then f:close() end
-  check("the program got the copy", name == copy.filename, name)
-  T.library() dt.gui.selection({}) wait(1500) shot("before")
-  wait(6000) dt.gui.selection({ copy }) wait(1500) shot("after")
-  dt.gui.selection({ photo }) wait(300)
-  local second, file2 = B.editor.open()
-  check("a second copy gets another name", second and file2:find("%-Edit%-2%.tif$") ~= nil, file2)
-  dt.gui.selection({ T.photo("lake-2") }) wait(300)
-  local third, file3 = B.editor.open()
-  check("with an English name the copy can be read", third and exists(file3), file3)
-  third.rating = 4 third.green = true third.title = "Mine" dt.tags.attach(dt.tags.create("Collections|Trip"), third)
-  local function size(path) local f = io.open(path, "rb") local n = f and f:seek("end") if f then f:close() end return n end
-  local first_size = size(file3)
-  dt.gui.selection({ T.photo("house-3"), third }) wait(11000) shot("by-itself")
-  check("the program saved over it", size(file3) == size(dir .. "/house.tif") and first_size ~= size(file3), string.format("%s > %s, house %s", first_size, size(file3), size(dir .. "/house.tif")))
-  local new = T.photo("lake-2-Edit")
-  check("so darktable reads it again", new and new.id ~= third.id and #dt.database == 10, #dt.database)
-  check("with its stars, label and title", new.rating == 4 and new.green and new.title == "Mine" and not new.red, new.rating)
-  check("in the same album and stack", #dt.tags.find("Collections|Trip") == 1 and new.group_leader.id == T.photo("lake-2").group_leader.id)
-  local chosen = {} for _, p in ipairs(dt.gui.selection()) do chosen[p.id] = true end
-  check("and still selected", chosen[new.id] and chosen[T.photo("house-3").id])
-  T.edit("lake-2-Edit") wait(1500) shot("in-edit")
-  house:write_image(T.photo("house-3"), file3, true) wait(7000)
-  check("open in Edit, it waits", T.photo("lake-2-Edit").id == new.id)
-  T.library() wait(7000) check("until Edit is closed", T.photo("lake-2-Edit").id ~= new.id) shot("second-save")
-  dt.gui.selection({ photo }) wait(300) B.hdr() wait(1000)
-  check("HDR merge asks for several photos", #dt.database == 10, #dt.database)
-end
-
 -- the arrow that shows up under the mouse: on a slider's name, and at the end of a section's
 function parts.reset()
   open("lake-1")

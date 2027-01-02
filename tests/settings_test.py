@@ -60,6 +60,12 @@ with tempfile.TemporaryDirectory() as tmp:
     before = json.loads((folder / apply.RECORD).read_text())["rc"]["darktablerc"]
     check((before[HISTOGRAM], before[SOLO_OFF]) == ("180", None), "undo knows what was there before the first install")
 
+    lib = folder / "lua" / "lightroom" / "lib"
+    (lib / "gone.lua").write_text("-- from an earlier version")
+    install(folder, 720)
+    check(sorted(f.name for f in lib.iterdir()) == sorted(f.name for f in (apply.REPO / "lua" / "lightroom" / "lib").glob("*.lua")),
+          "an update takes away a file that isn't used any more")
+
     def bar(*items, string2=""):
         folder = settings(tmp, "".join(f"{FILTER}item{i}={n}\n" for i, n in enumerate(items)) + f"{FILTER}string2={string2}\n")
         new = apply.filter_bar(folder)

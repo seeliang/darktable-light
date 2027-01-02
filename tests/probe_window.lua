@@ -160,6 +160,7 @@ function parts.bar()
   local columns = setting("plugins/lighttable/images_in_row", "integer")
   act("views/lighttable/zoom out") wait(400) check("smaller photos", setting("plugins/lighttable/images_in_row", "integer") == columns + 1) act("views/lighttable/zoom in")
 
+  select("house-1") local count = #dt.database B.hdr() wait(1000) check("HDR merge asks for several photos", #dt.database == count, #dt.database)
   select("house-1", "house-2", "house-3") B.stack() wait(1200) shot("stack")
   check("three photos in a stack take one place", #dt.collection == #dt.database - 2 and lit(b.stacks) and T.photo("house-3").group_leader == T.photo("house-1").group_leader, #dt.collection .. " of " .. #dt.database)
   select("lake-1") B.stack() wait(900) check("the button opens the stacks", #dt.collection == #dt.database and not lit(b.stacks), #dt.collection)

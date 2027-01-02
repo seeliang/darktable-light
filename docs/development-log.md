@@ -111,7 +111,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - A bug only a library with albums shows: darktable calls a panel's "opened" function while the plugin is still loading. Two fillings of the same list at once added a row twice, darktable refused, and the panel didn't load. Now there is one at a time.
 - **Ctrl+F** showed a Filter bar without a search box. It's darktable 5.8's own mistake: [two numbers in its default settings are one too low](darktable-notes.md). The installer corrects them if nobody has changed the bar, and the bar is more compact now, so that it fits on a 1920-wide screen at 150 %.
 - Step 4 is installed: Photos panel, pick flag, search, Info, Keywords, stacks. Checked first with a copy of the owner's settings. Found on the way: JPGs carry the names of a photo's albums as keywords, [and how to leave them out](collections-export.md).
-- Step 6 ([specification](../specs/006-extras/spec.md)): Glow, Defringe and Amount for masks; a graph for the curve; tones and colors changed directly on the photo; Point Color; **Edit in** Photoshop or another program with the edits; HDR merge on **Ctrl+H**. darktable's own top bar moved to **F9**.
+- Step 6 ([specification](../specs/006-extras/spec.md)): Glow, Defringe and Amount for masks; a graph for the curve; tones and colors changed directly on the photo; Point Color; HDR merge on **Ctrl+H**. **Edit in** another program was built too and is out again: the owner decided that other programs are out of scope. darktable's own top bar moved to **F9**.
 - A copy saved by the other program kept its old picture in the grid: a plugin can only make darktable forget the small pictures, and it makes new ones from the big one it still has. So the copy is taken out of the library and added again, with its stars, labels, albums and stack.
 - First part of step 7 ([specification](../specs/007-remove/spec.md)): an own **Remove** page with Heal and Clone. Also **Back** and **Forward** in the Photos panel.
 - A stricter test found that just opening the Remove page already counted as an edit: darktable switches its module on for the brush. Now that step is taken back when nothing was removed. The first version of this froze darktable at times, because undo lets other events run in the middle. It now waits for its turn like the stars and labels do.
@@ -128,7 +128,7 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 ### Waiting for you (try in darktable)
 
-- ⏳ The Lightroom window, for a day of normal use: the icons at the right edge, the buttons under the photos, "…". The keys with Ctrl, Shift and Alt, because a test can't press those: Shift+A, Shift+C, Shift+I, Shift+E, Alt+C, Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+R, Ctrl+1 to 5, Ctrl+7, Ctrl+Alt+F, Ctrl+F, Ctrl+K, Ctrl+H, Ctrl+Shift+E.
+- ⏳ The Lightroom window, for a day of normal use: the icons at the right edge, the buttons under the photos, "…". The keys with Ctrl, Shift and Alt, because a test can't press those: Shift+A, Shift+C, Shift+I, Shift+E, Alt+C, Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+R, Ctrl+1 to 5, Ctrl+7, Ctrl+Alt+F, Ctrl+F, Ctrl+K, Ctrl+H.
 - ⏳ The Lightroom-style module tabs and quick panel show in darkroom.
 - ⏳ Whites and Blacks sliders appear in the quick panel (IDs fixed and applied 14:57).
 - ✅ Crop works (confirmed by you).

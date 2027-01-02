@@ -7,7 +7,7 @@ What darktable looks like after `install.cmd`, which keys it has, and how to cha
 | Place | Library | Edit |
 |---|---|---|
 | **Left** | Add photos, [Photos](collections-export.md) (all, recent, by date and folder, albums), Deleted | Photos, Deleted, Denoise, Export. History opens here when you press its icon |
-| **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
+| **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
 | **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, pick, reject; Copy, Paste; stacks; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, pick, reject; Copy, Paste; Fit / 100%; filmstrip |
 
 - **The buttons change** the selected photos in the Library, and the open photo in Edit. In **Compare**, click on one of the photos first: it gets a frame, and the buttons change that one. *Edit* opens it, or the first photo if you haven't clicked on one. The Library shows the grid afterwards.
@@ -140,8 +140,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | Ctrl+[, Ctrl+] | Rotate left, right |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo. Pasted edits can take Ctrl+Z twice: once for the crops that were kept, once for the edits |
 | Ctrl+R, Ctrl+Shift+R | Reset the edits. It asks first, and Ctrl+Z undoes it |
-| Shift+E | Export |
-| Ctrl+Shift+E | Edit in Photoshop or [another program](#edit-in-another-program) |
+| Shift+E, Ctrl+Shift+E | Export |
 | Ctrl+H | HDR merge: one photo out of several exposures (Library) |
 | Ctrl+Shift+I | Copy photos from a camera or card and add them (Library) |
 | P or F7, F8 | Left, right column |
@@ -200,14 +199,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 
 **For changing them:** darktable puts back every key of its own that is simply deleted. `apply.py` writes `key=disabled;action` instead, one for each `-` line. Commands that only exist in one view can share a key with one of the other view.
 
-## Edit in another program
-
-**Ctrl+Shift+E** opens the photo in Photoshop with its edits. *Edit in …* in the **"…"** menu under the grid and in Edit does the same.
-
-- The program gets a **copy** beside the original, `<name>-Edit.tif` (16 bit, full size). The original isn't touched.
-- The copy is in the library at once, in a stack with the original. When you save it in the other program, darktable shows it anew a few seconds later. If the name or folder has letters such as é or 中, click the copy to see the change.
-- **Which program:** Photoshop, Affinity or GIMP if it's installed, in this order. For another one: **"…"** > *Darktable's preferences* > *Lua options* > *lightroom bar: program for "Edit in"*.
-- A copy has the edits in its pixels, so your preset for new photos isn't applied to it.
+## HDR merge
 
 **HDR merge** (**Ctrl+H**): select two or more **raw** photos of the same scene with different exposures in the Library. darktable makes one photo out of them, a DNG beside the first one. It lines them up by itself first.
 
@@ -220,7 +212,7 @@ darktable plugins are Lua scripts. About 80 come with the install in `<darktable
 | auto_snapshot | Takes a snapshot whenever a photo opens in darkroom, so `\` works as before/after. |
 | apply_camera_style (**off** since 2026-12-27) | Starts from a look that matches the camera's JPEG, like Lightroom's default colours. darktable's default is flatter. Switched off because the bundled camera styles switch filmic on but predate AgX, so with the AgX workflow every photo ends up with two tone mappers (found 2026-12-27: 249 of 252 photos). Use basic+'s tone mapper switch to keep one |
 | OpenInExplorer | "Show in Explorer". |
-| ext_editor | "Edit in…" for Photoshop, GIMP and others. Set the editor paths in its panel. |
+| ext_editor (**off** since 2027-01-02) | darktable's panel for Photoshop, GIMP and others. Editing in another program isn't part of this project |
 
 This project's own plugins, in the folder *lightroom*:
 

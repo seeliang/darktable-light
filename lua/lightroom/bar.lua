@@ -15,7 +15,6 @@ local turns = require "lightroom/lib/turns"
 local window = require "lightroom/lib/window"
 local icon = require "lightroom/lib/icon"
 local photos = require "lightroom/lib/photos"
-local editor = require "lightroom/lib/editor"
 local paste_lib = require "lightroom/lib/paste"
 
 local MODULE = "lightroom_bar"
@@ -262,8 +261,6 @@ local function toggle_panels()
   if layout then layout.toggle() end
 end
 local more_group = row("lr_texts", {
-  text_button("Edit in " .. (editor.program() or "another program"),
-              "open a copy of the photo, with its edits, in another program  (Ctrl+Shift+E).\nWhich one: Darktable's preferences > Lua options", editor.open),
   text_button("HDR merge", "make one photo out of several exposures  (Ctrl+H)", merge_hdr),
   text_button("Show all darktable panels", "darktable's bars and panels, as they are without this plugin", toggle_panels),
   text_button("Darktable's preferences", "language, colors, storage and everything else", command, "global/preferences", "", "activate") })
@@ -369,7 +366,7 @@ end
 
 -- the keys Z, U, X and ctrl+F. Registered after the start, like basic_plus.lua's
 local KEYS = { ["lightroom pick"] = pick, ["lightroom unflag"] = unflag, ["lightroom reject"] = reject,
-               ["lightroom edit in"] = editor.open, ["lightroom hdr"] = merge_hdr,
+               ["lightroom hdr"] = merge_hdr,
                ["lightroom copy"] = copy, ["lightroom copy parts"] = copy_parts, ["lightroom paste"] = paste,
                ["lightroom search"] = function() toggle(window.FILTER) end }
 local keys_on = false
@@ -415,7 +412,7 @@ end
 
 -- used by tests/probe_window.lua
 script_data.bar = { buttons = b, stars = stars, labels = labels, shown = shown, look = look, open_view = open_view, open_edit = window.edit,
-                    rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], editor = editor, hdr = merge_hdr, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, copied = paste_lib.copied, filter_on = filter_on }
+                    rate = rate, reject = reject, pick = pick, unflag = unflag, stack = stack, search = KEYS["lightroom search"], hdr = merge_hdr, press_pick = press_pick, set_label = set_label, copy = copy, copy_parts = copy_parts, paste = paste, copied = paste_lib.copied, filter_on = filter_on }
 
 script_data.destroy = destroy
 script_data.destroy_method = "hide"

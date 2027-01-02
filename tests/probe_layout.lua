@@ -23,7 +23,7 @@ local function check_panels(view, showing)
   local bad = {}
   for line in io.lines(T.dir .. "/lua/lightroom/layout.conf") do
     local v, id, state = line:match("^(%w+)/([%w_]+)%s*=%s*(%w+)")
-    if v == view and id ~= "ext_editor" then                   -- not in every darktable
+    if v == view then
       local lib
       for k, l in pairs(dt.gui.libs) do if k == id then lib = l end end
       local there = state ~= "off" or (showing and id == "navigation")
