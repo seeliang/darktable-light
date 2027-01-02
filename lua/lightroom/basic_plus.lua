@@ -240,6 +240,13 @@ local LENS = {
         act("iop/ashift/lens model", "selection", "last", 1)
       end
     end },
+  { label = "constrain crop", kind = "toggle", module = "ashift",
+    tooltip = "automatically crop away black edges after perspective correction",
+    get = function() return act("iop/ashift/automatic cropping", "selection", "", "") ~= -1 end,
+    set = function(on)
+      act("iop/ashift/automatic cropping", "selection", "first", 1)              -- off
+      if on then act("iop/ashift/automatic cropping", "selection", "next", 1) end  -- largest area
+    end },
 }
 
 -- effects: post-crop vignette (vignetting) and grain
@@ -391,14 +398,18 @@ local function make_slider(c)
   return c.widget
 end
 
--- module switch: a check button has a click callback, so no polling needed.
--- Setting .value from sync also "clicks" it; set_module then finds nothing to do.
+-- module switch: a check button has a click callback, so no polling needed. Setting .value from
+-- sync also "clicks" it, and that click can come when the next photo is open already: only a
+-- value that sync hasn't set (c.shown) is yours.
 local function make_toggle(c)
   c.widget = dt.new_widget("check_button"){
     label = cap(c.label),
+    tooltip = c.tooltip,
     value = false,
     clicked_callback = turns.callback(function(self)
-      if in_darkroom() then set_module(c.module, self.value) end
+      if c.stale or self.value == c.shown or not in_darkroom() then return end
+      c.shown = self.value
+      if c.set then c.set(c.shown) else set_module(c.module, c.shown) end
     end),
   }
   return c.widget
@@ -419,7 +430,10 @@ end
 local function sync_control(c, on)
   if c.module and on[c.module] == nil then on[c.module] = module_on(c.module) end
   if c.kind == "toggle" then
-    if c.widget.value ~= on[c.module] then c.widget.value = on[c.module] end
+    if not c.stale and c.shown ~= nil and c.widget.value ~= c.shown then return end  -- clicked, and not done yet
+    c.shown = on[c.module] and (not c.get or c.get())
+    c.stale = false
+    if c.widget.value ~= c.shown then c.widget.value = c.shown end
     return
   end
   -- a panel change the poller hasn't pushed yet (slider being dragged): leave it
@@ -582,8 +596,6 @@ end
 
 local tool_open                -- the page or tool that is open, one of TOOLS
 local crop_straighten
-local constrain_crop
-local constrain_syncing = false
 local p3                       -- the pages of lib/presets.lua
 
 local function sync_open()
@@ -598,15 +610,6 @@ local function sync_open()
   for _, s in ipairs(sections) do
     if s.open and (not s.parent or s.parent.open) then
       for _, c in ipairs(s.controls) do sync_control(c, on) end
-    end
-  end
-  if constrain_crop then
-    if on.ashift == nil then on.ashift = module_on("ashift") end
-    local want_cc = on.ashift and act("iop/ashift/automatic cropping", "selection", "", "") ~= -1
-    if constrain_crop.value ~= want_cc then
-      constrain_syncing = true
-      constrain_crop.value = want_cc
-      constrain_syncing = false
     end
   end
   if tool_open and tool_open.name == "crop" and crop_straighten then sync_control(crop_straighten, on) end
@@ -994,7 +997,7 @@ set_open = function(s, open)
 end
 
 -- subs = sections shown inside this one, below its sliders; last = a widget at the end
-local function add_section(name, title, controls, extra_top, subs, last)
+local function add_section(name, title, controls, extra_top, subs)
   local s = { name = name, title = title, controls = controls, open = false,
               extra_top = extra_top, opened_at = 0 }
   local body = dt.new_widget("box"){ orientation = "vertical" }
@@ -1007,7 +1010,6 @@ local function add_section(name, title, controls, extra_top, subs, last)
     body[#body + 1] = sub.header
     body[#body + 1] = sub.stack
   end
-  if last then body[#body + 1] = last end
   s.stack = dt.new_widget("stack"){
     h_size_fixed = false,
     v_size_fixed = false,
@@ -1125,38 +1127,79 @@ local wb_row do
   wb_row = dt.new_widget("box"){ orientation = "horizontal", wb.combo, wb_pick_box }
 end
 
-local upright_running = false
-local function run_upright(mode)
-  if not in_darkroom() or upright_running then return end
-  upright_running = true
-  dt.print("Upright: finding lines...")
-  act("iop/ashift/structure/auto", "", "", 1)
-  turns.nap(2200)
-  if mode == "vertical" then
-    act("iop/ashift/fit/vertical", "", "", 1)
-  elseif mode == "level" then
-    act("iop/ashift/fit/vertical", "", "", 1)
-    turns.nap(300)
-    act("iop/ashift/lens shift (vertical)", "value", "reset", 1)
-    act("iop/ashift/lens shift (horizontal)", "value", "reset", 1)
-  else
-    act("iop/ashift/fit/both", "", "", 1)
-    if mode == "auto" then
-      act("iop/ashift/automatic cropping", "selection", "first", 1)
-      act("iop/ashift/automatic cropping", "selection", "next", 1)
-    end
+-- Upright: darktable finds lines in the photo, or you draw them (Guided), and it straightens them
+local pipe_runs = 0            -- how often darktable has drawn the open photo
+local run_upright, toggle_guided do
+  local VALUES = { "rotation", "lens shift (vertical)", "lens shift (horizontal)", "shear" }
+  for i, name in ipairs(VALUES) do VALUES[i] = "iop/ashift/" .. name end
+  local function values()
+    local t = {}
+    for i, path in ipairs(VALUES) do t[i] = read_value(path) end
+    return t, table.concat(t, " ")
   end
-  upright_running = false
-  dt.print("Upright: " .. cap(mode))
-  request_sync()
-end
 
-local function toggle_guided()
-  if not in_darkroom() then return end
-  local on = act("iop/ashift/structure/lines", "", "", "") == 1
-  act("iop/ashift/structure/lines", "", on and "off" or "on", 1)
-  if not on then act("iop/ashift", "focus", "on", 1) end
-  request_sync()
+  -- starts from a photo that isn't straightened yet. darktable needs two lines for each direction:
+  -- if there aren't, it does only the direction that has them. Nothing found: as it was
+  local function fit(effect, ...)
+    local old = values()
+    for _, path in ipairs(VALUES) do act(path, "value", "reset", 1) end
+    local _, before = values()
+    for _, direction in ipairs({ ... }) do
+      act("iop/ashift/fit/" .. direction, "", effect, 1)
+      local _, after = values()
+      if after ~= before then return true end
+    end
+    for i, path in ipairs(VALUES) do act(path, "value", "set", old[i]) end
+    return false
+  end
+
+  local function finish()
+    act("iop/ashift", "focus", "off", 1)       -- shows the result, without the lines
+    request_sync()
+  end
+
+  local busy = false
+  run_upright = function(mode)
+    local photo = not busy and in_darkroom() and photos.open()
+    if not photo then return end
+    busy = true
+    dt.print("Upright: finding lines...")
+    local was_on, runs = module_on("ashift"), pipe_runs
+    act("iop/ashift/structure/auto", "", "on", 1)    -- the fit buttons only work while this is on
+    local done
+    for try = 1, 2 do
+      for _ = 1, 100 do                        -- it needs the photo drawn with the tool on
+        if was_on or try > 1 or pipe_runs > runs then break end
+        turns.nap(100)
+      end
+      turns.nap(try == 1 and 300 or 1500)
+      local open = photos.open()
+      if not open or open.id ~= photo.id then busy = false return end      -- you went on to another one
+      if mode == "vertical" then done = fit("activate", "vertical")
+      elseif mode == "level" then done = fit("ctrl-activate", "both", "vertical", "horizontal")   -- only turns it
+      else done = fit("activate", "both", "vertical", "horizontal") end
+      if done then break end
+    end
+    if done and mode == "auto" then
+      for _, c in ipairs(LENS) do if c.label == "constrain crop" and not c.get() then c.set(true) end end
+    end
+    busy = false
+    dt.print("Upright: " .. (done and cap(mode) or "not enough straight lines in this photo"))
+    finish()
+  end
+
+  -- the first press lets you draw the lines, the second one straightens them
+  toggle_guided = function()
+    if not in_darkroom() then return end
+    if act("iop/ashift/structure/lines", "", "", "") ~= 1 then
+      act("iop/ashift/structure/lines", "", "on", 1)
+      act("iop/ashift", "focus", "on", 1)
+      dt.print("Guided: drag along two or more edges that should be straight,\nthen press Guided again")
+      return
+    end
+    if fit("activate", "both", "vertical", "horizontal") then dt.print("Upright: Guided") end
+    finish()
+  end
 end
 
 local upright_row do
@@ -1170,22 +1213,10 @@ local upright_row do
       upright_btn("Level", "level horizontal lines", function() run_upright("level") end),
       upright_btn("Vertical", "fix vertical perspective", function() run_upright("vertical") end),
       upright_btn("Full", "fix vertical and horizontal perspective", function() run_upright("full") end),
-      upright_btn("Guided", "draw guide lines on the photo  (Shift+G)", toggle_guided),
+      upright_btn("Guided", "drag along edges that should be straight, then press this again  (Shift+G)", toggle_guided),
     }
   }
 end
-
-constrain_crop = dt.new_widget("check_button"){
-  label = "Constrain crop",
-  value = false,
-  tooltip = "automatically crop away black edges after perspective correction",
-  clicked_callback = turns.callback(function(self)
-    if constrain_syncing or not in_darkroom() then return end
-    act("iop/ashift/automatic cropping", "selection", "first", 1)
-    if self.value then act("iop/ashift/automatic cropping", "selection", "next", 1) end
-    request_sync()
-  end),
-}
 
 local curve = add_section("curve", "curve", TONE)
 local mixer = add_section("mixer", "color mixer", hsl_controls, hsl_combo)
@@ -1203,8 +1234,8 @@ sections = {
   add_section("effects", "effects", effects),
   add_section("detail", "detail", DETAIL),
   add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "enable profile corrections" })),
-  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal", "aspect" }),
-              upright_row, nil, constrain_crop),
+  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal", "aspect", "constrain crop" }),
+              upright_row),
   add_section("calibration", "calibration", CALIB),
 }
 
@@ -2092,11 +2123,17 @@ local function on_image_loaded(event, clean, image)
   end)
   tm_warn_pending = true
   forget_captured()
+  mark_stale(top_controls)
   for _, sec in ipairs(sections) do mark_stale(sec.controls) end
   request_sync()
 end
 
 local function on_history_changed(event, image)
+  request_sync()
+end
+
+local function on_photo_drawn()
+  pipe_runs = pipe_runs + 1
   request_sync()
 end
 
@@ -2159,7 +2196,7 @@ local function start()
   dt.register_event(MODULE, "darkroom-image-history-changed", on_history_changed)
   -- "history-changed" only fires when leaving an image; the preview pipe finishes
   -- after every edit (darktable sliders, ctrl+z, styles), so follow that too
-  dt.register_event(MODULE, "pixelpipe-processing-complete", on_history_changed)
+  dt.register_event(MODULE, "pixelpipe-processing-complete", on_photo_drawn)
   p3.start()
   turns.dispatch(register_shortcuts)
   turns.dispatch(poll_loop)
@@ -2196,7 +2233,7 @@ script_data.panel = { sections = sections, set_open = set_open, auto = auto, mea
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
                       crop = crop_ui,
-                      upright = run_upright, guided = toggle_guided, constrain_crop = constrain_crop,
+                      upright = run_upright, guided = toggle_guided,
                       p3 = p3.api,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,
                       press_tool = press_tool, press_more = press_more, show_sliders = show_sliders, toggle_panel = toggle_panel,

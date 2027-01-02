@@ -99,7 +99,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Defringe | No | Step 6 |  |
 | Geometry: Rotate, Vertical, Horizontal | Yes | – |  |
 | Upright: Level, Vertical, Full | Yes, in Geometry | – |  |
-| Upright: Guided | Yes (Shift+G) | – | You draw the lines on the photo |
+| Upright: Guided | Yes (Shift+G) | – | You draw lines on the photo, then press it again |
 | Geometry: Aspect | Yes, with Constrain crop | – |  |
 | Geometry: Distortion, Projection, Scale, Offset | No | Not planned | Only Scale has a counterpart in darktable |
 | Color Calibration | Yes, folded at the bottom | – |  |

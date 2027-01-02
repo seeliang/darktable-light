@@ -118,7 +118,7 @@ function parts.tools()
   check("Guided toggles structure lines", lines_on and dt.gui.action("iop/ashift/structure/lines", 1, "", "", "") == 0)
   C["geometry.aspect"].widget.value = 30 wait(1200)
   check("Aspect adjusts ashift aspect", dt.gui.action("iop/ashift/aspect adjust", 1, "value", "set", "") > 1.05)
-  P.constrain_crop.value = true wait(600)
+  C["geometry.constrain crop"].widget.value = true wait(600)
   check("Constrain crop turns on automatic cropping", dt.gui.action("iop/ashift/automatic cropping", 1, "selection", "", "") ~= -1)
   dt.gui.action("iop/ashift", 1, "reset", "", 1) wait(400)
 

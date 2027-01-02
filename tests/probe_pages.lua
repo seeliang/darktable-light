@@ -97,4 +97,56 @@ function parts.versions()
   open("lake-2") check("the next photo has one version", count() == 1 and P.view() == 7, count())
 end
 
+-- Upright, Guided and Constrain crop, on a house that leans
+function parts.geometry()
+  local turns = require "lightroom/lib/turns"
+  local function values()
+    local t = {}
+    for i, n in ipairs({ "rotation", "lens shift (vertical)", "lens shift (horizontal)" }) do t[i] = get("ashift/" .. n) end
+    return t, string.format("%.2f %.3f %.3f", table.unpack(t))
+  end
+  local function on(module) return dt.gui.action("iop/" .. module, 1, "enable", "", "") == 1 end
+  local function cropping() return dt.gui.action("iop/ashift/automatic cropping", 1, "selection", "", "") ~= -1 end
+  open("house-1")
+  local G, constrain
+  for _, s in ipairs(P.sections) do if s.name == "geometry" then G = s end end
+  for _, c in ipairs(G.controls) do if c.label == "constrain crop" then constrain = c end end
+  P.set_open(G, true) wait(900)
+  P.upright("full")
+  local v, text = values() check("Upright Full straightens the house", math.abs(v[1]) > 1 and math.abs(v[2]) > 0.1, text)
+  wait(1500) shot("upright-full")
+  P.upright("level")
+  v, text = values() check("Level after it only turns the photo", math.abs(v[1]) > 1 and v[2] == 0 and v[3] == 0, text)
+  wait(1500)
+  P.upright("vertical")
+  v, text = values() check("and Vertical after that", math.abs(v[2]) > 0.1 and v[3] == 0, text)
+  wait(1500)
+
+  constrain.widget.value = true wait(1200)
+  check("Constrain crop", cropping())
+  local b = open("house-2") wait(1500)
+  check("doesn't carry over to the next photo", not on("ashift") and not b.is_altered and not constrain.widget.value, tostring(b.is_altered))
+  open("house-1") wait(600)
+  check("and is still on in the first", cropping() and constrain.widget.value)
+  constrain.widget.value = false wait(1200)
+  check("until you switch it off", not cropping())
+
+  dt.gui.action("iop/ashift", 1, "reset", "", 1) wait(2000)
+  P.guided() wait(1500)
+  T.tap("line1", 545, 253, 436, 680) wait(600)
+  T.tap("line2", 1171, 297, 1220, 734) wait(600) shot("guided")
+  P.guided()
+  v, text = values() check("Guided straightens along the two lines you drew", math.abs(v[2]) > 0.05, text)
+  wait(1500) shot("guided-done")
+
+  open("house-3")
+  dt.control.dispatch(function() turns.job(P.upright, "full") end)
+  wait(150) photos.show(b) wait(6000)
+  check("Upright doesn't touch the photo you go to meanwhile", photos.open().id == b.id and not on("ashift") and not b.is_altered, tostring(b.is_altered))
+  P.top_controls[1].widget.value = true wait(1500)
+  check("Black & white", on("monochrome"))
+  local c = open("lake-3") wait(1500)
+  check("doesn't carry over either", not on("monochrome") and not c.is_altered and not P.top_controls[1].widget.value)
+end
+
 T.run(parts)
