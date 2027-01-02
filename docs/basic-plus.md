@@ -30,7 +30,7 @@ Edit view, **right column**, under the histogram.
 
 The icons at the right edge work like Lightroom's. Each shows its name and key when you point at it.
 
-- **Edit** shows the sliders. **Crop** and **Remove** open darktable's own tool in their place. *Done*, or the icon again, brings the sliders back.
+- **Edit** shows the sliders. **Crop** and **Remove** have their own pages in the same place. *Done*, or the icon again, brings the sliders back.
 - **Info**: title, caption and copyright, which are saved a second after you stop typing, and how the photo was taken.
 - **Keywords**: Enter adds what you typed, with a comma between several. A click takes one off. *All keywords…* opens darktable's own panel in the left column.
 - **History** opens and closes darktable's panel, at the top of the left column. A plugin can't move it to the right.
@@ -39,6 +39,13 @@ The icons at the right edge work like Lightroom's. Each shows its name and key w
 - **Curve > Graph** opens darktable's tone curve below the page: click on the line and drag it. It comes on top of the four Curve sliders. In a small window only its upper half fits: turn the mouse wheel over the title, or hide the photos below with **/**.
 - **Curve > On the photo** and **Color Mixer > On the photo**: point at the photo and turn the mouse wheel. The tone or the color under the mouse gets lighter or darker, or changes its hue, saturation or brightness. Lightroom drags up and down instead.
 - **Color Mixer > Point Color** starts a mask with a color range. Drag a small box over the color, then use the mask's sliders.
+
+**Remove** (H) takes things out of the photo by covering them with another part of it:
+
+- **Heal** fits that part to the colors around the spot, **Clone** copies it exactly.
+- **Brush** is ready at once: paint over what should go. With **Circle**, click on it. Both go on until you right-click. `[`, `]` or the mouse wheel change the size, Shift + wheel the soft edge.
+- darktable copies from right beside the spot. If that leaves a trace, press **Edit spots** and drag the second outline to a better place; Lightroom finds one by itself. There a click on a spot also lets you change its **Opacity**, and a right-click deletes it. If *Opacity* stays gray after the first click, click beside the spot and on it again.
+- The photo itself stays as it is, and **Reset** deletes all spots.
 
 **Masking** replaces the sliders with a Masks panel, like Lightroom:
 

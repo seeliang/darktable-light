@@ -4,6 +4,8 @@
 #                                      over it, such as a photo in Compare. darktable looks at
 #                                      the real mouse then, so its window moves there, in front
 #                                      of the others, and back
+#   tap.ps1 PROCESS_ID rest X Y        the same, but the mouse rests there before the click. For a
+#                                      spot or a mask's outline: it's chosen while the mouse moves
 #   tap.ps1 PROCESS_ID wheel X Y N     turn the mouse wheel over X,Y: N steps up, or down if it's negative.
 #                                      The window moves under the mouse, as with "on"
 #   tap.ps1 PROCESS_ID key CODE [N]    press a key N times (Windows key code, e.g. 0x7B = F12)
@@ -33,18 +35,18 @@ if($x -eq 'keys'){ foreach($one in $y -split ','){ $code,$ms=$one -split ':' | F
     [M]::PostMessage($h,0x101,[IntPtr]$code,[IntPtr](0xC0000001L -bor ($scan -shl 16)))|Out-Null; Start-Sleep -Milliseconds $ms }
   exit }
 function At($x,$y){ [IntPtr](($y -shl 16) -bor $x) }
-if($x -eq 'on' -or $x -eq 'wheel'){ $wheel=$x -eq 'wheel'; $x=[int]$y; $y=[int]$x2
+if($x -in 'on','rest','wheel'){ $wheel=$x -eq 'wheel'; $rest=$x -eq 'rest'; $x=[int]$y; $y=[int]$x2
   $r=New-Object M+R; $c=New-Object M+P; $p=New-Object M+P; $p.X=$x; $p.Y=$y
   [M]::GetWindowRect($h,[ref]$r)|Out-Null; [M]::ClientToScreen($h,[ref]$p)|Out-Null; [M]::GetCursorPos([ref]$c)|Out-Null
   [M]::SetWindowPos($h,[IntPtr](-1),$r.L+$c.X-$p.X,$r.T+$c.Y-$p.Y,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 300
   foreach($i in 1..3){ [M]::Send($h,(At $x $y),@(0x2A3,0x200)); Start-Sleep -Milliseconds 80 }      # leave, enter: lets go of the last click
   if($wheel){ $n=[int]$y2; $turn=[IntPtr]([long]([math]::Sign($n)*120) -shl 16)
     foreach($i in 1..[math]::Abs($n)){ [M]::PostMessage($h,0x20A,$turn,(At $c.X $c.Y))|Out-Null; Start-Sleep -Milliseconds 400 } }
+  elseif($rest){ foreach($m in 0x200,0x200,0x201,0x202){ [M]::Send($h,(At $x $y),@($m)); Start-Sleep -Milliseconds 150 } }
   else { [M]::Send($h,(At $x $y),@(0x2A3,0x200,0x201,0x202)); Start-Sleep -Milliseconds 300 }
   [M]::SetWindowPos($h,[IntPtr](-2),$r.L,$r.T,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 200; exit }
 $x=[int]$x; $y=[int]$y
 if($x2){ $x2=[int]$x2; $y2=[int]$y2 } else { $x2=$x; $y2=$y }
-# the mouse arrives first: a mask's shape under it only counts once it has moved there
-foreach($m in @(@(0x200,0,4),@(0x200,0,0),@(0x201,1,0))){ [M]::PostMessage($h,$m[0],[IntPtr]$m[1],(At ($x-$m[2]) $y))|Out-Null; Start-Sleep -Milliseconds 120 }
+foreach($m in @(@(0x200,0),@(0x200,0),@(0x201,1))){ [M]::PostMessage($h,$m[0],[IntPtr]$m[1],(At $x $y))|Out-Null; Start-Sleep -Milliseconds 120 }
 if($x2 -ne $x -or $y2 -ne $y){ foreach($i in 1..12){ [M]::PostMessage($h,0x200,[IntPtr]1,(At ([int]($x+($x2-$x)*$i/12)) ([int]($y+($y2-$y)*$i/12))))|Out-Null; Start-Sleep -Milliseconds 40 } }
 [M]::PostMessage($h,0x202,[IntPtr]0,(At $x2 $y2))|Out-Null; Start-Sleep -Milliseconds 120

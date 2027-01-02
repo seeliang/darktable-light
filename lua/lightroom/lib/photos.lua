@@ -5,6 +5,7 @@
                    open one in Edit and Detail, the one you clicked in Compare
     open()         the photo that is open in Edit, or nil
     show(photo)    opens another photo in Edit. Does nothing if Edit is closed by then
+    leaving()      set by the Edit panel: called before another photo or view opens from here
 
   Nothing else can happen in the window while its thread answers. That matters:
   - When Edit has just been closed, display_image() answers with a photo number 0. Asking that
@@ -48,7 +49,10 @@ function M.open()
   return in_edit(function() return dt.gui.views.darkroom.display_image() end)
 end
 
+M.leaving = function() end
+
 function M.show(photo)
+  M.leaving()
   in_edit(function() return dt.gui.views.darkroom.display_image(photo) end)
 end
 

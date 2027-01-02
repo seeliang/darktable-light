@@ -154,6 +154,7 @@ function M.closing()
 end
 
 function M.view(new)
+  if new then photos.leaving() end
   M.closing()
   if new then return dt.gui.current_view(new) end
   return dt.gui.current_view()

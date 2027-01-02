@@ -113,8 +113,8 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 
 | Lightroom | darktable | Status | Notes |
 |---|---|---|---|
-| Spot removal: Heal / Clone | retouch (heal, clone, fill, blur) | yes | `Q` |
-| Content-aware Remove, Generative Remove | none | missing | A free AI model removed an object inside darktable in a test. Planned as the last step of the [roadmap](lightroom-roadmap.md) |
+| Spot removal: Heal / Clone | our Remove page, which drives retouch | yes | `H` |
+| Content-aware Remove, Generative Remove | none | missing | A free AI model removed an object inside darktable in a test. [What is missing](lightroom-roadmap.md) |
 | Red Eye / Pet Eye | none | missing | No red-eye module in 5.8. Use retouch *fill* |
 
 ## Workflow tools

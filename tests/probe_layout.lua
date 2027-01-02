@@ -76,7 +76,9 @@ function parts.tools()
     P.press_tool(tool) wait()
     local others = 0
     for other in pairs(MODULE) do if other ~= tool then others = others + shown(other) end end
-    if tool == "crop" then
+    if tool == "remove" then
+      check("remove opens its own page and focuses retouch", P.view() == 11 and shown("remove") == 0 and others == 0 and dt.gui.action("iop/retouch", 1, "focus", "", "") == 1, P.view())
+    elseif tool == "crop" then
       check("crop opens its own page and focuses crop", P.view() == 5 and shown("crop") == 0 and others == 0 and dt.gui.action("iop/crop", 1, "focus", "", "") == 1, P.view())
     else
       check(tool .. " takes over the column", shown(tool) == 1 and others == 0 and P.view() == 3, shown(tool) .. " " .. others .. " " .. P.view())

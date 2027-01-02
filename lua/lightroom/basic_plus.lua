@@ -8,7 +8,7 @@
   page at a time beside them.
     edit           the sliders below
     versions       darktable's panel in the left column; also keywords, info, history
-    crop, remove   the page names the tool, and darktable's own module opens below it
+    crop, remove   own pages (lib/crop.lua, lib/remove.lua); darktable's own module does the work
     masking        a page of its own
     "..."          show all darktable panels, preferences, reset and a few switches
 
@@ -613,6 +613,7 @@ end
 
 local tool_open                -- the page or tool that is open, one of TOOLS
 local crop_ui                  -- the Crop page
+local remove_ui                -- the Remove page
 local p3                       -- the pages of lib/presets.lua
 
 local function sync_open()
@@ -693,6 +694,7 @@ end
 local function poll_once()
   if mask.on and not syncing then mask.poll() end
   if tool_open and tool_open.name == "crop" then crop_ui.poll() end
+  if tool_open and tool_open.name == "remove" and not tool_open.opening then remove_ui.poll() end
   if tool_open and tool_open.name == "favorites" then p3.poll_favorites() end
   for _, s in ipairs(sections) do
     if s.open then
@@ -1315,7 +1317,7 @@ local auto_button = dt.new_widget("button"){
 
 local TOOLS = {
   { name = "crop", module = "crop", custom_page = 5 },
-  { name = "remove", module = "retouch", hint = "Pick a shape below, then click\nor draw on what should go." },
+  { name = "remove", module = "retouch", custom_page = 11 },
   { name = "masking", module = "colorbalancergb", mask = true },
   { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below.", slider = true },
   { name = "curve", module = "tonecurve", hint = "Click on the line and drag it.\nRight-click takes a point away.", slider = true },
@@ -1779,9 +1781,11 @@ local function show_tool(t, on)
   end
   local inst = FIRST
   if t.custom_page then
-    if on then crop_ui.opened() end
+    if on and t.name == "crop" then crop_ui.opened() end
+    if not on and t.name == "remove" then remove_ui.closed() end
     dt.gui.action("iop/" .. t.module, inst, "show", "off", 1)
     dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
+    if on and t.name == "remove" then remove_ui.opened() end
     if on then request_sync() end
     return
   end
@@ -1827,6 +1831,10 @@ local function show_sliders()
   more_open = false
   close_tool(true)
   show_page()
+end
+
+photos.leaving = function()    -- while the photo can still be changed
+  if tool_open and tool_open.name == "remove" then show_sliders() end
 end
 
 local function tool(name)
@@ -1967,6 +1975,11 @@ crop_ui = require("lightroom/lib/crop")({
   pictures = function() return pipe_runs end,
 })
 
+remove_ui = require("lightroom/lib/remove")({
+  in_darkroom = in_darkroom, make_slider = make_slider, button = mask_button, show_sliders = show_sliders,
+  open = function() return tool_open ~= nil and tool_open.name == "remove" end,
+})
+
 do
   local all_controls = {}
   for _, tbl in ipairs(FIXED_TABLES) do
@@ -1987,6 +2000,7 @@ ui.whole_stack = dt.new_widget("stack"){
   h_size_fixed = false, v_size_fixed = false,
   empty_box(), ui.whole, ui.tool_page, ui.more_page, crop_ui.page,
   p3.presets_page, p3.versions_page, p3.favorites_page, ui.info.info_page, ui.info.keywords_page,
+  remove_ui.page,
 }
 
 local strip = {
@@ -2200,7 +2214,7 @@ end
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
-                      crop = crop_ui, info = ui.info,
+                      crop = crop_ui, remove = remove_ui, info = ui.info,
                       upright = run_upright, guided = toggle_guided,
                       p3 = p3.api,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,

@@ -61,12 +61,8 @@ function parts.strip()
   P.toggle_bw() wait(2000)
   check("B&W shortcut turns it off", not bw_on() and not bw.value)
   for name, module in pairs({ crop = "crop", remove = "retouch" }) do
-    P.press_tool(name) wait(900)
-    if name == "crop" then
-      check("crop opens its page and focuses crop", P.view() == 5 and icons() == "crop" and ask("iop/crop", "focus") == 1, icons())
-    else
-      check(name .. " opens its page and its module", P.view() == 3 and icons() == name and shown(module), icons())
-    end
+    P.press_tool(name) wait(1200)
+    check(name .. " opens its page and focuses " .. module, P.view() == (name == "crop" and 5 or 11) and icons() == name and ask("iop/" .. module, "focus") == 1, icons())
     P.press_tool(name) wait(700)
     check(name .. " again: the sliders", P.view() == 2 and icons() == "edit" and not shown(module), icons())
   end

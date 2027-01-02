@@ -90,6 +90,34 @@ function parts.onphoto()
   P.show_sliders()
 end
 
+-- Heal and Clone
+function parts.remove()
+  open("house-1")
+  local R = P.remove
+  P.press_tool("remove") wait(1500)
+  check("Remove opens its own page with the brush ready", P.view() == 11 and lit(S.remove) and R.shape() == "brush", P.view()) shot("remove")
+  P.show_sliders() wait(800) check("only looking doesn't touch the photo", not on("retouch") and not T.photo("house-1").is_altered)
+  exposure(0.5) wait(1500) P.press_tool("remove") wait(1500) R.choose("clone") wait(600) R.choose("heal") wait(600)
+  require("lightroom/lib/window").open("grid") wait(1500) T.edit("house-2") T.edit("house-1") wait(1000)
+  check("nor does leaving Edit, and what was changed before stays", not on("retouch") and near(exposure(), 0.5, 0.01), exposure())
+  P.press_tool("remove") wait(1500) exposure(1) wait(1200) P.show_sliders() wait(1500)
+  check("a change made meanwhile stays too", not on("retouch") and near(exposure(), 1, 0.01), exposure())
+  P.press_tool("remove") wait(1500)
+  R.draw("circle") wait(500) for _ = 1, 3 do R.size("increase brush size") end wait(300)
+  T.tap("one", 700, 320) wait(2000) T.tap("two", 900, 330) wait(2000) shot("circles")
+  check("one spot after the other", on("retouch") and R.shape() == "circle")
+  R.choose("clone") wait(500) check("Clone keeps the circle", R.shape() == "circle")
+  T.tap("three", 760, 560) wait(2000)
+  R.spots() wait(1000) check("Edit spots shows them", R.shape() == nil) shot("spots")
+  T.tap("pick", "rest", 760, 560) T.tap("beside", "rest", 1000, 700) T.tap("again", "rest", 760, 560) wait(1000)
+  local v = R.opacity() check("the opacity of a spot", v == v and R.slider.widget.sensitive, v)
+  R.slider.widget.value = 40 wait(1500) check("can be changed", math.abs(R.opacity() - 0.4) < 0.01, R.opacity()) shot("opacity")
+  P.press_tool("remove") wait(1500) check("closed: no outlines, and the spots stay", P.view() == 2 and on("retouch") and R.shape() == nil) shot("removed")
+  P.press_tool("remove") wait(1500) R.reset() wait(1500) check("Reset deletes them, and the brush is ready again", R.shape() == "brush") shot("reset")
+  P.press_tool("crop") wait(1500) check("another tool takes over", P.view() == 5 and R.shape() == nil) shot("crop")
+  P.show_sliders()
+end
+
 -- Favorites and Presets
 function parts.pages()
   open("lake-1")
