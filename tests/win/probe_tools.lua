@@ -29,6 +29,11 @@ function M.tap(name, ...) ask("tap", name, table.concat({ ... }, " ")) end      
 
 function M.act(path, element, effect) return dt.gui.action(path, 0, element or "", effect or "", 1) end
 function M.ask(path, element) return dt.gui.action(path, 0, element or "", "", "") end
+-- undo lets the window handle other events before it's done, so nothing else may run (turns.lua)
+function M.undo(redo)
+  local view = dt.gui.current_view().id
+  require("lightroom/lib/turns").alone(function() M.act("views/" .. view .. (redo and "/redo" or "/undo")) end)
+end
 function M.setting(key, type) return dt.preferences.read("darktable", key, type or "bool") end
 function M.photo(name) for _, i in ipairs(dt.database) do if i.filename:find(name, 1, true) then return i end end end
 function M.edit(name)                            -- opens a photo in Edit

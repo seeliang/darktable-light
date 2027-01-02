@@ -167,7 +167,10 @@ function M.dispatch(f, ...)
   end, ...)
 end
 
-function M.callback(f) return function(...) M.dispatch(f, ...) end end
+-- with first, f gets that and not the widget
+function M.callback(f, first)
+  return function(...) if first ~= nil then M.dispatch(f, first) else M.dispatch(f, ...) end end
+end
 
 dt.register_event("lightroom_turns", "darkroom-image-loaded", function(_, _, photo)
   loaded = photo and photo.id

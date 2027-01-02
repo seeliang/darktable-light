@@ -91,7 +91,8 @@ After that it appears in the script manager under the folder **lightroom**, wher
 ## Using it
 
 - **Folding:** click a section header (▸/▾), or press Ctrl+1 to Ctrl+5 and Ctrl+7. With "…" > *One section at a time* ticked, opening a section folds the others, like Lightroom's Single-Panel Mode. The open sections are remembered.
-- **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
+- **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Right-click to type a value.
+- **Reset, as in Lightroom:** point at a slider's name and it lights up with an arrow; a click sets the slider back. Point at a section's name, and a click on the arrow at its right end sets back the whole section, with the sections inside it. Ctrl+Z undoes it. It also works for masks, Crop, Remove and Favorites.
 - **auto:** measures the photo and sets the Light and Color sliders: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Vibrance and Saturation. No AI and no internet. About 3 seconds.
   - A plugin can't read pixels, so it exports a 240-pixel copy to the temporary folder, reads its brightness and saturation and deletes it. It does this 2 to 5 times, because it checks the effect of each step.
   - Exposure moves the middle of the photo 70% of the way to a normal brightness, so a night photo stays dark. Highlights go down only near white; Shadows go up only near black. Vibrance and Saturation are gentle (and skipped in B&W).

@@ -92,7 +92,7 @@ function parts.strip()
   P.toggle_panel("keywords") wait(500) check("All keywords opens darktable's panel", fold("tagging"))
   P.toggle_panel("history") wait(500) check("History opens its panel, and is the only one", fold("history") and not fold("tagging") and icons() == "edit history", icons())
   P.toggle_panel("history") wait(500) check("the icon again closes it", icons() == "edit" and not fold("history"), icons())
-  act("views/darkroom/undo") wait(1200)
+  T.undo() wait(1200)
   check("undo still works after the panels", not near(exposure(), 2), exposure())
 
   act("global/panels/left") wait(300)
@@ -124,7 +124,7 @@ function parts.bar()
   local function stars() local n = 0 for _, s in ipairs(B.stars) do if lit(s) then n = n + 1 end end return n end
   local function ratings() local t = {} for _, n in ipairs({ "house-1", "house-2", "house-3", "lake-1" }) do t[#t + 1] = T.photo(n).rating end return table.concat(t, " ") end
   local function labels(p) local t = "" for _, c in ipairs({ "red", "yellow", "green", "blue", "purple" }) do if p[c] then t = t .. c:sub(1, 1) end end return t end
-  local function undo() act("views/" .. dt.gui.current_view().id .. "/undo") wait(900) end
+  local function undo() T.undo() wait(900) end
   local h1, l1, l2 = T.photo("house-1"), T.photo("lake-1"), T.photo("lake-2")
   check("the grid button is highlighted", lit(b.grid) and not lit(b.compare) and not lit(b.detail))
   select("house-1", "house-2", "house-3") B.rate(4) wait(800)
@@ -239,7 +239,7 @@ function parts.window()
   T.edit("lake-1") check("also in Edit", darktable())
   layout.toggle() wait(600) check("there too", lightroom())
   exposure(1) wait(1000) layout.toggle() wait(500) layout.toggle() wait(500)
-  act("views/darkroom/undo") wait(1000) check("undo works after the switch", near(exposure(), 0) or exposure() < 1, exposure())
+  T.undo() wait(1000) check("undo works after the switch", near(exposure(), 0) or exposure() < 1, exposure())
 end
 
 -- darktable's bars when a part of ours is missing (BREAK=name or -name), or is switched off

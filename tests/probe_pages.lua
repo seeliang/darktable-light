@@ -46,7 +46,7 @@ function parts.extras()
   check("its size alone changes nothing", near(get("bloom/strength"), 0) and near(get("bloom/size"), 60, 0.01) and c.glow.widget.value == 0, get("bloom/strength"))
   c.glow.widget.value = 50 wait(1500) shot("glow")
   check("Glow", near(get("bloom/strength"), 25, 0.01) and near(get("bloom/threshold"), 75, 0.01) and on("bloom"), get("bloom/strength"))
-  act("views/darkroom/undo") act("views/darkroom/undo") wait(1500)
+  T.undo() T.undo() wait(1500)
   check("undo takes it back", c.glow.widget.value == 0, c.glow.widget.value)
   c = section("optics")
   check("no Defringe at first", c.defringe.widget.value == 0 and not on("cacorrectrgb"))
@@ -124,7 +124,7 @@ function parts.pages()
   page("favorites") shot("favorites")
   check("Favorites opens its page", P.view() == 8 and lit(S.favorites))
   local fav, shown = {}, {}
-  for _, c in ipairs(P.p3.fav_controls) do fav[c.label] = c if c.widget.visible then shown[#shown + 1] = c.label end end
+  for _, c in ipairs(P.p3.fav_controls) do fav[c.label] = c if c.line.visible then shown[#shown + 1] = c.label end end
   check("with seven sliders at first", #shown == 7, table.concat(shown, ", "))
   local before = exposure()
   fav.exposure.widget.value = 1 wait(1500)
@@ -133,9 +133,9 @@ function parts.pages()
   check("and follows darktable", near(fav.exposure.widget.value, 2, 0.02), fav.exposure.widget.value)
   P.p3.toggle_fav("clarity") wait(300)
   local saved = dt.preferences.read("lightroom_basic_plus", "favorites", "string")
-  check("another slider can be added", fav.clarity.widget.visible and saved:find("clarity", 1, true), saved)
+  check("another slider can be added", fav.clarity.line.visible and saved:find("clarity", 1, true), saved)
   P.p3.toggle_fav("clarity") wait(300)
-  check("and removed", not fav.clarity.widget.visible)
+  check("and removed", not fav.clarity.line.visible)
   open("lake-2") page("favorites")
   check("the next photo shows its own values", near(fav.exposure.widget.value, 0, 0.02) and near(exposure(), before), fav.exposure.widget.value)
 
@@ -143,7 +143,7 @@ function parts.pages()
   page("crop")
   P.crop.straighten.widget.value = 2 wait(1500)
   check("Straighten on the Crop page turns the photo", near(get("ashift/rotation"), -2, 0.01), get("ashift/rotation"))
-  act("views/darkroom/undo") wait(1500)
+  T.undo() wait(1500)
   check("and follows darktable", near(P.crop.straighten.widget.value, 0, 0.01), P.crop.straighten.widget.value)
 
   exposure(1.5) wait(1000)
@@ -369,6 +369,51 @@ function parts.editor()
   T.library() wait(7000) check("until Edit is closed", T.photo("lake-2-Edit").id ~= new.id) shot("second-save")
   dt.gui.selection({ photo }) wait(300) B.hdr() wait(1000)
   check("HDR merge asks for several photos", #dt.database == 10, #dt.database)
+end
+
+-- the arrow that shows up under the mouse: on a slider's name, and at the end of a section's
+function parts.reset()
+  open("lake-1")
+  local c, by_name = {}, {}
+  for _, s in ipairs(P.sections) do by_name[s.name] = s for _, one in ipairs(s.controls) do c[s.name .. " " .. one.label] = one end end
+  local function value(name) return c[name].widget.value end
+  local function set(name, v) c[name].widget.value = v wait(700) end
+  for _, name in ipairs({ "light", "color" }) do if not by_name[name].open then P.set_open(by_name[name], true) end end
+  wait(900) check("Curve is folded", not by_name.curve.open)
+  set("light exposure", 1.2) set("light contrast", 30) set("color tint", 40) set("color vibrance", 30) shot("edited")
+  local function hover(name, x, y) T.tap(name, "hover", x, y) wait(500) shot(name) T.tap(name .. "-back", "back") wait(300) end
+  hover("on-name", 1341, 312) T.tap("name", "on", 1341, 312) wait(1200)
+  check("a click on a slider's name sets it back", near(value("light exposure"), 0) and near(exposure(), 0, 0.01), exposure())
+  check("and only that one", near(value("light contrast"), 30, 0.1) and near(value("color tint"), 40, 0.1), value("light contrast"))
+  T.tap("drag", "pull", 1480, 325, 80) wait(1200) check("the slider itself still works", value("light exposure") > 0.3, value("light exposure"))
+  hover("on-heading", 1500, 283) check("the section stays open", by_name.light.open)
+  hover("on-icon", 1634, 283) T.tap("icon", "on", 1634, 283) wait(1500) shot("light-reset")
+  check("the arrow beside Light sets all of it back", near(value("light exposure"), 0) and near(value("light contrast"), 0) and near(get("colorbalancergb/contrast"), 0), value("light contrast"))
+  check("and doesn't fold it, or touch Color", by_name.light.open and near(value("color tint"), 40, 0.1) and near(value("color vibrance"), 30, 0.1), value("color tint"))
+  local steps = 0
+  repeat T.undo() wait(900) steps = steps + 1 until near(value("light contrast"), 30, 0.1) or steps == 6
+  check("undo brings it back", near(value("light contrast"), 30, 0.1), steps .. " steps") check("in one step", steps == 1, steps)
+
+  local colors, start, other = { ["colorequal/saturation/red"] = 40, ["colorequal/hue/blue"] = 20, ["colorbalancergb/lift/chroma"] = 0.1 }, {}, 0
+  act("iop/colorequal", "enable", "on") wait(600)
+  for path, v in pairs(colors) do start[path] = get(path) dt.gui.action("iop/" .. path, 1, "value", "set", v) end
+  wait(1500) for path in pairs(colors) do if not near(get(path), start[path]) then other = other + 1 end end
+  check("colors of the mixer and grading are changed", other == 3, other)
+  P.resets.section(by_name.color) wait(1500) shot("color-reset")
+  for path in pairs(colors) do check("Color takes the mixer and grading along: " .. path, near(get(path), start[path], 0.01), start[path] .. " > " .. get(path)) end
+  check("its own sliders too", near(value("color vibrance"), 0) and near(value("color tint"), 0, 0.6), value("color tint"))
+  check("and leaves Light alone", near(value("light contrast"), 30, 0.1), value("light contrast"))
+
+  act("iop/ashift/rotation", "value", "set", 3) wait(900)
+  P.resets.section(by_name.geometry) wait(1200) check("Geometry", near(get("ashift/rotation"), 0) and not on("ashift"), get("ashift/rotation"))
+  act("iop/tonecurve", "enable", "on", 1) wait(900) P.resets.section(by_name.light) wait(1200) check("a curve drawn in the graph goes with Light", not on("tonecurve"))
+
+  page("crop") P.crop.straighten.widget.value = 4 wait(1200) local turned = get("ashift/rotation")
+  P.resets.slider(P.crop.straighten) wait(1200) check("Straighten has it too", not near(turned, 0) and near(get("ashift/rotation"), 0, 0.01), turned) shot("crop")
+  P.show_sliders() wait(600) page("masking") P.new_mask(P.mask.draw, "ellipse") wait(900) T.tap("oval", 700, 400) wait(1500)
+  P.mask.controls[1].widget.value = 2 P.mask.amount.widget.value = 50 wait(1200) shot("mask")
+  P.resets.slider(P.mask.controls[1]) P.resets.slider(P.mask.amount) wait(1200)
+  check("and a mask's sliders", near(P.mask.controls[1].widget.value, 0) and near(P.mask.amount.widget.value, 100), P.mask.amount.widget.value)
 end
 
 -- Info and Keywords

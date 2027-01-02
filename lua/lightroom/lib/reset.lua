@@ -1,0 +1,132 @@
+--[[
+  reset: sets one slider or a whole section back, and makes the buttons for it.
+
+  Like in Lightroom, they only show up while the mouse is over a name:
+    a slider's name      an arrow; a click sets the slider back
+    a section's name     an arrow at its right end; a click sets the whole section back
+
+  darktable doesn't tell a plugin where the mouse is, and its sliders can't get another button. So
+  an invisible button lies over the slider's name, and the style file lights it up
+  (config/hide-darktable.css, #lr_name and #lr_hover). Without the style file there are none.
+
+  Not a plugin: darktable's script manager leaves files in a folder named lib alone.
+]]
+
+local dt = require "darktable"
+local turns = require "lightroom/lib/turns"
+local icon = require "lightroom/lib/icon"
+
+local function has_style()
+  local f = io.open(dt.configuration.config_dir .. "/user.css", "rb")
+  if not f then return true end                -- Lua can't open every folder on Windows
+  local text = f:read("a")
+  f:close()
+  return text:find("#lr_name", 1, true) ~= nil
+end
+
+local function box(name, orientation, ...)
+  local b = dt.new_widget("box"){ orientation = orientation, ... }
+  if name then b.name = name end
+  return b
+end
+
+-- panel = what it needs from basic_plus.lua
+return function(panel)
+  local R = {}
+  local act, module_on, cap = panel.act, panel.module_on, panel.cap
+  local styled = has_style()
+
+  -- darktable's own start value is the neutral one: as shot, for the white balance
+  local function darktables(c) return c.paths and (c.kind == "native" or c.as_shot or c.no_reset) end
+
+  local function back(path)
+    if panel.at_default(path) then return 0 end
+    act(path, "value", "reset", 1)
+    return 1
+  end
+
+  function R.slider(c)
+    if not panel.in_darkroom() or c.stale or not c.widget.sensitive then return end
+    if darktables(c) then
+      for _, path in ipairs(c.paths) do back(path) end
+      panel.request_sync()
+    else
+      c.widget.value = c.off_value or 0        -- and from there like a slider you moved
+    end
+  end
+
+  -- what goes on the page for a slider. Two boxes: an appended widget only gets the width it needs
+  function R.named(c)
+    if not styled or c.shape then return c.widget end
+    local name = dt.new_widget("button"){ label = cap(c.label), ellipsize = "none",
+      tooltip = "reset " .. cap(c.label), clicked_callback = turns.callback(R.slider, c) }
+    name.name = "lr_name"
+    local line = box("lr_name_line", "horizontal")
+    line[1] = name
+    return box(nil, "vertical", c.widget, line)
+  end
+
+  -- these sliders to Lightroom's neutral. on = which modules are on, asked for once
+  function R.controls(list, on)
+    local n = 0
+    for _, c in ipairs(list) do
+      if c.module and on[c.module] == nil then on[c.module] = module_on(c.module) end
+      if c.kind == "toggle" or c.no_reset or c.module and not on[c.module] then             -- nothing to do
+      elseif darktables(c) then
+        for _, path in ipairs(c.paths) do n = n + back(path) end
+      else
+        local v, neutral = panel.read_value(c.paths[1]), c.off_value or 0
+        if v == v and math.abs(panel.to_lr(c, v) - neutral) > panel.tol_of(c) then panel.push(c, neutral) n = n + 1 end
+      end
+    end
+    return n
+  end
+
+  -- darktable's sliders { path, module } that share one of ours: the colors, the wheels
+  function R.shared(list, on)
+    local n = 0
+    for _, item in ipairs(list or {}) do
+      if on[item[2]] == nil then on[item[2]] = module_on(item[2]) end
+      if on[item[2]] then n = n + back(item[1]) end
+    end
+    return n
+  end
+
+  local function whole(s, on)
+    for _, c in ipairs(s.controls) do
+      if c.kind == "toggle" and module_on(c.module) and (not c.get or c.get()) then
+        if c.set then c.set(false) else panel.set_module(c.module, false) end
+      end
+    end
+    for _, module in ipairs(s.modules or {}) do            -- it has more than our sliders show
+      if module_on(module) then
+        act("iop/" .. module, "reset", "activate", 1)
+        panel.set_module(module, false)
+      end
+      on[module] = false
+    end
+    R.controls(s.controls, on)
+    R.shared(s.shared, on)
+    for _, sub in ipairs(s.subs) do whole(sub, on) end
+  end
+
+  function R.section(s)
+    if not panel.in_darkroom() then return end
+    whole(s, {})
+    dt.print(cap(s.title) .. " is reset. Ctrl+Z undoes it")
+    panel.changed()
+  end
+
+  function R.heading(s)
+    if not styled then return s.header end
+    s.header.name = "lr_head"
+    s.reset_icon = icon("reset", "Reset", "reset " .. cap(s.title), turns.callback(R.section, s))
+    local row = box(nil, "horizontal", s.header)
+    local icons = box("lr_hover", "horizontal")
+    icons[1] = s.reset_icon.widget
+    row[#row + 1] = icons
+    return row
+  end
+
+  return R
+end

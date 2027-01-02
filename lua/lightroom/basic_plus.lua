@@ -141,7 +141,7 @@ local BASIC = {
   { label = "temp (K)", paths = { "iop/temperature/temperature" }, kind = "native",
     soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50, css_name = "lr_temp" },
   { label = "tint", paths = { "iop/temperature/tint" }, kind = "log2", base = 1.0, k = -1 / 150,
-    soft = { -150, 150 }, css_name = "lr_tint" },
+    soft = { -150, 150 }, css_name = "lr_tint", as_shot = true },
   -- 0 = darktable's starting exposure (+0.7 EV for raws), like Lightroom's 0
   { label = "exposure", paths = { "iop/exposure/exposure" }, kind = "linear",
     base = "capture", fallback = 0.7, not_raw = 0, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
@@ -396,6 +396,7 @@ end
 -- controls
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+local reset                    -- lib/reset.lua: sets sliders back
 local function make_slider(c)
   local soft = c.soft or LR
   local hard = c.hard or soft
@@ -407,10 +408,10 @@ local function make_slider(c)
     digits = c.digits or 0,
     value = c.off_value or 0,
   }
-  if c.css_name then c.widget.name = c.css_name end
+  c.widget.name = c.css_name or "lr_slider"
   c.last = c.widget.value
   c.stale = true            -- not read from darktable yet: never pushed
-  return c.widget
+  return reset.named(c)
 end
 
 -- module switch: a check button has a click callback, so no polling needed. Setting .value from
@@ -672,6 +673,10 @@ local function forget_captured()
   p3.forget_favorites()
 end
 
+reset = require("lightroom/lib/reset")({ act = act, read_value = read_value, at_default = at_default, module_on = module_on,
+  set_module = set_module, in_darkroom = in_darkroom, push = push, to_lr = to_lr, tol_of = tol_of, cap = cap,
+  request_sync = request_sync, changed = function() forget_captured() request_sync() end })
+
 local function mark_stale(controls)
   for _, c in ipairs(controls) do c.stale = true end
 end
@@ -888,45 +893,22 @@ local function auto()
 end
 
 local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS, CALIB }
+-- darktable's neutral values are ours too, on every page and wheel
+local SHARED = { mixer = {}, grading = {} }
+for _, pg in ipairs(HSL_PAGES) do
+  for _, col in ipairs(HSL_COLOURS) do table.insert(SHARED.mixer, { "iop/colorequal/" .. pg.page .. "/" .. col[2], "colorequal" }) end
+end
+for _, r in ipairs(GRADE_RANGES) do
+  for _, w in ipairs({ "hue", "chroma", "luminance" }) do table.insert(SHARED.grading, { CB .. r.sect .. "/" .. w, "colorbalancergb" }) end
+end
 
 -- reset = Lightroom's neutral, not darktable's module default (vignette -50 %,
 -- grain 25 %, dehaze 0.2 and sharpen 0.5 are darktable defaults with a visible effect)
 local function reset_panel()
   if not in_darkroom() then return end
   local on, n = {}, 0
-  local function is_on(module)
-    if not module then return true end
-    if on[module] == nil then on[module] = module_on(module) end
-    return on[module]
-  end
-  for _, tbl in ipairs(FIXED_TABLES) do
-    for _, c in ipairs(tbl) do
-      if c.kind ~= "toggle" and not c.no_reset and is_on(c.module) then
-        if c.kind == "native" then
-          for _, path in ipairs(c.paths) do
-            if not at_default(path) then act(path, "value", "reset", 1); n = n + 1 end
-          end
-        else
-          local neutral = c.off_value or 0
-          local v = read_value(c.paths[1])
-          if not is_nan(v) and math.abs(to_lr(c, v) - neutral) > tol_of(c) then push(c, neutral); n = n + 1 end
-        end
-      end
-    end
-  end
-  -- HSL and colour grading: darktable's defaults are neutral, reset every page / wheel
-  local shared = {}
-  for _, pg in ipairs(HSL_PAGES) do
-    for _, col in ipairs(HSL_COLOURS) do shared[#shared + 1] = { "iop/colorequal/" .. pg.page .. "/" .. col[2], "colorequal" } end
-  end
-  for _, r in ipairs(GRADE_RANGES) do
-    for _, w in ipairs({ "hue", "chroma", "luminance" }) do shared[#shared + 1] = { CB .. r.sect .. "/" .. w, "colorbalancergb" } end
-  end
-  for _, item in ipairs(shared) do
-    if is_on(item[2]) and not at_default(item[1]) then
-      act(item[1], "value", "reset", 1); n = n + 1
-    end
-  end
+  for _, tbl in ipairs(FIXED_TABLES) do n = n + reset.controls(tbl, on) end
+  n = n + reset.shared(SHARED.mixer, on) + reset.shared(SHARED.grading, on)
   dt.print("reset " .. n .. " slider(s); ctrl+z undoes it")
   forget_captured()
   request_sync()
@@ -1019,15 +1001,16 @@ end
 -- subs = sections shown inside this one, below its sliders; last = a widget at the end
 local function add_section(name, title, controls, extra_top, subs)
   local s = { name = name, title = title, controls = controls, open = false,
-              extra_top = extra_top, opened_at = 0 }
+              extra_top = extra_top, opened_at = 0, subs = subs or {}, shared = SHARED[name],
+              modules = ({ curve = { "tonecurve" }, geometry = { "ashift" } })[name] }
   local body = dt.new_widget("box"){ orientation = "vertical" }
   if extra_top then body[#body + 1] = extra_top end
   for _, c in ipairs(controls) do
     body[#body + 1] = (c.kind == "toggle") and make_toggle(c) or make_slider(c)
   end
-  for _, sub in ipairs(subs or {}) do
+  for _, sub in ipairs(s.subs) do
     sub.parent = s
-    body[#body + 1] = sub.header
+    body[#body + 1] = sub.row
     body[#body + 1] = sub.stack
   end
   s.stack = dt.new_widget("stack"){
@@ -1042,6 +1025,7 @@ local function add_section(name, title, controls, extra_top, subs)
     tooltip = "click to fold / unfold",
     clicked_callback = turns.callback(function() set_open(s, not s.open) end),
   }
+  s.row = reset.heading(s)
   return s
 end
 
@@ -1933,7 +1917,7 @@ local ui = {}
 ui.whole = dt.new_widget("box"){ orientation = "vertical",  auto_button, make_toggle(top_controls[1]), tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
-    ui.whole[#ui.whole + 1] = s.header
+    ui.whole[#ui.whole + 1] = s.row
     ui.whole[#ui.whole + 1] = s.stack
   end
 end
@@ -2209,7 +2193,7 @@ local function restart()
 end
 
 -- used by the tests
-script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
+script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel, resets = reset,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
                       crop = crop_ui, remove = remove_ui, info = ui.info,

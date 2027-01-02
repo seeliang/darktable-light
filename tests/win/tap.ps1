@@ -7,6 +7,8 @@
 #   tap.ps1 PROCESS_ID rest X Y        the same, but the mouse rests there before the click. For a
 #                                      spot or a mask's outline: it's chosen while the mouse moves
 #   tap.ps1 PROCESS_ID double X Y      the same as "on", with a double click
+#   tap.ps1 PROCESS_ID hover X Y       leave the mouse there, for a picture. Afterwards: tap.ps1 PROCESS_ID back
+#   tap.ps1 PROCESS_ID pull X Y DX     a drag to the right by DX, as a real mouse does it: the window slides under it
 #   tap.ps1 PROCESS_ID wheel X Y N     turn the mouse wheel over X,Y: N steps up, or down if it's negative.
 #                                      The window moves under the mouse, as with "on"
 #   tap.ps1 PROCESS_ID key CODE [N]    press a key N times (Windows key code, e.g. 0x7B = F12)
@@ -36,6 +38,17 @@ if($x -eq 'keys'){ foreach($one in $y -split ','){ $code,$ms=$one -split ':' | F
     [M]::PostMessage($h,0x101,[IntPtr]$code,[IntPtr](0xC0000001L -bor ($scan -shl 16)))|Out-Null; Start-Sleep -Milliseconds $ms }
   exit }
 function At($x,$y){ [IntPtr](($y -shl 16) -bor $x) }
+$place=Join-Path $PSScriptRoot 'hover.txt'
+if($x -eq 'back'){ $l,$t=(Get-Content $place) -split ' ' | ForEach-Object { [int]$_ }; [M]::SetWindowPos($h,[IntPtr](-2),$l,$t,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 200; exit }
+if($x -eq 'pull'){ $x=[int]$y; $y=[int]$x2; $dx=[int]$y2; $r=New-Object M+R; $c=New-Object M+P; $p=New-Object M+P; $p.X=$x; $p.Y=$y
+  [M]::GetWindowRect($h,[ref]$r)|Out-Null; [M]::ClientToScreen($h,[ref]$p)|Out-Null; [M]::GetCursorPos([ref]$c)|Out-Null; $l=$r.L+$c.X-$p.X; $t=$r.T+$c.Y-$p.Y
+  [M]::SetWindowPos($h,[IntPtr](-1),$l,$t,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 300; [M]::Send($h,(At $x $y),@(0x2A3,0x200,0x200,0x201)); Start-Sleep -Milliseconds 100
+  foreach($i in 1..10){ $m=[int]($dx*$i/10); [M]::SetWindowPos($h,[IntPtr](-1),$l-$m,$t,0,0,0x11)|Out-Null; [M]::PostMessage($h,0x200,[IntPtr]1,(At ($x+$m) $y))|Out-Null; Start-Sleep -Milliseconds 40 }
+  [M]::Send($h,(At ($x+$dx) $y),@(0x202)); Start-Sleep -Milliseconds 200; [M]::SetWindowPos($h,[IntPtr](-2),$r.L,$r.T,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 200; exit }
+if($x -eq 'hover'){ $x=[int]$y; $y=[int]$x2; $r=New-Object M+R; $c=New-Object M+P; $p=New-Object M+P; $p.X=$x; $p.Y=$y
+  [M]::GetWindowRect($h,[ref]$r)|Out-Null; [M]::ClientToScreen($h,[ref]$p)|Out-Null; [M]::GetCursorPos([ref]$c)|Out-Null; "$($r.L) $($r.T)" | Set-Content $place
+  [M]::SetWindowPos($h,[IntPtr](-1),$r.L+$c.X-$p.X,$r.T+$c.Y-$p.Y,0,0,0x11)|Out-Null; Start-Sleep -Milliseconds 300
+  foreach($i in 1..3){ [M]::Send($h,(At $x $y),@(0x2A3,0x200)); Start-Sleep -Milliseconds 100 }; exit }
 if($x -in 'on','rest','double','wheel'){ $wheel=$x -eq 'wheel'; $rest=$x -eq 'rest'; $double=$x -eq 'double'; $x=[int]$y; $y=[int]$x2
   $r=New-Object M+R; $c=New-Object M+P; $p=New-Object M+P; $p.X=$x; $p.Y=$y
   [M]::GetWindowRect($h,[ref]$r)|Out-Null; [M]::ClientToScreen($h,[ref]$p)|Out-Null; [M]::GetCursorPos([ref]$c)|Out-Null

@@ -185,6 +185,57 @@ grid > box:first-child > #header-toolbar .dt_quick_filter entry { min-width: 5em
 }
 #lr_row:hover { background-color: alpha(white, 0.08); }
 #lr_row_on { background-color: alpha(white, 0.16); }
+/* ---- reset, under the mouse (lib/reset.lua): on a slider's name, and at the end of a section's ----
+   the name's button lies over the slider, so the slider must be see-through */
+#lr_slider,
+#lr_temp,
+#lr_tint
+{
+  background-color: transparent;
+}
+#lr_name_line { margin-top: -1.73em; margin-bottom: 0.23em; }
+#lr_name
+{
+  min-height: 1.5em;
+  margin: 0;
+  padding: 0 1.5em 0 0;
+  border: none;
+  border-radius: 0.25em;
+  box-shadow: none;
+  background-color: transparent;
+}
+#lr_name label { color: transparent; }
+#lr_name:hover
+{
+  background-color: alpha(white, 0.15);
+  background-image: url("lua/lightroom/icons/reset.svg");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 1.3em 1.3em;
+}
+#lr_hover { margin-left: -1.9em; }
+#lr_hover button
+{
+  min-width: 1.4em;
+  min-height: 1.4em;
+  margin: 0;
+  padding: 0.1em;
+  border: none;
+  border-radius: 0.25em;
+  box-shadow: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 1.3em 1.3em;
+  opacity: 0;
+}
+#lr_hover button label { font-size: 0; }
+#lr_head:hover ~ #lr_hover button,
+#lr_hover button:hover
+{
+  opacity: 1;
+}
+#lr_hover button:hover { background-color: alpha(white, 0.25); }
 /* ---- Temp & Tint colour tracks ---- */
 #lr_temp,
 #lr_tint

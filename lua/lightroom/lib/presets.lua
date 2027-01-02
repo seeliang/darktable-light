@@ -331,7 +331,7 @@ function M.init(ctx)
 
   local function apply_fav_visibility()
     for _, c in ipairs(fav_controls) do
-      c.widget.visible = fav_set[c.label] == true
+      c.line.visible = fav_set[c.label] == true
     end
   end
 
@@ -343,12 +343,12 @@ function M.init(ctx)
       local copy = {}
       for k, v in pairs(src) do copy[k] = v end
       copy.widget = nil
-      ctx.make_slider(copy)
+      copy.line = ctx.make_slider(copy)
       fav_controls[#fav_controls + 1] = copy
       fav_by_label[copy.label] = copy
       fav_names[#fav_names + 1] = copy.label
       fav_combo_labels[#fav_combo_labels + 1] = cap(copy.label)
-      favorites_page[#favorites_page + 1] = copy.widget
+      favorites_page[#favorites_page + 1] = copy.line
     end
   end
   load_favs()
