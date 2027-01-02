@@ -24,6 +24,7 @@
     optics         remove chromatic aberration, lens corrections
     geometry       rotate, vertical, horizontal; straighten automatically opens
                    darktable's perspective tool
+    calibration    red / green / blue primary hue and saturation (rgb primaries)
 
   Masks: a darktable mask limits a whole module, so each mask is its own copy of
   color balance rgb, which can do all the mask's sliders. Every slider in the
@@ -66,7 +67,7 @@ local AUTO_SHORTCUT = "lightroom basic+ auto"   -- action path lua/<this>
 local script_data = {}
 script_data.metadata = {
   name = "lightroom basic+",
-  purpose = "Lightroom-style Edit panel: light, color, effects, detail, optics, geometry",
+  purpose = "Lightroom-style Edit panel: light, color, effects, detail, optics, geometry, calibration",
   author = "darktable-light",
   help = "https://github.com/seeliang/darktable-light/blob/main/docs/basic-plus.md",
 }
@@ -137,9 +138,9 @@ local BASIC = {
   -- sliders act as Lightroom's B&W mix
   { label = "black & white", kind = "toggle", module = "monochrome" },
   { label = "temp (K)", paths = { "iop/temperature/temperature" }, kind = "native",
-    soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50 },
+    soft = { 2000, 12000 }, hard = { 1901, 25000 }, digits = 0, step = 50, css_name = "lr_temp" },
   { label = "tint", paths = { "iop/temperature/tint" }, kind = "log2", base = 1.0, k = -1 / 150,
-    soft = { -150, 150 } },
+    soft = { -150, 150 }, css_name = "lr_tint" },
   -- 0 = darktable's starting exposure (+0.7 EV for raws), like Lightroom's 0
   { label = "exposure", paths = { "iop/exposure/exposure" }, kind = "linear",
     base = "capture", fallback = 0.7, k = 1, soft = { -5, 5 }, hard = { -18, 18 },
@@ -166,6 +167,9 @@ local BASIC = {
     base = 0, k = 0.5 / 100, module = "colorbalancergb" },
 }
 
+local basic_by_label = {}
+for _, c in ipairs(BASIC) do basic_by_label[c.label] = c end
+local act
 local TE = "iop/toneequal/simple/"
 local TONE = {
   { label = "highlights", paths = { TE .. "+0 EV", TE .. "-1 EV" }, kind = "linear",
@@ -228,6 +232,13 @@ local LENS = {
     base = 0, k = 1 / 100, module = "ashift" },
   { label = "horizontal", paths = { "iop/ashift/lens shift (horizontal)" }, kind = "linear",
     base = 0, k = 1 / 100, module = "ashift" },
+  { label = "aspect", paths = { "iop/ashift/aspect adjust" }, kind = "log2",
+    base = 1, k = 1 / 100, module = "ashift", nan_as_zero = true,
+    before_push = function()
+      if act("iop/ashift/lens model", "selection", "", "") == -1 then
+        act("iop/ashift/lens model", "selection", "last", 1)
+      end
+    end },
 }
 
 -- effects: post-crop vignette (vignetting) and grain
@@ -247,6 +258,18 @@ local EFFECTS = {
   { label = "grain size", paths = { "iop/grain/coarseness" }, kind = "log2",
     base = 100 / GRAIN_SCALE_FACTOR, k = 6 / 100, soft = { 0, 100 }, no_reset = true },
 }
+
+-- calibration: rgb primaries (hue +-100 -> +-20 degrees, saturation +-100 -> purity x0.5..x1.5)
+local CALIB = {}
+do
+  local DEG20 = 20 * math.pi / 180
+  for _, col in ipairs({ "red", "green", "blue" }) do
+    CALIB[#CALIB + 1] = { label = col .. " hue", paths = { "iop/primaries/" .. col .. " hue" },
+      kind = "linear", base = 0, k = DEG20 / 100, module = "primaries" }
+    CALIB[#CALIB + 1] = { label = col .. " saturation", paths = { "iop/primaries/" .. col .. " purity" },
+      kind = "linear", base = 1, k = 0.5 / 100, module = "primaries" }
+  end
+end
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 -- state
@@ -276,7 +299,7 @@ local function in_darkroom()
 end
 
 -- every module access goes through here, so it always means the first copy
-local function act(path, element, effect, size)
+act = function(path, element, effect, size)
   return dt.gui.action(path, FIRST, element, effect, size)
 end
 
@@ -327,6 +350,7 @@ local function to_lr(c, v)
 end
 
 local function push(c, lr)
+  if c.before_push then c.before_push() end
   local v = to_dt(c, lr)
   for _, path in ipairs(c.paths) do
     act(path, "value", "set", v)
@@ -360,6 +384,7 @@ local function make_slider(c)
     digits = c.digits or 0,
     value = c.off_value or 0,
   }
+  if c.css_name then c.widget.name = c.css_name end
   c.last = c.widget.value
   c.stale = true            -- not read from darktable yet: never pushed
   return c.widget
@@ -403,8 +428,11 @@ local function sync_control(c, on)
     lr = c.off_value or 0
   else
     local v = read_value(c.paths[1])
-    if is_nan(v) then return end
-    lr = to_lr(c, v)
+    if is_nan(v) then
+      if c.nan_as_zero then lr = c.off_value or 0 else return end
+    else
+      lr = to_lr(c, v)
+    end
   end
   local hard = c.hard or c.soft or LR
   lr = clamp(lr, hard[1], hard[2])
@@ -466,6 +494,47 @@ local function point_tone_mapper(i)
 end
 
 local tm_switch   -- the combobox, created with the layout below
+local wb = { shown = 1 }
+local WB_PRESETS = {
+  { name = "As Shot", as_shot = true },
+  { name = "Daylight", temp = 5500, tint = 0 },
+  { name = "Cloudy", temp = 6500, tint = 0 },
+  { name = "Shade", temp = 7500, tint = 0 },
+  { name = "Tungsten", temp = 2850, tint = 0 },
+  { name = "Fluorescent", temp = 3800, tint = 15 },
+  { name = "Flash", temp = 5500, tint = 0 },
+  { name = "Custom", custom = true },
+}
+
+local function wb_picker_on()
+  return act("iop/temperature/settings/from image area", "", "", "") == 1
+end
+
+local function sync_wb()
+  if wb.pick_icon then wb.pick_icon:show("eyedropper", in_darkroom() and wb_picker_on()) end
+  if not wb.combo then return end
+  local want
+  if act("iop/temperature/settings/as shot", "", "", "") == 1 then
+    want = 1
+  else
+    local temp = read_value("iop/temperature/temperature")
+    local tint_v = read_value("iop/temperature/tint")
+    if not is_nan(temp) and not is_nan(tint_v) then
+      local tint_lr = to_lr(basic_by_label["tint"], tint_v)
+      for i, p in ipairs(WB_PRESETS) do
+        if p.temp and math.abs(temp - p.temp) <= 30 and math.abs(tint_lr - p.tint) <= 3 then
+          want = i
+          break
+        end
+      end
+    end
+    want = want or #WB_PRESETS
+  end
+  if wb.shown ~= want then
+    wb.shown = want
+    wb.combo.selected = want
+  end
+end
 
 -- which tone mappers are on; points the panel at the active one and shows it
 -- in the switch ("pick one" when none or several are on). on = module cache.
@@ -510,6 +579,11 @@ local function sync_tone_mapper(on, photo)
   end
 end
 
+local tool_open
+local crop_straighten
+local constrain_crop
+local constrain_syncing = false
+
 local function sync_open()
   local photo = photos.open()
   if not photo then return end
@@ -517,12 +591,23 @@ local function sync_open()
   sync_gen = sync_gen + 1
   local on = {}
   sync_tone_mapper(on, photo)
+  sync_wb()
   for _, c in ipairs(top_controls) do sync_control(c, on) end
   for _, s in ipairs(sections) do
     if s.open and (not s.parent or s.parent.open) then
       for _, c in ipairs(s.controls) do sync_control(c, on) end
     end
   end
+  if constrain_crop then
+    if on.ashift == nil then on.ashift = module_on("ashift") end
+    local want_cc = on.ashift and act("iop/ashift/automatic cropping", "selection", "", "") ~= -1
+    if constrain_crop.value ~= want_cc then
+      constrain_syncing = true
+      constrain_crop.value = want_cc
+      constrain_syncing = false
+    end
+  end
+  if tool_open and tool_open.name == "crop" and crop_straighten then sync_control(crop_straighten, on) end
   if mask.on then mask.sync() end
   sync_gen = sync_gen + 1
   syncing = false
@@ -569,21 +654,25 @@ end
 -- poll panel -> darktable
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+local function poll_control(c)
+  if syncing or c.stale or c.kind == "toggle" then return end
+  local gen = sync_gen
+  local v = c.widget.value
+  if syncing or gen ~= sync_gen then return end
+  if math.abs(v - c.last) > 1e-4 then
+    c.last = v
+    push(c, v)
+  end
+end
+
 local function poll_once()
   if mask.on and not syncing then mask.poll() end
+  if tool_open and tool_open.name == "crop" and crop_straighten then poll_control(crop_straighten) end
   for _, s in ipairs(sections) do
     if s.open then
       for _, c in ipairs(s.controls) do
         if syncing then return end
-        if c.stale or c.kind == "toggle" then goto next_control end
-        local gen = sync_gen
-        local v = c.widget.value
-        if syncing or gen ~= sync_gen then return end
-        if math.abs(v - c.last) > 1e-4 then
-          c.last = v
-          push(c, v)
-        end
-        ::next_control::
+        poll_control(c)
       end
     end
   end
@@ -614,9 +703,6 @@ local AUTO_PX = 240
 local AUTO_MIDDLE = 47        -- where the middle of the photo should end up...
 local AUTO_STRENGTH = 0.7     -- ...going this much of the way, so a night stays a night
 local auto_running = false
-
-local basic_by_label = {}
-for _, c in ipairs(BASIC) do basic_by_label[c.label] = c end
 
 -- the photo as it looks now, edits included: a function lightness(percent), or nil
 local function measure()
@@ -649,14 +735,24 @@ local function measure()
     v = v / max
     return v <= 0.04045 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4
   end
-  local light = {}
+  local light, sat = {}, {}
   for i = 0, pixels - 1, stride do
     local r, g, b = string.unpack(unpack_as, data, first + bytes * i)
-    local y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    local lr, lg, lb = linear(r), linear(g), linear(b)
+    local y = 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
     light[#light + 1] = y > 0.008856 and 116 * y ^ (1 / 3) - 16 or 903.3 * y
+    local rn, gn, bn = r / max, g / max, b / max
+    local hi, lo = math.max(rn, gn, bn), math.min(rn, gn, bn)
+    if hi > 0.05 and lo < 0.95 then sat[#sat + 1] = (hi - lo) / hi end
   end
   table.sort(light)
-  return function(percent) return light[clamp(math.ceil(#light * percent / 100), 1, #light)] end
+  table.sort(sat)
+  local function pct(tbl, percent)
+    if #tbl == 0 then return 0 end
+    return tbl[clamp(math.ceil(#tbl * percent / 100), 1, #tbl)]
+  end
+  return setmetatable({ sat = function(percent) return pct(sat, percent) end },
+                      { __call = function(_, percent) return pct(light, percent) end })
 end
 
 local function auto_steps(photo)
@@ -696,6 +792,10 @@ local function auto_steps(photo)
   for _, label in ipairs({ "highlights", "shadows" }) do
     if detail_on then set(label, 0) else value[label] = 0 end
   end
+  local cb_on = module_on("colorbalancergb")
+  for _, label in ipairs({ "vibrance", "saturation" }) do
+    if cb_on then set(label, 0) else value[label] = 0 end
+  end
 
   -- exposure: the middle of the photo towards AUTO_MIDDLE. +1 is worth about 17
   local m = look()
@@ -723,6 +823,16 @@ local function auto_steps(photo)
     set("whites", clamp((92 - m(99.5)) * 4, 0, 60))
     set("blacks", -clamp((m(0.5) - 2) * 8, 0, 60))
   end
+
+  if not module_on("monochrome") then
+    if toned then m = look() end
+    local s50, s90 = m.sat(50), m.sat(90)
+    local vib = clamp((0.32 - s50) * 80, 0, 25)
+    if s90 > 0.72 then vib = math.min(vib, clamp((0.82 - s90) * 150, 0, 25)) end
+    local sat_v = s90 > 0.85 and -clamp((s90 - 0.85) * 80, 0, 10) or clamp((0.26 - s50) * 45, 0, 10)
+    if vib >= 2 then set("vibrance", vib) end
+    if math.abs(sat_v) >= 2 then set("saturation", sat_v) end
+  end
   return value, toned
 end
 
@@ -739,6 +849,9 @@ local function auto()
   if ok then
     local text = string.format("Auto: Exposure %+.2f, Highlights %+d, Shadows %+d", value.exposure, value.highlights, value.shadows)
     if toned then text = text .. string.format(", Contrast %+d, Whites %+d, Blacks %+d", value.contrast, value.whites, value.blacks) end
+    if (value.vibrance or 0) ~= 0 or (value.saturation or 0) ~= 0 then
+      text = text .. string.format(", Vibrance %+d, Saturation %+d", value.vibrance or 0, value.saturation or 0)
+    end
     dt.print(text)
   else
     dt.print("Auto: " .. tostring(value))
@@ -746,7 +859,7 @@ local function auto()
   return ok and value or nil
 end
 
-local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS }
+local FIXED_TABLES = { BASIC, TONE, GRADE_FIXED, DETAIL, LENS, EFFECTS, CALIB }
 
 -- reset = Lightroom's neutral, not darktable's module default (vignette -50 %,
 -- grain 25 %, dehaze 0.2 and sharpen 0.5 are darktable defaults with a visible effect)
@@ -972,10 +1085,101 @@ local function pick(tbl, labels)
 end
 
 local press_tool               -- defined with the tools below
-local straighten = dt.new_widget("button"){
-  label = "Straighten automatically…",
-  tooltip = "darktable's perspective tool: it finds the lines in the photo and straightens them",
-  clicked_callback = turns.callback(function() press_tool("perspective") end),
+local function toggle_wb_picker()
+  if not in_darkroom() then return end
+  act("iop/temperature/settings/from image area", "", wb_picker_on() and "off" or "on", 1)
+  request_sync()
+end
+
+local wb_row do
+  local wb_entries = {}
+  for _, p in ipairs(WB_PRESETS) do wb_entries[#wb_entries + 1] = p.name end
+  wb.combo = dt.new_widget("combobox"){
+    label = cap("white balance"),
+    tooltip = "white balance preset for raw photos",
+    selected = 1,
+    changed_callback = turns.callback(function(self)
+      local i = self.selected
+      if i == wb.shown then return end
+      local p = WB_PRESETS[i]
+      if not p or p.custom then wb.shown = -1; request_sync(); return end
+      wb.shown = i
+      if p.as_shot then
+        act("iop/temperature/settings/as shot", "", "on", 1)
+      else
+        push(basic_by_label["temp (K)"], p.temp)
+        push(basic_by_label["tint"], p.tint)
+      end
+      request_sync()
+    end),
+    table.unpack(wb_entries),
+  }
+  wb.pick_icon = icon("eyedropper", "Pick", "White balance eyedropper  (W)", turns.callback(toggle_wb_picker))
+  local wb_pick_box = dt.new_widget("box"){ orientation = "horizontal", wb.pick_icon.widget }
+  wb_pick_box.name = "lr_icons"
+  wb_row = dt.new_widget("box"){ orientation = "horizontal", wb.combo, wb_pick_box }
+end
+
+local upright_running = false
+local function run_upright(mode)
+  if not in_darkroom() or upright_running then return end
+  upright_running = true
+  dt.print("Upright: finding lines...")
+  act("iop/ashift/structure/auto", "", "", 1)
+  turns.nap(2200)
+  if mode == "vertical" then
+    act("iop/ashift/fit/vertical", "", "", 1)
+  elseif mode == "level" then
+    act("iop/ashift/fit/vertical", "", "", 1)
+    turns.nap(300)
+    act("iop/ashift/lens shift (vertical)", "value", "reset", 1)
+    act("iop/ashift/lens shift (horizontal)", "value", "reset", 1)
+  else
+    act("iop/ashift/fit/both", "", "", 1)
+    if mode == "auto" then
+      act("iop/ashift/automatic cropping", "selection", "first", 1)
+      act("iop/ashift/automatic cropping", "selection", "next", 1)
+    end
+  end
+  upright_running = false
+  dt.print("Upright: " .. cap(mode))
+  request_sync()
+end
+
+local function toggle_guided()
+  if not in_darkroom() then return end
+  local on = act("iop/ashift/structure/lines", "", "", "") == 1
+  act("iop/ashift/structure/lines", "", on and "off" or "on", 1)
+  if not on then act("iop/ashift", "focus", "on", 1) end
+  request_sync()
+end
+
+local upright_row do
+  local function upright_btn(label, tip, fn)
+    return dt.new_widget("button"){ label = label, tooltip = tip, clicked_callback = turns.callback(fn) }
+  end
+  upright_row = dt.new_widget("box"){ orientation = "vertical",
+    dt.new_widget("label"){ label = "Upright", halign = "start" },
+    dt.new_widget("box"){ orientation = "horizontal",
+      upright_btn("Auto", "straighten lines and crop black edges", function() run_upright("auto") end),
+      upright_btn("Level", "level horizontal lines", function() run_upright("level") end),
+      upright_btn("Vertical", "fix vertical perspective", function() run_upright("vertical") end),
+      upright_btn("Full", "fix vertical and horizontal perspective", function() run_upright("full") end),
+      upright_btn("Guided", "draw guide lines on the photo  (Shift+G)", toggle_guided),
+    }
+  }
+end
+
+constrain_crop = dt.new_widget("check_button"){
+  label = "Constrain crop",
+  value = false,
+  tooltip = "automatically crop away black edges after perspective correction",
+  clicked_callback = turns.callback(function(self)
+    if constrain_syncing or not in_darkroom() then return end
+    act("iop/ashift/automatic cropping", "selection", "first", 1)
+    if self.value then act("iop/ashift/automatic cropping", "selection", "next", 1) end
+    request_sync()
+  end),
 }
 
 local curve = add_section("curve", "curve", TONE)
@@ -988,13 +1192,15 @@ sections = {
   add_section("light", "light", pick(BASIC, { "exposure", "contrast", "highlights", "shadows",
                                               "whites", "blacks" }), nil, { curve }),
   curve,
-  add_section("color", "color", pick(BASIC, { "temp (K)", "tint", "vibrance", "saturation" }), nil,
+  add_section("color", "color", pick(BASIC, { "temp (K)", "tint", "vibrance", "saturation" }), wb_row,
               { mixer, grading }),
   mixer, grading,
   add_section("effects", "effects", effects),
   add_section("detail", "detail", DETAIL),
   add_section("optics", "optics", pick(LENS, { "remove chromatic aberration", "enable profile corrections" })),
-  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal" }), nil, nil, straighten),
+  add_section("geometry", "geometry", pick(LENS, { "rotate", "vertical", "horizontal", "aspect" }),
+              upright_row, nil, constrain_crop),
+  add_section("calibration", "calibration", CALIB),
 }
 
 -- always visible, above the sections
@@ -1027,7 +1233,7 @@ restore_open()
 
 local auto_button = dt.new_widget("button"){
   label = cap("auto"),
-  tooltip = "sets the Light sliders from the photo: exposure, contrast,\nhighlights, shadows, whites and blacks. takes about 3 seconds",
+  tooltip = "sets the Light and Color sliders from the photo: exposure, contrast,\nhighlights, shadows, whites, blacks, vibrance and saturation. takes about 3 seconds",
   clicked_callback = turns.callback(auto),
 }
 
@@ -1037,7 +1243,7 @@ local auto_button = dt.new_widget("button"){
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 local TOOLS = {
-  { name = "crop", module = "crop", hint = "Drag the frame on the photo.\nEnter applies it." },
+  { name = "crop", module = "crop", custom_page = 5 },
   { name = "remove", module = "retouch", hint = "Pick a shape below, then click\nor draw on what should go." },
   { name = "masking", module = "colorbalancergb", mask = true },
   { name = "perspective", module = "ashift", hint = "Press one of the buttons\nnext to “fit” below." },
@@ -1443,30 +1649,32 @@ mask.needs = { mask.overlay,
   mask_button("Invert", "change everything outside the shapes instead", mask.invert) }
 mask.delete_button = mask_button("Delete", "remove this mask and its changes", mask.delete)
 
-local mask_page = dt.new_widget("box"){ orientation = "vertical",
-  dt.new_widget("section_label"){ label = "Masking" }, mask.create_button, mask.chooser }
-for _, b in ipairs(mask.rows) do mask_page[#mask_page + 1] = b end
-local page = mask_page
-mask_page = dt.new_widget("box"){ orientation = "vertical" }   -- only when there is a mask
-mask.details = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), mask_page }
-page[#page + 1] = mask.details
-mask_page[#mask_page + 1] = mask.add_button
-mask_page[#mask_page + 1] = mask.pick_stack
-mask_page[#mask_page + 1] = mask.overlay
-for _, c in ipairs(mask.shape_controls) do c.shape = true mask_page[#mask_page + 1] = make_slider(c) end
-for i, c in ipairs(mask.controls) do
-  if i == 1 or i == 5 then mask_page[#mask_page + 1] = dt.new_widget("section_label"){ label = i == 1 and "Light" or "Color" } end
-  mask_page[#mask_page + 1] = make_slider(c)
+do
+  local mask_page = dt.new_widget("box"){ orientation = "vertical",
+    dt.new_widget("section_label"){ label = "Masking" }, mask.create_button, mask.chooser }
+  for _, b in ipairs(mask.rows) do mask_page[#mask_page + 1] = b end
+  local page = mask_page
+  mask_page = dt.new_widget("box"){ orientation = "vertical" }   -- only when there is a mask
+  mask.details = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), mask_page }
+  page[#page + 1] = mask.details
+  mask_page[#mask_page + 1] = mask.add_button
+  mask_page[#mask_page + 1] = mask.pick_stack
+  mask_page[#mask_page + 1] = mask.overlay
+  for _, c in ipairs(mask.shape_controls) do c.shape = true mask_page[#mask_page + 1] = make_slider(c) end
+  for i, c in ipairs(mask.controls) do
+    if i == 1 or i == 5 then mask_page[#mask_page + 1] = dt.new_widget("section_label"){ label = i == 1 and "Light" or "Color" } end
+    mask_page[#mask_page + 1] = make_slider(c)
+  end
+  mask_page[#mask_page + 1] = dt.new_widget("box"){ orientation = "horizontal", mask.needs[2], mask.delete_button,
+    mask_button("Done", "back to the whole photo", function() if mask.on then mask.done() end end) }
+  mask.stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), page }
+  mask.refresh()
 end
-mask_page[#mask_page + 1] = dt.new_widget("box"){ orientation = "horizontal", mask.needs[2], mask.delete_button,
-  mask_button("Done", "back to the whole photo", function() if mask.on then mask.done() end end) }
-mask.stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), page }
-mask.refresh()
 
 local more_open = false        -- the "..." page
 local show_page                -- shows the page that fits tool_open and more_open
 
--- opens or closes darktable's module for the tool; masking has its own controls
+-- opens or closes darktable's module for the tool; masking and crop have their own pages
 local function show_tool(t, on)
   if t.mask then
     mask.on = on
@@ -1475,6 +1683,12 @@ local function show_tool(t, on)
     return
   end
   local inst = FIRST
+  if t.custom_page then
+    dt.gui.action("iop/" .. t.module, inst, "show", "off", 1)
+    dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
+    if on then request_sync() end
+    return
+  end
   dt.gui.action("iop/" .. t.module, inst, "show", on and "on" or "off", 1)
   dt.gui.action("iop/" .. t.module, inst, "focus", on and "on" or "off", 1)
 end
@@ -1560,34 +1774,36 @@ end
 -- left column. Showing them with .visible instead would empty the undo list
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-local PANELS = { versions = "duplicate", keywords = "tagging", info = "metadata_view", history = "history" }
-local column_was_closed = false
+local panel_open, toggle_panel do
+  local PANELS = { versions = "duplicate", keywords = "tagging", info = "metadata_view", history = "history" }
+  local column_was_closed = false
 
-local function column(view) return view == "darkroom" and window.LEFT or window.RIGHT end
+  local function column(view) return view == "darkroom" and window.LEFT or window.RIGHT end
 
-local function panel_open(view, name)
-  return window.setting("plugins/" .. view .. "/" .. PANELS[name] .. "/expanded")
-         and window.visible(column(view))
-end
+  panel_open = function(view, name)
+    return window.setting("plugins/" .. view .. "/" .. PANELS[name] .. "/expanded")
+           and window.visible(column(view))
+  end
 
-local function toggle_panel(name)
-  local view = window.view()
-  if not view or window.put_away() then return end
-  local open = not panel_open(view, name)
-  if view == "darkroom" then                         -- one at a time, like Lightroom
-    for other, id in pairs(PANELS) do
-      if other ~= name and window.setting("plugins/darkroom/" .. id .. "/expanded") then dt.gui.libs[id].expanded = false end
+  toggle_panel = function(name)
+    local view = window.view()
+    if not view or window.put_away() then return end
+    local open = not panel_open(view, name)
+    if view == "darkroom" then                         -- one at a time, like Lightroom
+      for other, id in pairs(PANELS) do
+        if other ~= name and window.setting("plugins/darkroom/" .. id .. "/expanded") then dt.gui.libs[id].expanded = false end
+      end
     end
+    dt.gui.libs[PANELS[name]].expanded = open
+    if open and not window.visible(column(view)) then
+      window.show(column(view), true)
+      column_was_closed = true
+    elseif not open and column_was_closed then
+      window.show(column(view), false)
+      column_was_closed = false
+    end
+    show_strip()
   end
-  dt.gui.libs[PANELS[name]].expanded = open
-  if open and not window.visible(column(view)) then
-    window.show(column(view), true)
-    column_was_closed = true
-  elseif not open and column_was_closed then
-    window.show(column(view), false)
-    column_was_closed = false
-  end
-  show_strip()
 end
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1595,41 +1811,154 @@ end
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 -- everything for the whole photo: out of the way while a tool is open, like Lightroom
-local whole = dt.new_widget("box"){ orientation = "vertical",  auto_button, make_toggle(top_controls[1]), tm_switch }
+local ui = {}
+ui.whole = dt.new_widget("box"){ orientation = "vertical",  auto_button, make_toggle(top_controls[1]), tm_switch }
 for _, s in ipairs(sections) do
   if not s.parent then
-    whole[#whole + 1] = s.header
-    whole[#whole + 1] = s.stack
+    ui.whole[#ui.whole + 1] = s.header
+    ui.whole[#ui.whole + 1] = s.stack
   end
 end
 
-local tool_title = dt.new_widget("section_label"){ label = "Crop" }
-local tool_hint = dt.new_widget("label"){ label = TOOLS[1].hint, halign = "start" }
-local tool_page = dt.new_widget("box"){ orientation = "vertical", tool_title, tool_hint,
+ui.tool_title = dt.new_widget("section_label"){ label = "Crop" }
+ui.tool_hint = dt.new_widget("label"){ label = TOOLS[1].hint, halign = "start" }
+ui.tool_page = dt.new_widget("box"){ orientation = "vertical", ui.tool_title, ui.tool_hint,
   mask_button("Done", "back to the sliders", show_sliders) }
 
--- darktable's own switches that have no place of their own
-local function switch(path)
-  return function() turns.alone(shape_act, path, shape_act(path) == 1 and "off" or "on") end
+do
+  local SCOPE = "views/darkroom/histogram/modes/"
+  local function switch(path)
+    return function() turns.alone(shape_act, path, shape_act(path) == 1 and "off" or "on") end
+  end
+  local function vectorscope()
+    shape_act(SCOPE .. (shape_act(SCOPE .. "vectorscope") == 1 and "histogram" or "vectorscope"), "on")
+  end
+  ui.all_button = mask_button("Show all darktable panels", "darktable's bars, panels and modules, as they are without this plugin",
+    function()
+      local layout = window.plugin("layout")
+      if layout then layout.toggle() end
+    end)
+  ui.more_page = dt.new_widget("box"){ orientation = "vertical", dt.new_widget("section_label"){ label = "More" },
+    ui.all_button,
+    mask_button("Darktable's preferences", "language, colors, storage and everything else", shape_act, "global/preferences", "activate"),
+    mask_button("Reset all sliders", "set every slider to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it", reset_panel),
+    mask_button("Vectorscope or histogram", "what the graph above shows", vectorscope),
+    mask_button("Second window", "the photo in a window of its own, for a second screen", switch("views/darkroom/second window")),
+    solo }
 end
-local SCOPE = "views/darkroom/histogram/modes/"
-local function vectorscope()
-  shape_act(SCOPE .. (shape_act(SCOPE .. "vectorscope") == 1 and "histogram" or "vectorscope"), "on")
-end
-local all_button = mask_button("Show all darktable panels", "darktable's bars, panels and modules, as they are without this plugin",
-  function()
-    local layout = window.plugin("layout")
-    if layout then layout.toggle() end
-  end)
-local more_page = dt.new_widget("box"){ orientation = "vertical", dt.new_widget("section_label"){ label = "More" },
-  all_button,
-  mask_button("Darktable's preferences", "language, colors, storage and everything else", shape_act, "global/preferences", "activate"),
-  mask_button("Reset all sliders", "set every slider to Lightroom's neutral value\n(module switches and crop are left alone). ctrl+z undoes it", reset_panel),
-  mask_button("Vectorscope or histogram", "what the graph above shows", vectorscope),
-  mask_button("Second window", "the photo in a window of its own, for a second screen", switch("views/darkroom/second window")),
-  solo }
 
-local whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), whole, tool_page, more_page }
+local crop_ui do
+  local CROP_RATIOS = {
+    { name = "Original", original = true },
+    { name = "Free", free = true },
+    { name = "1:1", r = 1 },
+    { name = "4:5 (8×10)", r = 5 / 4 },
+    { name = "4:3", r = 4 / 3 },
+    { name = "5:7", r = 7 / 5 },
+    { name = "2:3 (4×6)", r = 3 / 2 },
+    { name = "16:10", r = 16 / 10 },
+    { name = "16:9", r = 16 / 9 },
+  }
+  local portrait, shown = false, 1
+  local aspect
+
+  local function apply_ratio(idx)
+    if not in_darkroom() then return end
+    local entry = CROP_RATIOS[idx]
+    if not entry then return end
+    set_module("crop", true)
+    act("iop/crop", "focus", "on", 1)
+    if entry.free then return end
+    if entry.original then
+      act("iop/crop", "reset", "", 1)
+      act("iop/crop", "focus", "on", 1)
+      return
+    end
+    local photo = photos.open()
+    local w = photo and (photo.final_width or photo.width) or 3
+    local h = photo and (photo.final_height or photo.height) or 2
+    if w <= 0 or h <= 0 then w, h = 3, 2 end
+    local target = portrait and (1 / entry.r) or entry.r
+    local pr = w / h
+    local l, rgt, t, b = 0, 1, 0, 1
+    if target < pr then
+      local cw = target / pr
+      l = (1 - cw) / 2; rgt = 1 - l
+    elseif target > pr then
+      local ch = pr / target
+      t = (1 - ch) / 2; b = 1 - t
+    end
+    act("iop/crop/left", "value", "set", l)
+    act("iop/crop/right", "value", "set", rgt)
+    act("iop/crop/top", "value", "set", t)
+    act("iop/crop/bottom", "value", "set", b)
+  end
+
+  local entries = {}
+  for _, r in ipairs(CROP_RATIOS) do entries[#entries + 1] = r.name end
+  aspect = dt.new_widget("combobox"){
+    label = "Aspect",
+    tooltip = "aspect ratio of the crop frame",
+    selected = 1,
+    changed_callback = turns.callback(function(self)
+      local i = self.selected
+      if i == shown then return end
+      shown = i
+      apply_ratio(i)
+    end),
+    table.unpack(entries),
+  }
+
+  local function flip()
+    portrait = not portrait
+    apply_ratio(shown)
+  end
+
+  crop_straighten = { label = "straighten", paths = { "iop/ashift/rotation" }, kind = "linear",
+    base = 0, k = -1, soft = { -10, 10 }, hard = { -45, 45 }, digits = 1, step = 0.1, module = "ashift" }
+
+  local function reset()
+    if not in_darkroom() then return end
+    act("iop/crop", "reset", "", 1)
+    if module_on("ashift") then act("iop/ashift/rotation", "value", "reset", 1) end
+    portrait = false
+    shown = 1
+    aspect.selected = 1
+    act("iop/crop", "focus", "on", 1)
+    request_sync()
+  end
+
+  local function flip_act(path)
+    if in_darkroom() then act(path, "", "", 1) end
+  end
+
+  crop_ui = {
+    aspect = aspect, flip = flip, straighten = crop_straighten, reset = reset,
+    rotate_ccw = function() flip_act("iop/flip/rotate 90 degrees CCW") end,
+    rotate_cw = function() flip_act("iop/flip/rotate 90 degrees CW") end,
+    flip_h = function() flip_act("iop/flip/flip horizontally") end,
+    flip_v = function() flip_act("iop/flip/flip vertically") end,
+  }
+
+  ui.crop_page = dt.new_widget("box"){ orientation = "vertical",
+    dt.new_widget("section_label"){ label = "Crop" },
+    dt.new_widget("box"){ orientation = "horizontal",
+      aspect,
+      mask_button("Flip", "swap portrait / landscape aspect ratio", flip) },
+    make_slider(crop_straighten),
+    dt.new_widget("box"){ orientation = "horizontal",
+      mask_button("↺ 90°", "rotate 90° counter-clockwise", flip_act, "iop/flip/rotate 90 degrees CCW"),
+      mask_button("↻ 90°", "rotate 90° clockwise", flip_act, "iop/flip/rotate 90 degrees CW"),
+      mask_button("Flip H", "flip horizontally", flip_act, "iop/flip/flip horizontally"),
+      mask_button("Flip V", "flip vertically", flip_act, "iop/flip/flip vertically") },
+    dt.new_widget("box"){ orientation = "horizontal",
+      mask_button("Reset", "reset crop and straighten", reset),
+      mask_button("Done", "apply crop and return to sliders", show_sliders) },
+    dt.new_widget("label"){ label = "Drag the frame on the photo.\nEnter applies it.", halign = "start" },
+  }
+end
+
+ui.whole_stack = dt.new_widget("stack"){ h_size_fixed = false, v_size_fixed = false, empty_box(), ui.whole, ui.tool_page, ui.more_page, ui.crop_page }
 
 local strip = {
   edit = icon("edit", "Edit", "Edit  (E)", turns.callback(show_sliders)),
@@ -1642,18 +1971,19 @@ local strip = {
   info = icon("info", "Info", "Info  (I)", turns.callback(function() toggle_panel("info") end)),
   history = icon("history", "History", "History", turns.callback(function() toggle_panel("history") end)),
 }
-local strip_box = dt.new_widget("box"){ orientation = "vertical" }
-strip_box.name = "lr_strip"
-for _, group in ipairs({ { "edit", "versions" }, { "crop", "remove", "masking" }, { "more" }, { "keywords", "info", "history" } }) do
-  local box = dt.new_widget("box"){ orientation = "vertical" }
-  box.name = "lr_icons"
-  for _, name in ipairs(group) do box[#box + 1] = strip[name].widget end
-  strip_box[#strip_box + 1] = box
+local main do
+  local strip_box = dt.new_widget("box"){ orientation = "vertical" }
+  strip_box.name = "lr_strip"
+  for _, group in ipairs({ { "edit", "versions" }, { "crop", "remove", "masking" }, { "more" }, { "keywords", "info", "history" } }) do
+    local box = dt.new_widget("box"){ orientation = "vertical" }
+    box.name = "lr_icons"
+    for _, name in ipairs(group) do box[#box + 1] = strip[name].widget end
+    strip_box[#strip_box + 1] = box
+  end
+  local pages = dt.new_widget("box"){ orientation = "vertical", mask.stack, ui.whole_stack }
+  main = dt.new_widget("box"){ orientation = "horizontal", pages }
+  main[#main + 1] = strip_box    -- appended, so it only gets the width it needs
 end
-
-local pages = dt.new_widget("box"){ orientation = "vertical", mask.stack, whole_stack }
-local main = dt.new_widget("box"){ orientation = "horizontal", pages }
-main[#main + 1] = strip_box    -- appended, so it only gets the width it needs
 
 local all_shown                -- what the button on the "..." page says
 show_strip = function()
@@ -1661,23 +1991,23 @@ show_strip = function()
   local all = layout ~= nil and layout.showing_all()
   if all_shown ~= all then
     all_shown = all
-    all_button.label = all and "Hide darktable's panels" or "Show all darktable panels"
+    ui.all_button.label = all and "Hide darktable's panels" or "Show all darktable panels"
   end
   local open = tool_open and tool_open.name
   strip.edit:show("edit", not more_open and (not open or open == "perspective"))
   strip.more:show("more", more_open)
   for _, name in ipairs({ "crop", "remove", "masking" }) do strip[name]:show(name, open == name) end
-  for name in pairs(PANELS) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
+  for _, name in ipairs({ "versions", "keywords", "info", "history" }) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
 end
 
 show_page = function()
   mask.stack.active = mask.on and 2 or 1
-  mask.page = mask.on and 1 or tool_open and 3 or more_open and 4 or 2
+  mask.page = mask.on and 1 or (tool_open and (tool_open.custom_page or 3)) or more_open and 4 or 2
   if mask.page == 3 then
-    tool_title.label = cap(tool_open.name)
-    tool_hint.label = tool_open.hint
+    ui.tool_title.label = cap(tool_open.name)
+    ui.tool_hint.label = tool_open.hint
   end
-  whole_stack.active = mask.page
+  ui.whole_stack.active = mask.page
   if mask.on then mask.refresh() end
   show_strip()
 end
@@ -1764,6 +2094,8 @@ local ACTIONS = {
   ["lightroom overlay"] = toggle_overlay,
   ["lightroom info"] = function() toggle_panel("info") end,
   ["lightroom keywords"] = function() toggle_panel("keywords") end,
+  ["lightroom wb picker"] = toggle_wb_picker,
+  ["lightroom upright guided"] = toggle_guided,
 }
 for i, name in pairs({ "light", "color", "effects", "detail", "optics", [7] = "geometry" }) do
   ACTIONS["lightroom section " .. i] = fold_key(name)
@@ -1822,6 +2154,9 @@ end
 -- used by the tests
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
+                      wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
+                      crop = crop_ui,
+                      upright = run_upright, guided = toggle_guided, constrain_crop = constrain_crop,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,
                       press_tool = press_tool, press_more = press_more, show_sliders = show_sliders, toggle_panel = toggle_panel,
                       overlay = toggle_overlay, new_mask = new_mask, edit = edit, strip = strip, actions = ACTIONS }

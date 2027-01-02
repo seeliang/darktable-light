@@ -79,10 +79,10 @@ After that it appears in the script manager under the folder **lightroom**, wher
 
 - **Folding:** click a section header (▸/▾), or press Ctrl+1 to Ctrl+5 and Ctrl+7. With "…" > *One section at a time* ticked, opening a section folds the others, like Lightroom's Single-Panel Mode. The open sections are remembered.
 - **Sliders** use Lightroom's −100…+100 scale, except where darktable's own unit is clearer (temp in K, exposure in EV, colour-grading hue in degrees). Double-click a slider to reset it; right-click to type a value.
-- **auto:** measures the photo and sets the Light sliders: Exposure, Contrast, Highlights, Shadows, Whites and Blacks. No AI and no internet. About 3 seconds.
-  - A plugin can't read pixels, so it exports a 240-pixel copy to the temporary folder, reads its brightness and deletes it. It does this 2 to 5 times, because it checks the effect of each step.
-  - Exposure moves the middle of the photo 70% of the way to a normal brightness, so a night photo stays dark. Highlights go down only near white; Shadows go up only near black.
-  - It starts from 0 every time, so pressing it again gives the same result. It replaces your own values for these six sliders. Ctrl+Z goes back, usually in 2 presses.
+- **auto:** measures the photo and sets the Light and Color sliders: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Vibrance and Saturation. No AI and no internet. About 3 seconds.
+  - A plugin can't read pixels, so it exports a 240-pixel copy to the temporary folder, reads its brightness and saturation and deletes it. It does this 2 to 5 times, because it checks the effect of each step.
+  - Exposure moves the middle of the photo 70% of the way to a normal brightness, so a night photo stays dark. Highlights go down only near white; Shadows go up only near black. Vibrance and Saturation are gentle (and skipped in B&W).
+  - It starts from 0 every time, so pressing it again gives the same result. It replaces your own values for these sliders. Ctrl+Z goes back, usually in 2 presses.
   - It leaves out Contrast, Whites and Blacks when no AgX or filmic is on, as for JPGs.
   - Opening another photo while it runs stops it. The first photo keeps what was set so far.
   - Test: `tests/run.sh auto FOLDER PHOTO...`, and `tests/run.sh auto_stress` for switching photos while it runs.

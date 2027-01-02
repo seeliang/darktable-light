@@ -62,7 +62,11 @@ function parts.strip()
   check("B&W shortcut turns it off", not bw_on() and not bw.value)
   for name, module in pairs({ crop = "crop", remove = "retouch" }) do
     P.press_tool(name) wait(900)
-    check(name .. " opens its page and its module", P.view() == 3 and icons() == name and shown(module), icons())
+    if name == "crop" then
+      check("crop opens its page and focuses crop", P.view() == 5 and icons() == "crop" and ask("iop/crop", "focus") == 1, icons())
+    else
+      check(name .. " opens its page and its module", P.view() == 3 and icons() == name and shown(module), icons())
+    end
     P.press_tool(name) wait(700)
     check(name .. " again: the sliders", P.view() == 2 and icons() == "edit" and not shown(module), icons())
   end
@@ -339,6 +343,8 @@ function parts.edit_keys()
   check("] and [ change the size", larger > before and size.get() < larger, string.format("%.1f %.1f %.1f", before, larger, size.get()))
   key("0x42", 1500) check("B", armed("brush")) key("0x45")
   key("0x4F") check("O", ask("views/darkroom/guide lines/toggle") == 1) key("0x4F")
+  key("0x57") check("W turns WB eyedropper on", ask("iop/temperature/settings/from image area") == 1)
+  key("0x57") check("W again turns it off", ask("iop/temperature/settings/from image area") == 0)
   key("0x27", 3000) local next_one = dt.gui.views.darkroom.display_image().filename key("0x25", 3000)
   check("Right and Left", next_one == "lake-2.jpg" and dt.gui.views.darkroom.display_image().filename == "lake-1.jpg", next_one)
   shot("fit") key("0x20", 1500) shot("space") key("0x20", 1000)

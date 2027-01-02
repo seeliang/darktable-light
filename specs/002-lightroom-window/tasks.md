@@ -58,7 +58,7 @@ Done means tested in a throwaway darktable. Tasks marked "by hand" need the proj
 
 ## Finish
 
-- [ ] T024 Undo removes everything; `tests/run.sh install` covers the new files, theme and keys; upgrade from the version before
+- [x] T024 Undo removes everything; `tests/run.sh install` covers the new files, theme and keys; upgrade from the version before
 - [ ] T025 Pictures at 1366 x 768, 1920 x 1080 and a large window; Light and Color fit together; time of the start before and after
 - [x] T026 All tests of the first feature, adapted to the new window
 - [x] T027 Docs: `README.md`, `docs/lightroom-interface.md` (hidden things, keys and their new places), `docs/basic-plus.md`, roadmap, log, notes

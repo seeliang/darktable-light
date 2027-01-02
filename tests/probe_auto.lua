@@ -4,7 +4,7 @@ local dt = require "darktable"
 local T = require "lightroom/lib/probe_tools"
 local check, shot, wait, log = T.check, T.shot, T.wait, T.log
 
-local PATHS = { "exposure/exposure", "agx/curve/contrast", "contrastntexture/highlights", "contrastntexture/shadows", "agx/white relative exposure", "agx/black relative exposure" }
+local PATHS = { "exposure/exposure", "agx/curve/contrast", "contrastntexture/highlights", "contrastntexture/shadows", "agx/white relative exposure", "agx/black relative exposure", "colorbalancergb/global vibrance", "colorbalancergb/global saturation" }
 local function values() local t = {} for i, p in ipairs(PATHS) do t[i] = string.format("%.3f", dt.gui.action("iop/" .. p, 1, "value", "set", "")) end return table.concat(t, " ") end
 local function show(m) local t = {} for i, p in ipairs({ 0.5, 5, 50, 95, 99.5 }) do t[i] = string.format("%.0f", m(p)) end return table.concat(t, " ") end
 local function on(m) return dt.gui.action("iop/" .. m, 1, "enable", "", "") == 1 end
@@ -53,7 +53,7 @@ function parts.auto()
     t = os.time() - t
     if not v then check("auto finishes", false) break end
     local after = P.measure()
-    log("photo " .. i, "from " .. show(before), "to " .. show(after), string.format("E%+.2f C%+d H%+d S%+d W%+d B%+d", v.exposure, v.contrast, v.highlights, v.shadows, v.whites, v.blacks), t .. " s")
+    log("photo " .. i, "from " .. show(before), "to " .. show(after), string.format("E%+.2f C%+d H%+d S%+d W%+d B%+d V%+d Sa%+d", v.exposure, v.contrast, v.highlights, v.shadows, v.whites, v.blacks, v.vibrance or 0, v.saturation or 0), t .. " s")
     wait(1200) shot("after_" .. i)
     local mid0, mid1 = before(50), after(50)
     check("middle no further from 47", math.abs(mid1 - 47) <= math.abs(mid0 - 47) + 4, string.format("%.0f -> %.0f", mid0, mid1))

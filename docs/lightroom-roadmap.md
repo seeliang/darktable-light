@@ -13,7 +13,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Step | What you get | Size | How sure |
 |---|---|---|---|
 | **1. The Lightroom window** ✓ | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Done: [specification](../specs/002-lightroom-window/spec.md) |
-| **2. Sliders and Crop** | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | White balance, Upright, Aspect and Crop are tested |
+| **2. Sliders and Crop** ✓ | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | Done: [specification](../specs/003-sliders-and-crop/spec.md) |
 | **3. Presets and versions** | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Presets and version names are tested. The original needs a trial |
 | **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |
 | **5. Masks with one click** | Subject, Sky, Background | Large | Trial first. A plugin can run the AI (tested), but putting its mask on the photo hasn't been tried |
@@ -80,13 +80,13 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Lightroom | Here today | Next | Note |
 |---|---|---|---|
-| Auto | Sets six Light sliders | Step 2 | Adds Vibrance and Saturation |
+| Auto | Sets Light sliders, Vibrance and Saturation | – |  |
 | B&W | Yes | – |  |
 | Profile, with pictures | A short list without pictures | Not possible | A plugin can't show live previews |
 | Light: Exposure, Contrast, Highlights, Shadows, Whites, Blacks | Yes | – |  |
 | Curve | Four sliders, no graph | Step 6 | A button that opens darktable's curve below the panel |
-| White balance: As Shot, Auto, Daylight…, eyedropper | No | Step 2, tested |  |
-| Temp, Tint, Vibrance, Saturation | Yes | Step 2, tested | Adds the blue-yellow and green-magenta tracks |
+| White balance: As Shot, Daylight…, eyedropper | Yes (W) | – |  |
+| Temp, Tint, Vibrance, Saturation | Yes, with blue-yellow and green-magenta tracks | – |  |
 | Color Mixer | Yes | – |  |
 | Color Grading | Yes, with sliders | – | Color wheels aren't possible in a plugin |
 | Point Color | No | Step 6 | Through a color range mask |
@@ -98,11 +98,11 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Lens correction, chromatic aberration | Yes | – |  |
 | Defringe | No | Step 6 |  |
 | Geometry: Rotate, Vertical, Horizontal | Yes | – |  |
-| Upright: Level, Vertical, Full | Only in darktable's own tool | Step 2, tested | One press straightened a tilted building completely |
-| Upright: Guided | Only in darktable's own tool | Step 2 | You draw the lines on the photo |
-| Geometry: Aspect | No | Step 2, tested |  |
+| Upright: Level, Vertical, Full | Yes, in Geometry | – |  |
+| Upright: Guided | Yes (Shift+G) | – | You draw the lines on the photo |
+| Geometry: Aspect | Yes, with Constrain crop | – |  |
 | Geometry: Distortion, Projection, Scale, Offset | No | Not planned | Only Scale has a counterpart in darktable |
-| Color Calibration | Built, but hidden | Step 2 | In Lightroom since November 2026, so it can come back |
+| Color Calibration | Yes, folded at the bottom | – |  |
 | Lens Blur | No | Step 5 | Only if the AI trial goes well |
 | HDR editing | No | Not possible |  |
 
@@ -110,7 +110,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Lightroom | Here today | Next | Note |
 |---|---|---|---|
-| Crop: shape, flip, straighten, rotate | darktable's tool, below the panel | Step 2, tested | Own page |
+| Crop: shape, flip, straighten, rotate | Yes, own Crop page | – |  |
 | Remove: heal, clone, size, feather, opacity | darktable's tool, with many extra controls | Step 7, tested | Own page. You drag the spot it copies from; Lightroom picks one by itself |
 | Remove with AI: paint over something and it's gone | No | Step 7, tested | Trial first. The AI is tested; painting the area and putting the result back aren't |
 | Distraction, dust, blemish and reflection removal, Eye Correction, Expand, Prompt to Edit | No | Not possible | Needs Adobe's AI |
@@ -146,8 +146,6 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Key | Lightroom | Today | With |
 |---|---|---|---|
-| W | white balance eyedropper | shows the photo large | step 2 |
-| Shift+G | Guided Upright | – | step 2 |
 | Shift+P, Shift+V | Presets, Versions | – | step 3 |
 | Ctrl+Shift+S | new version | Ctrl+' does it | step 3 |
 | Z, U | pick, unflag | Z zooms | step 4 |

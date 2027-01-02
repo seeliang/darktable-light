@@ -67,7 +67,7 @@ function parts.tools()
   open_edit()
   local S = {} for _, s in ipairs(P.sections) do S[s.name] = s end
   local names = {} for _, s in ipairs(P.sections) do if not s.parent then names[#names + 1] = s.name end end
-  check("section order", table.concat(names, " ") == "light color effects detail optics geometry", table.concat(names, " "))
+  check("section order", table.concat(names, " ") == "light color effects detail optics geometry calibration", table.concat(names, " "))
   local MODULE = { crop = "crop", remove = "retouch", perspective = "ashift" }
   local function shown(tool) return dt.gui.action("iop/" .. MODULE[tool], 1, "show", "", "") end
   shot("tool-none")
@@ -75,11 +75,28 @@ function parts.tools()
     P.press_tool(tool) wait()
     local others = 0
     for other in pairs(MODULE) do if other ~= tool then others = others + shown(other) end end
-    check(tool .. " takes over the column", shown(tool) == 1 and others == 0 and P.view() == 3, shown(tool) .. " " .. others .. " " .. P.view())
+    if tool == "crop" then
+      check("crop opens its own page and focuses crop", P.view() == 5 and shown("crop") == 0 and others == 0 and dt.gui.action("iop/crop", 1, "focus", "", "") == 1, P.view())
+    else
+      check(tool .. " takes over the column", shown(tool) == 1 and others == 0 and P.view() == 3, shown(tool) .. " " .. others .. " " .. P.view())
+    end
     shot("tool-" .. tool)
   end
   P.show_sliders() wait() P.press_tool("crop") wait(1500)
-  check("crop stays open", P.view() == 3)
+  check("crop stays open", P.view() == 5)
+  P.crop.aspect.selected = 9 wait(600)                         -- 16:9
+  local t16 = dt.gui.action("iop/crop/top", 1, "value", "set", "")
+  local b16 = dt.gui.action("iop/crop/bottom", 1, "value", "set", "")
+  check("crop 16:9 sets top and bottom", t16 > 0.05 and b16 < 0.95, string.format("%.3f %.3f", t16, b16))
+  P.crop.flip() wait(600)
+  local l16 = dt.gui.action("iop/crop/left", 1, "value", "set", "")
+  local r16 = dt.gui.action("iop/crop/right", 1, "value", "set", "")
+  check("crop flip swaps to portrait", l16 > 0.2 and r16 < 0.8, string.format("%.3f %.3f", l16, r16))
+  P.crop.reset() wait(600)
+  check("crop reset restores full frame", near(dt.gui.action("iop/crop/left", 1, "value", "set", ""), 0) and near(dt.gui.action("iop/crop/right", 1, "value", "set", ""), 1))
+  P.crop.flip_h() wait(500)
+  check("crop flip H enables flip", dt.gui.action("iop/flip", 1, "enable", "", "") == 1)
+  P.crop.flip_h() wait(400)
   dt.gui.action("iop/crop", 1, "focus", "off", 1) wait(1500)   -- what Enter does
   check("applying the crop closes the tool", P.view() == 2, P.view())
   P.press_tool("perspective") wait()
@@ -87,9 +104,41 @@ function parts.tools()
   check("Done brings the sliders back", P.view() == 2 and shown("perspective") == 0, P.view())
   shot("tool-done")
 
+  -- Geometry: Upright, Aspect, Constrain crop
+  P.set_open(S.geometry, true) wait(600)
+  P.upright("full") wait(800)
+  local rot_full = dt.gui.action("iop/ashift/rotation", 1, "value", "set", "")
+  local v_full = dt.gui.action("iop/ashift/lens shift (vertical)", 1, "value", "set", "")
+  check("Upright Full adjusts perspective", not near(rot_full, 0) or not near(v_full, 0), string.format("rot=%.3f v=%.3f", rot_full, v_full))
+  P.upright("level") wait(800)
+  check("Upright Level resets lens shift", near(dt.gui.action("iop/ashift/lens shift (vertical)", 1, "value", "set", ""), 0))
+  P.guided() wait(400)
+  local lines_on = dt.gui.action("iop/ashift/structure/lines", 1, "", "", "") == 1
+  P.guided() wait(300)
+  check("Guided toggles structure lines", lines_on and dt.gui.action("iop/ashift/structure/lines", 1, "", "", "") == 0)
+  C["geometry.aspect"].widget.value = 30 wait(1200)
+  check("Aspect adjusts ashift aspect", dt.gui.action("iop/ashift/aspect adjust", 1, "value", "set", "") > 1.05)
+  P.constrain_crop.value = true wait(600)
+  check("Constrain crop turns on automatic cropping", dt.gui.action("iop/ashift/automatic cropping", 1, "selection", "", "") ~= -1)
+  dt.gui.action("iop/ashift", 1, "reset", "", 1) wait(400)
+
+  -- Calibration: Red Hue
+  P.set_open(S.calibration, true) wait(600)
+  C["calibration.red hue"].widget.value = 50 wait(1200)
+  check("Calibration Red Hue moves primaries", dt.gui.action("iop/primaries/red hue", 1, "value", "set", "") > 0.1)
+  P.reset() wait(1200)
+
   local V = "iop/colorbalancergb/global vibrance"
   dt.gui.action("iop/colorbalancergb", 1, "instance", "new", 1) wait(1200)
   P.set_open(S.color, true) wait(1200)
+  P.wb_combo.selected = 2 wait(800)                             -- Daylight
+  local t_day = dt.gui.action("iop/temperature/temperature", 1, "value", "set", "")
+  check("WB Daylight sets ~5500 K", math.abs(t_day - 5500) < 50, t_day)
+  P.toggle_wb_picker() wait(400)
+  local wb_pick_on = dt.gui.action("iop/temperature/settings/from image area", 1, "", "", "") == 1
+  P.toggle_wb_picker() wait(400)
+  check("WB eyedropper toggles", wb_pick_on and dt.gui.action("iop/temperature/settings/from image area", 1, "", "", "") == 0)
+  P.wb_combo.selected = 1 wait(600)                             -- As Shot
   local copy = dt.gui.action(V, -1, "value", "set", "")
   C["color.vibrance"].widget.value = 40 wait(1500)
   check("Vibrance moves the photo, not a copy", not near(dt.gui.action(V, 1, "value", "set", ""), copy) and near(dt.gui.action(V, -1, "value", "set", ""), copy))

@@ -167,5 +167,16 @@ HIDDEN #modules-tabs entry
 {
   margin: 0 0.4em;
 }
+/* ---- Temp & Tint colour tracks ---- */
+#lr_temp,
+#lr_tint
+{
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 3px;
+  border-radius: 2px;
+}
+#lr_temp { background-image: linear-gradient(to right, rgba(64, 132, 224, 0.45), rgba(232, 200, 72, 0.45)); }
+#lr_tint { background-image: linear-gradient(to right, rgba(68, 196, 108, 0.45), rgba(216, 76, 192, 0.45)); }
 ICONS
 /* darktable-light: end */

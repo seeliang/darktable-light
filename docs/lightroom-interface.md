@@ -150,6 +150,8 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | Shift+A, Ctrl+U | Auto |
 | V | Black & white |
 | C | Crop. Enter applies it |
+| W | White balance eyedropper |
+| Shift+G | Guided Upright |
 | H, Q | Remove |
 | M | Masking |
 | B, L, R | New brush, linear or radial mask |

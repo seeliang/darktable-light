@@ -25,6 +25,12 @@
 # F only the photo, on the whole screen. darktable's large preview is on D
 -f=views/lighttable/preview;toggle
 +f=lua/lightroom full screen
+# W white balance eyedropper (moved darktable's preview to D) / Shift+G Guided Upright
+-w=views/darkroom/full preview
+-w=views/lighttable/preview
+-w=lib/live_view/zoom live view
++w=lua/lightroom wb picker
++g;shift=lua/lightroom upright guided
 # Ctrl+1 .. Ctrl+5 fold or unfold light, color, effects, detail, optics / Ctrl+7 geometry
 +1;ctrl=lua/lightroom section 1
 +2;ctrl=lua/lightroom section 2
