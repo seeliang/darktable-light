@@ -58,7 +58,7 @@ Tested on 2026-12-31 in a throwaway darktable 5.8.0 (own settings, copies of 2 r
 
 ## R10. Startup crash in test copies
 
-- Test copies sometimes die at startup with heap corruption (0xc0000374). It also happens with none of this repo's panels loaded.
+- Test copies sometimes die at startup with heap corruption (0xc0000374). It also happens with none of this repo's panels loaded. The reason was found later: [R14 of the next feature](../002-lightroom-window/research.md).
 
 ## R11. One tool in the column (2026-12-31)
 

@@ -123,8 +123,8 @@ bench_run() {
     echo $start > "$T/config/start.txt"; rm -f "$T/config/probe.txt"
     bench_start; bench_serve
     code=$(cat "$T/exit.txt" 2>/dev/null | tr -d '\r\n' || true)   # no such file while it still runs
-    # darktable 5.8 sometimes crashes while it starts, before any plugin runs, also with its
-    # default settings: then once more
+    # darktable 5.8 sometimes crashes while it starts with a folder of photos, also without any
+    # plugin (specs/002-lightroom-window/research.md, R14): then once more
     if [ ! -s "$T/config/probe.txt" ] && [ $try -lt 3 ] && { [[ $code =~ ^0xc0000(374|005|409)$ ]] || [ $STATE = hangs ]; }; then
       echo "(darktable itself stopped at the start: ${code:-it hangs}. Trying again)"
       bench_log stopped-$try

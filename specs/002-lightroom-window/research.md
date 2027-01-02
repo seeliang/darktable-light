@@ -82,7 +82,12 @@ Tried on 2027-01-01 in a throwaway darktable 5.8.0 (own settings, drawn photos),
 
 ## R14. Crashes that are darktable's own
 
-- **At the start**: about one start in ten of a test copy ends with error 0xc0000374 (or 5, or 409), or hangs, before our code has loaded. Known from the [first feature](../001-lightroom-layout/research.md) where it also happened with darktable's default settings. The test script then starts again.
+- **At the start**: a test copy sometimes ends with error 0xc0000374 (or 5, or 409), or hangs, before its window shows. Known from the [first feature](../001-lightroom-layout/research.md), where it also happened with darktable's default settings. The test script then starts again.
+  - **When**: only when darktable is started with a folder of photos (`darktable.exe FOLDER`), as the tests do. Counted in turn on 2027-01-02, with a copy of the owner's settings and OpenCL off: 8 of 37 starts with a folder crashed or hung, 0 of 36 without one. 0 of 36 can still mean a few in a hundred.
+  - **Where**: 16 crash files of that day, all in GTK's style code while darktable shows its main window for the first time (`gtk_widget_show_all` in `dt_init`). In 15 of them Windows reports memory that was freed twice. The plugins aren't needed for it: in 7 files they were still waiting, and it also happened with all of them switched off.
+  - **Cause**: two threads change the window at once. One crash file (0xc0000409) caught both: the main thread shows the window, and a second one changes the buttons of darktable's own "recent collections" list (`gtk_button_set_label` from `librecentcollect.dll`). That list answers to the signal "the collection has changed", which the import sends from its worker thread. Before darktable's main loop runs, `g_main_context_invoke` runs such an answer in the thread that asks for it (read in the source, `control/signal.c`). That the second thread is the import isn't in the file, but no other job of a start with a folder fits.
+  - **Fix**: proposed in [#22146](https://github.com/darktable-org/darktable/pull/22146) for [#22357](https://github.com/darktable-org/darktable/issues/22357), a crash at the start with a plugin as the second thread. It isn't merged, so it isn't in 5.8.0 and not in the test build 5.9.0+51.
+  - **Until then**: start darktable by itself and import from inside, instead of dropping a folder or several photos on it.
 - **Without a screen**: one test run ended with 0xc0000005 in the second in which Windows replaced the graphics driver. The log says there was no monitor. darktable should be closed while a graphics driver is installed.
 
 ## R15. Commands that crash darktable when a plugin uses them
