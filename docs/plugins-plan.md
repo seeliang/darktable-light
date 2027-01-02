@@ -32,7 +32,7 @@ The same kind of plugin as auto_snapshot and the other bundled scripts. They're 
 
 ### 2. External tools called from Lua
 
-A Lua script exports the photo, runs a program on it, and imports the result back as a new file grouped with the original. The `hugin` script already works this way.
+A Lua script exports the photo, runs a program on it, and imports the result back as a new file grouped with the original. The `hugin` script already works this way, and so does this project's own Panorama (`lib/panorama.lua`).
 
 The cost: the result is a fixed TIFF or JPEG, not raw edits you can keep changing.
 
@@ -63,7 +63,7 @@ This is the only way to add real new image processing, such as a parametric curv
 | Parametric tone curve (Highlights / Lights / Darks / Shadows) | Lua panel: 4 sliders that drive the tone equalizer's zone sliders | yes | medium | high |
 | One-click Auto (Basic panel) | Lua button that runs existing auto tools (AgX auto tune levels, …). Or MCP: measure with `image_stats`, set exposure / whites / blacks, check with `render` | yes | Lua: low; MCP: medium | high |
 | Auto-tone or match exposure across many photos | MCP batch: measure each photo, adjust towards a target | yes | medium | high |
-| Panorama merge | the existing `hugin` script, which adds a Hugin export target, plus installing Hugin | yes | **low** | medium |
+| Panorama merge ✓ | `lib/panorama.lua`, which runs Hugin's programs by itself; the existing `hugin` script opens Hugin's window instead | yes | **low** | medium |
 | Auto straighten from the camera's level sensor | the existing `auto_straighten` script plus exiftool. Only works if the camera records roll/pitch | maybe | **low** | low–medium |
 | Sky / Subject / Background / People masks | external AI segmentation → mask image → darktable **raster file** module, which loads `.png` / `.pfm` masks (verified). Other modules then use it as a raster mask | yes | high | high |
 | Content-aware / generative remove | export → AI inpainting tool (for example LaMa) → re-import grouped | yes | high | medium |
@@ -82,7 +82,7 @@ This is the only way to add real new image processing, such as a parametric curv
 ### Phase 0: quick wins (low effort)
 
 1. Confirm the open items in the [development log](development-log.md) (crop on Enter, Whites/Blacks sliders, GPU, histogram).
-2. **Panorama:** install Hugin for Windows, enable the `hugin` script, set its tool paths, and test with 3 overlapping photos.
+2. **Panorama:** done on 2027-01-02, with Hugin and an own plugin (**Ctrl+M**).
 3. **Auto straighten:** check whether the Sony files record roll/pitch (`exiftool -a -G1 -s _DSC9540.ARW | grep -i -E 'roll|pitch|level'`). Enable the script only if they do.
 
 ### Phase 1: "Lightroom Basic+" Lua panel

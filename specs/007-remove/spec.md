@@ -27,7 +27,7 @@
 
 Paint over something and it's gone, as in Lightroom.
 
-**Status**: not built. It needs a free AI model of 208 MB that has to be downloaded first.
+**Status**: put off by the owner on 2027-01-02. It needs a free AI model of 208 MB that has to be downloaded first.
 
 ## Requirements *(mandatory)*
 

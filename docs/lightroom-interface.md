@@ -142,6 +142,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | Ctrl+R, Ctrl+Shift+R | Reset the edits. It asks first, and Ctrl+Z undoes it |
 | Shift+E, Ctrl+Shift+E | Export |
 | Ctrl+H | HDR merge: one photo out of several exposures (Library) |
+| Ctrl+M | Panorama: one wide photo out of several that overlap (Library) |
 | Ctrl+Shift+I | Copy photos from a camera or card and add them (Library) |
 | P or F7, F8 | Left, right column |
 | / or F6 | Filmstrip |
@@ -199,9 +200,17 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 
 **For changing them:** darktable puts back every key of its own that is simply deleted. `apply.py` writes `key=disabled;action` instead, one for each `-` line. Commands that only exist in one view can share a key with one of the other view.
 
-## HDR merge
+## HDR merge and Panorama
 
 **HDR merge** (**Ctrl+H**): select two or more **raw** photos of the same scene with different exposures in the Library. darktable makes one photo out of them, a DNG beside the first one. It lines them up by itself first.
+
+**Panorama** (**Ctrl+M**): select two or more photos in the Library that overlap by about a third.
+
+- It needs the free program [Hugin](https://hugin.sourceforge.io/download/). Install it with its normal settings; it's found by itself. Without it, a message says so.
+- The new photo is beside the first one, `<name>-Pano.tif` (16 bit). It is in the albums that all the photos are in. The photos themselves aren't changed.
+- The photos go in with their edits. Edit the brightness and color of the wide photo afterwards, rather than of each part.
+- Photos that don't overlap enough give a message and no panorama. The bar at the bottom left shows the progress, and its **x** stops it.
+- Unlike Lightroom: no preview, no choice of the projection and no Boundary Warp. The empty edges are cut off.
 
 ## Plugins (`config/plugins.conf`)
 

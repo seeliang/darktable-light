@@ -4,7 +4,7 @@
 
 **Created**: 2027-01-02
 
-**Status**: Not built. The trial worked ([research](research.md)); waiting for the owner to agree to the download of an AI model
+**Status**: Put off by the owner on 2027-01-02, because it needs the download of an AI model. The trial worked ([research](research.md))
 
 **Input**: Step 5 of [the roadmap](../../docs/lightroom-roadmap.md).
 

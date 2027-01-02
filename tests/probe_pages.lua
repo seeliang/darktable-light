@@ -323,6 +323,41 @@ function parts.dialogs()
   press("copy3", false, B.copy_parts)
 end
 
+-- several photos that overlap become one
+function parts.panorama()
+  local M = package.loaded["lightroom/bar"].bar.panorama
+  if not M.hugin() then T.log("SKIP", "Hugin isn't installed") return end
+  local views = {} for i = 1, 3 do views[i] = T.photo("hne " .. i) end
+  local count = #dt.database
+  check("the photos are there", #views == 3, #views)
+  open("hne 1") exposure(0.3) wait(1500) check("not from Edit", M.merge() == nil and #dt.database == count)
+  T.library() dt.gui.selection({ views[1] }) wait(300) check("not with one photo", M.merge() == nil)
+  dt.gui.selection({ T.photo("lake-1"), T.photo("house-1") }) wait(300)
+  local none, why = M.merge() check("photos of different things: it says so", none == nil and why == "apart" and #dt.database == count, why)
+  dt.tags.attach(dt.tags.create("Collections|Trip"), views[1]) dt.tags.attach(dt.tags.create("Collections|Trip"), views[2])
+  dt.tags.attach(dt.tags.create("Collections|Trip"), views[3]) dt.tags.attach(dt.tags.create("Collections|Other"), views[1])
+  dt.gui.selection(views) wait(500)
+  local began, photo, file = os.time() photo, file = M.merge()
+  T.log("it took", os.time() - began .. " s")
+  check("a new photo beside the first one, with its name", photo and photo.filename == "Zürich 100% & Söhne 1-Pano.tif" and photo.path == views[1].path and #dt.database == count + 1, photo and photo.filename)
+  check("it is selected", #dt.gui.selection() == 1 and dt.gui.selection()[1].id == photo.id)
+  check("and in the album all of them are in", #dt.tags.find("Collections|Trip") == 4 and #dt.tags.find("Collections|Other") == 1, #dt.tags.find("Collections|Trip"))
+  wait(2500) shot("library") open(photo.filename) wait(1000) shot("panorama")
+  check("wide, and without empty corners", photo.width > 1.6 * views[1].width and photo.height > 0.75 * views[1].height, photo.width .. " x " .. photo.height)
+  check("the edits are in the picture", not photo.is_altered or near(exposure(), 0))
+  T.library() dt.gui.selection(views) wait(500)
+  local second = M.merge() check("a second one gets another name", second and second.filename == "Zürich 100% & Söhne 1-Pano-2.tif", second and second.filename)
+  dt.gui.selection(views) wait(300)
+  local result dt.control.dispatch(function() local _, problem = M.merge() result = problem or "made" end)
+  wait(2500) M.stop() local n = 0 while not result and n < 200 do wait(100) n = n + 1 end
+  check("it can be stopped", result == "stopped" and #dt.database == count + 2, result)
+  local left = 0
+  for _, name in ipairs({ "1.tif", "2.tif", "3.tif", "pano.pto", "result.tif", "make.bat", "state.txt", "stop.txt" }) do
+    local f = io.open(require("lightroom/lib/style_file").folder() .. "/lightroom_" .. name) if f then left = left + 1 f:close() end
+  end
+  check("no file is left over", left == 0, left)
+end
+
 -- the arrow that shows up under the mouse: on a slider's name, and at the end of a section's
 function parts.reset()
   open("lake-1")

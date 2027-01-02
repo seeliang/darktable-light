@@ -16,7 +16,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 3. **Parametric tone curve.** darktable has none. **Solved in this setup:** the Edit panel's Curve section has Highlights, Lights, Darks and Shadows, but no graph.
 4. **No one-click AI masks.** There's no Select Sky, Subject, Background or People. darktable 5.8 has an AI object mask, but you click on the object.
 5. **No content-aware or generative remove, and no red-eye tool.**
-6. **No panorama merge** and no Lens Blur.
+6. **No Lens Blur.**
 7. **No Adobe profiles.** There's no profile browser and darktable can't read Adobe `.dcp` profiles.
 
 ## Basic
@@ -128,7 +128,7 @@ Module names are as they appear in darktable. See [lightroom-interface.md](light
 | Virtual copies, snapshots, history | duplicates, snapshots, history | yes | |
 | HDR merge | `Ctrl+H`, for the selected raws | yes | |
 | Edit in Photoshop | none | missing | Not planned |
-| Panorama merge | none | missing | The Lua `hugin` script hands off to Hugin |
+| Panorama merge | `Ctrl+M` | yes | With the free program Hugin. [How](lightroom-interface.md#hdr-merge-and-panorama) |
 | Lens Blur | none | missing | |
 | Soft proofing | soft proof (Ctrl+S), gamut check (Ctrl+G) | yes | |
 

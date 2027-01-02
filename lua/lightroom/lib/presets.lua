@@ -366,6 +366,7 @@ function M.init(ctx)
   local function on_import(_, image)
     local name = dt.preferences.read(MODULE, "import_style", "string") or ""
     if name == "" or not image or image.is_altered then return end        -- it came with edits of its own
+    if image.filename:find("%-Pano%-?%d*%.tif$") then return end         -- a panorama (panorama.lua) has the edits in its pixels
     local st = find_style(name)
     if st and fits(st, image) then dt.styles.apply(st, image) end
   end

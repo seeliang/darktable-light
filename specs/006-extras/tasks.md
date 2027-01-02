@@ -5,4 +5,5 @@
 - [x] T003 HDR merge (**Ctrl+H**)
 - [ ] T004 HDR merge with real raws: not tested, the test photos are JPGs
 - [x] T005 Edit in another program: taken out, out of scope
-- [ ] T006 Panorama: waits for the owner (needs Hugin)
+- [x] T006 Panorama (**Ctrl+M**) with Hugin; test `panorama`
+- [ ] T007 Panorama with real photos: not tested, the test photos are drawn
