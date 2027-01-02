@@ -75,7 +75,8 @@ Choices by the project owner that override Principle I:
 Known darktable 5.8 limits, which a spec may cite as a reason for a difference:
 
 - The photo grid and Edit are two separate views. Switching can be made quick but not removed.
-- In Edit, a Lua panel can only sit in the left column or at the top of the right column.
+- In Edit, a Lua panel can't sit in the middle of the right column, where darktable's modules are. It can
+  sit in the left column, at the top of the right one, and above or below the photo.
 - Lua can't process pixels, create masks or add a right-click menu to thumbnails.
 - darktable rewrites its settings when it exits, so settings are only changed while it is closed.
 
@@ -102,4 +103,4 @@ that document changes, or this constitution is amended first.
 - **Compliance** is checked in every plan and again before a feature is called done. A violation
   MUST be fixed or listed with its reason in the plan's Complexity Tracking table.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Version**: 2.0.1 | **Ratified**: 2026-12-31 | **Last Amended**: 2027-01-02
