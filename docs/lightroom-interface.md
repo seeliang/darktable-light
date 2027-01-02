@@ -6,7 +6,7 @@ What darktable looks like after `install.cmd`, which keys it has, and how to cha
 
 | Place | Library | Edit |
 |---|---|---|
-| **Left** | Add photos, [Photos](collections-export.md) (all, recent, by date and folder, albums), Deleted | Photos, Deleted, Denoise, Export. Versions, Keywords, Info and History open here when you press their icon |
+| **Left** | Add photos, [Photos](collections-export.md) (all, recent, by date and folder, albums), Deleted | Photos, Deleted, Denoise, Export. History opens here when you press its icon |
 | **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
 | **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, pick, reject; Copy settings, Paste; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, pick, reject; Copy settings, Paste; Fit / 100%; filmstrip |
 
@@ -109,7 +109,7 @@ Compared with Lightroom:
 - **Switching scopes:** hover over the histogram to get buttons for the scope type, linear/log, and the R/G/B channels. Ctrl+scroll over it changes its height. Ctrl+Shift+H hides it.
 - **Drag to adjust:** dragging in the histogram adjusts the **exposure** module. The left part changes the black level and the right part changes exposure. Lightroom's five zones (blacks, shadows, exposure, highlights, whites) don't exist; use the sliders instead.
 - **Clipping indicators:** there are no clipping triangles. Press **J** for the clipping overlay on the image, or Shift+O for raw clipping.
-- **Exposure info:** shutter, aperture, focal length and ISO are in the Info panel (**I**), not under the histogram. darktable's own line with them is under the photo with *Show all darktable panels* (`plugins/darkroom/image_infos_position=bottom`).
+- **Exposure info:** shutter, aperture, focal length and ISO are on the Info page (**I**), not under the histogram. darktable's own line with them is under the photo with *Show all darktable panels* (`plugins/darkroom/image_infos_position=bottom`).
 
 ## Keyboard shortcuts (`config/shortcuts-lightroom.txt`)
 
@@ -160,7 +160,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | O | While masking: show the mask. Otherwise: guide lines |
 | [, ] | Smaller or larger brush, mask or spot |
 | Ctrl+1 to Ctrl+5, Ctrl+7 | Open or close Light, Color, Effects, Detail, Optics, Geometry |
-| I, K | Info, Keywords |
+| I, K | Info: title, caption, copyright and how the photo was taken. Keywords: type, and Enter adds them; a click takes one off |
 | Shift+P, Shift+V | Presets, Versions |
 | Ctrl+Shift+S | New named version |
 | Space | Fit or 100% |
@@ -187,7 +187,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | H (list of keys) | "…" > *Darktable's preferences* > shortcuts |
 | M, P, T (map, print, tethering) | "…" > *Show all darktable panels*, then the menu at the top right |
 | B (triangles at the edges) | they come with *Show all darktable panels* |
-| I (details on the photos) | the Info panel |
+| I (details on the photos) | Info |
 | Ctrl+R (compare only selected photos) | a button under the photos, with *Show all darktable panels* |
 | V (live view while tethering) | the button in that view |
 | Delete (remove from the library) | the *Actions on selection* panel. In Edit, a right-click removes a mask's shape |

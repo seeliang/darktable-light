@@ -31,7 +31,9 @@ Edit view, **right column**, under the histogram.
 The icons at the right edge work like Lightroom's. Each shows its name and key when you point at it.
 
 - **Edit** shows the sliders. **Crop** and **Remove** open darktable's own tool in their place. *Done*, or the icon again, brings the sliders back.
-- **Versions, Keywords, Info and History** open and close darktable's panel for it, at the top of the left column. A plugin can't move them to the right.
+- **Info**: title, caption and copyright, which are saved a second after you stop typing, and how the photo was taken.
+- **Keywords**: Enter adds what you typed, with a comma between several. A click takes one off. *All keywords…* opens darktable's own panel in the left column.
+- **History** opens and closes darktable's panel, at the top of the left column. A plugin can't move it to the right.
 - **"…"** has *Show all darktable panels*, *Darktable's preferences*, *Reset all sliders*, *Vectorscope or histogram*, *Second window* and *One section at a time*.
 - **Geometry** has a button for darktable's perspective tool, which straightens buildings by itself.
 

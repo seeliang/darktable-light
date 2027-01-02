@@ -1289,6 +1289,8 @@ local TOOLS = {
   { name = "presets", custom_page = 6 },
   { name = "versions", custom_page = 7 },
   { name = "favorites", custom_page = 8 },
+  { name = "info", custom_page = 9 },
+  { name = "keywords", custom_page = 10 },
 }
 -- - - masking: Lightroom's Masks panel. Each mask is a copy of color balance rgb
 -- that stays folded; darktable's mask tools work on the copy that has the focus.
@@ -1818,7 +1820,7 @@ local function toggle_overlay()
 end
 
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
--- Versions, Keywords, Info and History: darktable's panels. They are folded, and the style
+-- History, and in the Library Info and Keywords: darktable's panels. They are folded, and the style
 -- file makes them invisible while they are. In Edit darktable only has room for them in the
 -- left column. Showing them with .visible instead would empty the undo list
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -1917,10 +1919,12 @@ do
   })
 end
 
+ui.info = require("lightroom/lib/info")({ button = mask_button, all_keywords = function() toggle_panel("keywords") end })
+
 ui.whole_stack = dt.new_widget("stack"){
   h_size_fixed = false, v_size_fixed = false,
   empty_box(), ui.whole, ui.tool_page, ui.more_page, crop_ui.page,
-  p3.presets_page, p3.versions_page, p3.favorites_page,
+  p3.presets_page, p3.versions_page, p3.favorites_page, ui.info.info_page, ui.info.keywords_page,
 }
 
 local strip = {
@@ -1932,8 +1936,8 @@ local strip = {
   remove = icon("remove", "Remove", "Remove  (H)", turns.callback(function() press_tool("remove") end)),
   masking = icon("masking", "Masking", "Masking  (M)", turns.callback(function() press_tool("masking") end)),
   more = icon("more", "…", "More", turns.callback(press_more)),
-  keywords = icon("keywords", "Keywords", "Keywords  (K)", turns.callback(function() toggle_panel("keywords") end)),
-  info = icon("info", "Info", "Info  (I)", turns.callback(function() toggle_panel("info") end)),
+  keywords = icon("keywords", "Keywords", "Keywords  (K)", turns.callback(function() press_tool("keywords") end)),
+  info = icon("info", "Info", "Info  (I)", turns.callback(function() press_tool("info") end)),
   history = icon("history", "History", "History", turns.callback(function() toggle_panel("history") end)),
 }
 local main do
@@ -1961,8 +1965,8 @@ show_strip = function()
   local open = tool_open and tool_open.name
   strip.edit:show("edit", not more_open and (not open or open == "perspective"))
   strip.more:show("more", more_open)
-  for _, name in ipairs({ "favorites", "presets", "versions", "crop", "remove", "masking" }) do strip[name]:show(name, open == name) end
-  for _, name in ipairs({ "keywords", "info", "history" }) do strip[name]:show(name, in_darkroom() and panel_open("darkroom", name)) end
+  for _, name in ipairs({ "favorites", "presets", "versions", "crop", "remove", "masking", "keywords", "info" }) do strip[name]:show(name, open == name) end
+  strip.history:show("history", in_darkroom() and panel_open("darkroom", "history"))
 end
 
 show_page = function()
@@ -1973,6 +1977,7 @@ show_page = function()
     ui.tool_hint.label = tool_open.hint
   end
   ui.whole_stack.active = mask.page
+  ui.info.show(tool_open and tool_open.name)
   if mask.on then mask.refresh() end
   show_strip()
 end
@@ -2017,7 +2022,8 @@ main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
-  turns.dispatch(function()    -- a tool closes, but Presets, Versions and Favorites stay, like in Lightroom
+  turns.dispatch(function()    -- a tool closes, but the other pages stay, like in Lightroom
+    ui.info.photo_changed()
     if not tool_open or tool_open.module then show_sliders()
     elseif tool_open.name == "versions" then p3.refresh_versions() end
   end)
@@ -2066,8 +2072,8 @@ local ACTIONS = {
   ["lightroom basic+ black and white"] = toggle_bw,
   ["lightroom edit"] = edit,
   ["lightroom overlay"] = toggle_overlay,
-  ["lightroom info"] = function() toggle_panel("info") end,
-  ["lightroom keywords"] = function() toggle_panel("keywords") end,
+  ["lightroom info"] = function() if in_darkroom() then press_tool("info") else toggle_panel("info") end end,
+  ["lightroom keywords"] = function() if in_darkroom() then press_tool("keywords") else toggle_panel("keywords") end end,
   ["lightroom wb picker"] = toggle_wb_picker,
   ["lightroom upright guided"] = toggle_guided,
   ["lightroom new version"] = function() p3.new_version() end,
@@ -2132,7 +2138,7 @@ end
 script_data.panel = { sections = sections, set_open = set_open, auto = auto, measure = measure, reset = reset_panel,
                       tm_switch = tm_switch, toggle_bw = toggle_bw,
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
-                      crop = crop_ui,
+                      crop = crop_ui, info = ui.info,
                       upright = run_upright, guided = toggle_guided,
                       p3 = p3.api,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,

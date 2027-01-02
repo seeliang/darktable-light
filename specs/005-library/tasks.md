@@ -18,8 +18,8 @@
 - [ ] T011 Tests, docs, pushed and installed
 
 ## Piece 4: Info and Keywords
-- [ ] T012 Info page with title, caption and copyright
-- [ ] T013 Keywords page, **K**, **Ctrl+K**
+- [x] T012 Info page with title, caption and copyright
+- [x] T013 Keywords page, **K**, **Ctrl+K**
 - [ ] T014 Tests, docs, pushed and installed
 
 ## Piece 5: stacks

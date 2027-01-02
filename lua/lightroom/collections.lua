@@ -387,7 +387,8 @@ target_combo = dt.new_widget("combobox"){
   end),
   NONE,
 }
-entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true }
+entry = dt.new_widget("entry"){ text = "", placeholder = "new album name", editable = true,
+                               activate_callback = turns.callback(create) }
 
 local main = dt.new_widget("box"){
   orientation = "vertical",

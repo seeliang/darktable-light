@@ -22,7 +22,7 @@ function parts.look()
   select("lake-1") shot("library")
   layout.toggle() wait(900) shot("library-all") layout.toggle() wait(600)
   T.edit("lake-1") shot("edit")
-  panel.toggle_panel("info") wait(700) shot("edit-info") panel.toggle_panel("info")
+  panel.press_tool("info") wait(700) shot("edit-info") panel.press_tool("info")
   panel.press_tool("crop") wait(1200) shot("edit-crop") panel.show_sliders()
   panel.press_more() wait(700) shot("edit-more")
   layout.toggle() wait(900) shot("edit-all") layout.toggle()
@@ -81,21 +81,15 @@ function parts.strip()
   P.press_more() wait(400) check("... again: the sliders", P.view() == 2 and icons() == "edit", icons())
 
   exposure(2) wait(1200)
-  for name, id in pairs({ keywords = "tagging", info = "metadata_view", history = "history" }) do
-    P.toggle_panel(name) wait(500)
-    local on = fold(id) and icons() == "edit " .. name or fold(id) and icons()
-    check(name .. " opens its panel", fold(id) and lit(S[name]), on)
-  end
-  local open_now = 0 for _, id in ipairs({ "tagging", "metadata_view", "history" }) do if fold(id) then open_now = open_now + 1 end end
-  check("one panel at a time", open_now == 1, open_now)
-  for _, n in ipairs({ "keywords", "info", "history" }) do if lit(S[n]) then P.toggle_panel(n) wait(500) end end
-  check("the icon again closes it", icons() == "edit", icons())
+  P.toggle_panel("keywords") wait(500) check("All keywords opens darktable's panel", fold("tagging"))
+  P.toggle_panel("history") wait(500) check("History opens its panel, and is the only one", fold("history") and not fold("tagging") and icons() == "edit history", icons())
+  P.toggle_panel("history") wait(500) check("the icon again closes it", icons() == "edit" and not fold("history"), icons())
   act("views/darkroom/undo") wait(1200)
   check("undo still works after the panels", not near(exposure(), 2), exposure())
 
   act("global/panels/left") wait(300)
-  P.toggle_panel("info") wait(500) local there = open(LEFT) P.toggle_panel("info") wait(500)
-  check("a closed column opens for Info, and closes again", there and not open(LEFT)) act("global/panels/left")
+  P.toggle_panel("history") wait(500) local there = open(LEFT) P.toggle_panel("history") wait(500)
+  check("a closed column opens for History, and closes again", there and not open(LEFT)) act("global/panels/left")
 
   P.new_mask(P.mask.draw, "gradient") wait(1500)
   check("a mask key opens Masking with the shape ready", P.view() == 1 and ask("iop/blend/shapes/add gradient") == 1)
@@ -110,7 +104,7 @@ function parts.strip()
   T.library()
   for name, f in pairs(P.actions) do if name ~= "lightroom edit" and not name:find("info") and not name:find("keywords") then f() end end
   wait(500) check("the keys for Edit do nothing in the Library", dt.gui.current_view().id == "lighttable")
-  P.toggle_panel("info") wait(400) check("I opens Info in the Library", setting("plugins/lighttable/metadata_view/expanded")) P.toggle_panel("info")
+  P.actions["lightroom info"]() wait(400) check("I opens Info in the Library", setting("plugins/lighttable/metadata_view/expanded")) P.actions["lightroom info"]()
   select("lake-2") P.edit() wait(3000)
   check("E opens the photo in Edit", dt.gui.current_view().id == "darkroom" and dt.gui.views.darkroom.display_image() == T.photo("lake-2"))
 end

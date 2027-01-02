@@ -2,7 +2,7 @@
 
 What the newer Lightroom app has, what this setup has today, and what comes next. Compared with Lightroom 10.1 (December 2026) on 2027-01-01. Lightroom 10 changed the layout in November: its tools are now strips of icons at the left and right edge.
 
-**84 items: 48 work today, 21 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
+**84 items: 50 work today, 19 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
 
 ![The goal for Edit](images/goal-edit.png)
 
@@ -70,8 +70,8 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Pick flag (Z, U) | Yes, under the photos and as *Picked* in the Photos panel | – | Kept as a keyword. It doesn't show on the thumbnail |
 | File name and stars under the thumbnails | Yes | – |  |
 | Stacks | darktable's groups, same key (Ctrl+G) | Step 4 | Adds a button to open and close them |
-| Keywords and Info at the right | Right in Library, left in Edit | Step 4 | Own pages in the icon strip |
-| Edit title, caption and copyright | No | Step 4, tested |  |
+| Keywords and Info at the right | Yes. In Edit you can also change title, caption and copyright | – |  |
+| Edit title, caption and copyright | Yes, on the Info page (I) | – |  |
 | People, Assisted Culling, automatic stacks, tethering, map | No, or in a hidden darktable view | Not planned |  |
 | Videos | No | Not possible | darktable is for photos only |
 | Cloud, shared albums, Activity, Community, Learn | No | Not possible | Adobe's online services |
@@ -146,7 +146,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 
 | Key | Lightroom | Today | With |
 |---|---|---|---|
-| Ctrl+F, Ctrl+K | search, add a keyword | – | step 4 |
+| Ctrl+F | search | – | step 4 |
 | Ctrl+Shift+E | Edit in Photoshop | Export | step 6 |
 | Ctrl+H, Ctrl+M | HDR merge, panorama | Ctrl+H shows darktable's top bar | step 6 |
 

@@ -68,7 +68,7 @@ Point at a button to see its name and key. All keys, and where darktable's own w
 - **Masks:** no Subtract, and no one-click subject, sky or people. A mask has no Whites, Blacks, Curve, Texture, Clarity, Dehaze or Sharpness.
 - **No** panorama merge, generative remove or Lens Blur.
 - Library and Edit are two views, so switching takes a moment.
-- Versions, Info, Keywords and History open at the left in Edit.
+- History opens at the left in Edit.
 - In Compare, click on a photo before you give it stars.
 
 What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). Slider by slider: [docs/lightroom-gaps.md](docs/lightroom-gaps.md).

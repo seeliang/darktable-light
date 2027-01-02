@@ -99,7 +99,9 @@
 # I info / K keywords. I showed file details on the photos in the grid
 -i=views/lighttable/show infos
 +i=lua/lightroom info
+-k;ctrl=lib/collect/history
 +k=lua/lightroom keywords
++k;ctrl=lua/lightroom keywords
 # T adds to the target album, or takes out. It was darktable's tethering view
 -t=global/switch views/tethering
 +t=lua/lightroom target album

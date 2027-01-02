@@ -228,6 +228,38 @@ function parts.dialogs()
   press("copy3", false, B.copy_parts)
 end
 
+-- Info and Keywords
+function parts.info()
+  local a, b = T.photo("lake-1"), T.photo("lake-2")
+  b.title = "Second"
+  open("lake-1") page("info") shot("info")
+  local I = P.info
+  local title, caption, rights = I.fields[1], I.fields[2], I.fields[3]
+  check("Info opens its page", P.view() == 9 and lit(S.info) and I.details.label:find("lake-1.jpg", 1, true), I.details.label)
+  title.entry.text = "First" wait(1700)
+  check("a title is saved while you look at it", a.title == "First", a.title)
+  caption.entry.text = "Sun over the lake" rights.entry.text = "me"      -- and straight to the next photo
+  T.edit("lake-2") wait(1500)
+  check("what was just typed goes to the photo it was typed for", a.description == "Sun over the lake" and a.rights == "me" and b.description == "" and b.rights == "", a.description .. " | " .. b.description)
+  check("the next photo shows its own", lit(S.info) and title.entry.text == "Second" and caption.entry.text == "" and I.details.label:find("lake-2.jpg", 1, true), title.entry.text)
+  title.entry.text = "" wait(1700) check("an emptied title is gone", b.title == "", b.title)
+  T.edit("lake-1") wait(1500) check("back again", title.entry.text == "First" and caption.entry.text == "Sun over the lake" and a.title == "First", title.entry.text)
+  title.entry.text = "Third" P.show_sliders() wait(300) check("closing the page saves too", a.title == "Third" and P.view() == 2, a.title)
+
+  local function keywords() return table.concat(I.list(), ", ") end
+  local function shown() local t = {} for _, r in ipairs(I.rows) do if r.keyword then t[#t + 1] = r.keyword end end return table.concat(t, ", ") end
+  dt.tags.attach(dt.tags.create("Collections|Trip"), a) dt.tags.attach(dt.tags.create("Flags|Picked"), a)
+  page("keywords") check("Keywords opens its page, without albums and flags", P.view() == 10 and lit(S.keywords) and keywords() == "", keywords())
+  I.new_keywords.text = "sea, sky ,, places|lake*" I.add() wait(500) shot("keywords")
+  check("several keywords at once", keywords() == "places|lake, sea, sky" and shown() == keywords() and I.new_keywords.text == "", keywords())
+  T.edit("lake-2") wait(1500) check("the next photo has none", shown() == "", shown())
+  I.new_keywords.text = "sky" I.add() wait(400) check("the same keyword for another photo", shown() == "sky" and #dt.tags.find("sky") == 2, shown())
+  T.edit("lake-1") wait(1500) check("the first one has its own", shown() == "places|lake, sea, sky", shown())
+  local x, y = dt.preferences.read("probe", "row_x", "string"), dt.preferences.read("probe", "row_y", "string")
+  if x ~= "" then T.tap("row", "on", tonumber(x), tonumber(y)) wait(900) check("a click takes one off", shown() == "places|lake, sky", shown()) end
+  P.show_sliders()
+end
+
 -- What is in a preset, and what it does to other photos
 function parts.presets()
   local function style(name) for _, s in ipairs(dt.styles) do if s.name == name then return s end end end

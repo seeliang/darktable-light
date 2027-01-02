@@ -22,7 +22,7 @@ Automated darktable tests (WSL, darktable closed):
   window       strip, bar, window, guard, freeze, leave, full, keys, edit_keys
   layout       panels, tools, mask, brush, linear, range, color, switch
   panels       collections, deleted
-  pages        Favorites and Presets, versions, geometry, crop, presets, dialogs
+  pages        Favorites and Presets, versions, geometry, crop, info, presets, dialogs
   install      install.cmd, upgrade (with OLD=<ref>), undo.cmd
 
 Opt-in / skipped in 'all' (run by name):
@@ -54,7 +54,7 @@ is_known() {
     fast|all|settings|lua|install|auto|auto_stress|basic_plus|\
     look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|\
     panels|tools|mask|brush|linear|range|color|switch|\
-    collections|deleted|pages|versions|geometry|crop|presets|dialogs) return 0 ;;
+    collections|deleted|pages|versions|geometry|crop|info|presets|dialogs) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -110,7 +110,7 @@ run_one() {
         exit $c
         ;;
 
-      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages|versions|geometry|crop|presets|dialogs)
+      look|size|strip|bar|window|guard|freeze|leave|full|keys|edit_keys|close|pages|versions|geometry|crop|info|presets|dialogs)
         bench_new window
         bench_settings Garden Holiday
         BREAK=${BREAK:-}
@@ -126,7 +126,7 @@ run_one() {
         cp "$REPO/config/shortcuts-lightroom.txt" "$T/config/"
         bench_photos drawn
         PROBE=probe_window.lua
-        case $name in pages|versions|geometry|crop|presets|dialogs) PROBE=probe_pages.lua;; esac
+        case $name in pages|versions|geometry|crop|info|presets|dialogs) PROBE=probe_pages.lua;; esac
         case $name in versions|presets) bench_rc 'write_sidecar_files=after edit';; esac
         [ "$name" != close ] || { PROBE=probe_close.lua; bench_rc 'write_sidecar_files=after edit'; }
         bench_run "$REPO/tests/$PROBE"
@@ -206,7 +206,7 @@ else
       fast) tests+=(settings lua) ;;
       all)
         used_all=1
-        tests+=(settings lua strip pages versions geometry crop presets dialogs bar window guard freeze leave full keys edit_keys \
+        tests+=(settings lua strip pages versions geometry crop info presets dialogs bar window guard freeze leave full keys edit_keys \
                 panels tools mask brush linear range color switch \
                 collections deleted install)
         ;;
