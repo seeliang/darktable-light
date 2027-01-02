@@ -99,7 +99,7 @@ How this project was made, on one computer: its setup, what was tried and what i
 - Large photos have no frame any more. In Compare only the photo you clicked has one.
 - With the Edit panel on the left (an option), Masking no longer starts far down the column.
 - Built step 2, Sliders and Crop ([specification](../specs/003-sliders-and-crop/spec.md)): White balance preset row and eyedropper (`W`), Temp/Tint color tracks, dedicated Crop page (aspect ratios, flip orientation, Straighten, rotate/flip 90°/H/V, Reset, Done), Geometry Upright (`Auto`, `Level`, `Vertical`, `Full`, `Guided` on `Shift+G`), `Aspect` & `Constrain crop`, Auto with Vibrance & Saturation, and Color Calibration folded at the bottom.
-- Built step 3, Presets and versions ([specification](../specs/004-presets-and-versions/spec.md)): Presets page (`Shift+P`) with import-preset option, Versions page (`Shift+V`, `Ctrl+Shift+S`) with named duplicates, Favorites page, `Copy…` selective-copy button in the bar, and real unedited original (`\`).
+- Built step 3, Presets and versions ([specification](../specs/004-presets-and-versions/spec.md)): Presets page (`Shift+P`) with import-preset option, Versions page (`Shift+V`, `Ctrl+Shift+S`) with named duplicates, Favorites page, and `Copy…` selective-copy button in the bar.
 - One test copy crashed at 21:39, in the second in which Windows replaced the graphics driver: for a moment there was no monitor. Close darktable before a driver update.
 
 ## Progress

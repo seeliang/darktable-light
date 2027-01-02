@@ -1,5 +1,5 @@
 --[[
-  The Presets, Versions and Favorites pages of basic_plus.lua, and its key \ (the original).
+  The Presets, Versions and Favorites pages of basic_plus.lua.
   Not a plugin: darktable's script manager leaves files in lib/ alone.
 ]]
 
@@ -320,43 +320,7 @@ function M.init(ctx)
   favorites_page[#favorites_page + 1] = mask_button("Done", "back to the sliders", ctx.show_sliders)
 
   -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  -- 4. Show real original (\)
-  -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  local orig_photo_id, orig_busy = nil, false
-
-  local function toggle_original()
-    if not in_darkroom() or orig_busy then return end
-    local photo = photos.open()
-    if not photo then return end
-    local snaps = dt.gui.libs.snapshots
-    if orig_photo_id == photo.id and #snaps >= 1 then
-      dt.gui.action("lib/snapshots/toggle last snapshot", 0, "", "", 1)
-      return
-    end
-    if not photo.is_altered then
-      dt.print("Original: no edits yet")
-      return
-    end
-    orig_busy = true
-    local leftover = find_style("__lr_orig_tmp")
-    if leftover then dt.styles.delete(leftover) end
-    snaps.clear_snapshots()
-    local tmp = dt.styles.create(photo, "__lr_orig_tmp", "")
-    photo:reset()
-    turns.nap(900)
-    snaps.take_snapshot()
-    turns.nap(400)
-    dt.styles.apply(tmp, photo)
-    turns.nap(700)
-    dt.styles.delete(tmp)
-    orig_photo_id = photo.id
-    if #snaps >= 1 then snaps[1]:select() end
-    orig_busy = false
-    request_sync()
-  end
-
-  -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-  -- 5. Import preset event
+  -- 4. Import preset event
   -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   local import_event_on = false
   local function on_import(_, image)
@@ -387,8 +351,6 @@ function M.init(ctx)
     refresh_presets = refresh_presets,
     refresh_versions = refresh_versions,
     new_version = create_version,
-    toggle_original = toggle_original,
-    on_photo_changed = function() orig_photo_id = nil end,
     sync_favorites = function(on)
       for _, c in ipairs(fav_controls) do
         if fav_set[c.label] then ctx.sync_control(c, on) end

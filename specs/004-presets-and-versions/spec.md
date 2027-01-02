@@ -6,7 +6,7 @@
 
 **Status**: Built (verified in throwaway darktable)
 
-**Input**: Step 3 of `docs/lightroom-roadmap.md` ("Presets and versions"): Presets in Edit (`Shift+P`) + import preset for new photos, Versions with names (`Shift+V`, `Ctrl+Shift+S`), Favorites page, Copy settings choice (`Copy…`), and Show the real original (`\`).
+**Input**: Step 3 of `docs/lightroom-roadmap.md` ("Presets and versions"): Presets in Edit (`Shift+P`) + import preset for new photos, Versions with names (`Shift+V`, `Ctrl+Shift+S`), Favorites page, and Copy settings choice (`Copy…`). The real original (`\`) was taken out again, see story 5.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -34,11 +34,9 @@ In the bottom bar ([bar.lua](../../lua/lightroom/bar.lua)), a **Copy…** button
 
 **Independent Test**: Verify `Copy…` button is present in the bar and triggers the selective-copy action.
 
-### User Story 5 - Show the real original (`\`) (Priority: P2)
+### User Story 5 - Show the real original (`\`) (taken out)
 
-Pressing **`\`** in Edit shows the photo's true unedited original (not just the last snapshot from opening the photo). On first press for an edited photo, it captures a snapshot of the reset state and restores the edits; subsequent presses toggle instantaneously via `lib/snapshots/toggle last snapshot`.
-
-**Independent Test**: Edit exposure on a photo, press `\`, verify Snapshot 1 is created and selected while exposure edits remain intact, and press `\` again to toggle off.
+**`\`** should show the photo without any edits. The way that was built reset the photo for a moment and then put the edits back, which could lose them ([research](./research.md)). Until there is a safe way, `\` works as before: it shows the photo as it was when you opened it.
 
 ## Requirements *(mandatory)*
 
@@ -46,7 +44,7 @@ Pressing **`\`** in Edit shows the photo's true unedited original (not just the 
 - **FR-002 (Versions):** `versions` page listing `path` + `filename` duplicates sorted by `duplicate_index`, switch, New version (`Ctrl+Shift+S`), Rename, Delete, bound to `Shift+V`.
 - **FR-003 (Favorites):** `favorites` page with persisted slider list (`lua/lightroom_basic_plus/favorites`) synced and polled like normal sections.
 - **FR-004 (Selective copy):** `Copy…` button in `bar.lua`.
-- **FR-005 (Real original):** `\` bound to `lua/lightroom original` capturing Snapshot 1 of the reset image once per edited photo, then toggling cleanly.
+- **FR-005 (Before and after):** `\` never changes the photo.
 
 ## Success Criteria *(mandatory)*
 

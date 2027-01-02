@@ -164,7 +164,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | Ctrl+Shift+S | New named version |
 | Space, Z | Fit or 100% |
 | Left, right arrow | Previous, next photo. Backspace also goes back |
-| \\, Y | Before and after (`\` shows the real unedited original) |
+| \\, Y | Before and after: the photo as it was when you opened it |
 | J | Clipping warning |
 | Ctrl+Alt+F | The photo in a second window |
 

@@ -2086,7 +2086,6 @@ main.reset_callback = turns.callback(reset_panel)
 refold_later(300)
 
 local function on_image_loaded(event, clean, image)
-  p3.on_photo_changed()
   turns.dispatch(function()    -- a tool closes, but Presets, Versions and Favorites stay, like in Lightroom
     if not tool_open or tool_open.module then show_sliders()
     elseif tool_open.name == "versions" then p3.refresh_versions() end
@@ -2135,7 +2134,6 @@ local ACTIONS = {
   ["lightroom wb picker"] = toggle_wb_picker,
   ["lightroom upright guided"] = toggle_guided,
   ["lightroom new version"] = function() p3.new_version() end,
-  ["lightroom original"] = p3.toggle_original,
 }
 for i, name in pairs({ "light", "color", "effects", "detail", "optics", [7] = "geometry" }) do
   ACTIONS["lightroom section " .. i] = fold_key(name)
@@ -2199,7 +2197,7 @@ script_data.panel = { sections = sections, set_open = set_open, auto = auto, mea
                       wb_combo = wb.combo, toggle_wb_picker = toggle_wb_picker,
                       crop = crop_ui,
                       upright = run_upright, guided = toggle_guided, constrain_crop = constrain_crop,
-                      p3 = p3.api, original = p3.toggle_original,
+                      p3 = p3.api,
                       mask = mask, view = function() return mask.page end, top_controls = top_controls, tools = TOOLS,
                       press_tool = press_tool, press_more = press_more, show_sliders = show_sliders, toggle_panel = toggle_panel,
                       overlay = toggle_overlay, new_mask = new_mask, edit = edit, strip = strip, actions = ACTIONS }

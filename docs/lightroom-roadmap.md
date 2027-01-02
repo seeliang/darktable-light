@@ -14,7 +14,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 |---|---|---|---|
 | **1. The Lightroom window** ✓ | Dark colors, compact sliders, the icon strip, buttons under the photo, a Filter button instead of darktable's bars, Lightroom's keys | Medium | Done: [specification](../specs/002-lightroom-window/spec.md) |
 | **2. Sliders and Crop** ✓ | White balance row, Upright, Aspect, own Crop page, Auto with Vibrance and Saturation, Color Calibration | Large | Done: [specification](../specs/003-sliders-and-crop/spec.md) |
-| **3. Presets and versions** ✓ | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings, the real original with `\` | Medium | Done: [specification](../specs/004-presets-and-versions/spec.md) |
+| **3. Presets and versions** ✓ | Presets in Edit, your own preset for new photos, versions with names, Favorites, a choice when copying settings | Medium | Done: [specification](../specs/004-presets-and-versions/spec.md) |
 | **4. Library** | Photos panel with albums as a list, search, target album, pick flag, stacks, Info you can edit, Keywords | Large | Date filters and the Info fields are tested |
 | **5. Masks with one click** | Subject, Sky, Background | Large | Trial first. A plugin can run the AI (tested), but putting its mask on the photo hasn't been tried |
 | **6. Extras** | Glow, Defringe, Point Color, a curve graph, adjusting directly on the photo, Amount for masks, Edit in Photoshop with your edits, HDR merge, panorama | Small pieces | Glow is tested |
@@ -130,7 +130,7 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Presets made for Lightroom, Adobe's film presets | No | Not possible | darktable can't read them |
 | Favorites: your own set of sliders | Yes, in the Favorites page | – |  |
 | Versions with names | Yes, in the Versions page | – |  |
-| Show the original (`\`) | Yes | – | Captures the unedited state once, then toggles instantaneously |
+| Show the original (`\`) | Shows the photo as it was when you opened it | Needs another trial | The first way to show the real original could lose your edits. [What happened](../specs/004-presets-and-versions/research.md) |
 | Copy and paste settings | Yes, with Copy… choice | – |  |
 | Undo, reset, history | Yes | – |  |
 | Export | Yes, and a whole album to JPG | – |  |
