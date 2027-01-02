@@ -137,7 +137,7 @@ Status: ✅ done · 🔄 in progress · ⏳ waiting for you · ☐ not started. 
 
 - ⏳ Move photos off `G:\My Drive` (streamed, slow) to a local folder and back them up to Drive. You need to choose the folder first. See [docs/backup-google-drive.md](backup-google-drive.md).
 - ☐ Plugin plan phase 0: Hugin panorama; check whether the Sony raws record roll/pitch for auto_straighten.
-- ☐ Everything that is missing compared with Lightroom, in 7 steps: [lightroom-roadmap.md](lightroom-roadmap.md). Step 1, the window, is built. Next: step 2, sliders and Crop.
+- ☐ Everything that is missing compared with Lightroom, in 7 steps: [lightroom-roadmap.md](lightroom-roadmap.md). Steps 1 to 3 are built. Next: step 4, the Library.
 - ☐ MCP auto-edit. See [docs/plugins-plan.md](plugins-plan.md).
 - ⏳ Lavish design review session for the panel: reopen or end it.
 

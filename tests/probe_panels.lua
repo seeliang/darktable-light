@@ -10,20 +10,66 @@ function parts.collections()
   local t = plugin("collections").test
   T.library()
   local lib = dt.gui.libs["lightroom_collections"]
-  check("collections panel visible in Library", lib and lib.visible)
+  check("Photos panel visible in Library", lib and lib.visible)
   local all = {}
   for _, i in ipairs(dt.database) do all[#all + 1] = i end
   check("at least 3 photos in library", #all >= 3, #all)
+  local function row(text) for _, r in ipairs(t.rows()) do if r.label == text then return r end end end
+  local function marked()
+    local lit = {}
+    for _, r in ipairs(t.rows()) do if r.name == "lr_row_on" then lit[#lit + 1] = r.label end end
+    return table.concat(lit, ", ")
+  end
+  local function shows(name, entry, n, label)
+    check(name, t.state() == entry and #dt.collection == n and marked() == label,
+      string.format("%s, %d photos, marked: %s", tostring((t.state())), #dt.collection, marked()))
+  end
+  local everything = "All Photos   " .. #all
+  t.open("all") shows("All Photos", "all", #all, everything)
+  t.open("added") shows("Recently Added", "added", #all, "Recently Added")
+  T.edit(all[1].filename) dt.gui.action("iop/exposure/exposure", 0, "value", "set", 0.5) wait(1500)
+  T.library()
+  t.open("edited") shows("Recent Edits has the edited photo", "edited", 1, "Recent Edits")
+  t.open("all")
 
   dt.gui.selection({ all[1], all[2] })
   t.entry.text = "Trip | one"
-  t.create()
-  check("collection created with 2 members", t.combo.value == "Trip one" and #dt.tags.find("Collections|Trip one") == 2, t.combo.value)
+  t.create() wait(300)
+  check("an album made from 2 photos is in the list", row("Trip one   2") ~= nil and t.entry.text == "")
+  t.open_album("Trip one") shows("one click opens it", "album", 2, "Trip one   2") shot("album")
+  dt.gui.selection({ all[3] })
+  t.open("all") dt.gui.selection({ all[3] }) wait(300)
+  check("the first album is the target album", t.target_combo.value == "Trip one", t.target_combo.value)
+  t.toggle_target() wait(500) check("T puts the selected photo in", row("Trip one   3") ~= nil)
+  t.toggle_target() wait(500) check("T again takes it out", row("Trip one   2") ~= nil)
+  dt.gui.selection({ all[2], all[3] }) wait(300)
+  t.toggle_target() wait(500) check("with one in and one out, both are in after T", row("Trip one   3") ~= nil)
+  t.open_album("Trip one") dt.gui.selection({ all[3] }) wait(300) t.remove_selected() wait(500)
+  shows("Remove photo takes it out of the album in the grid", "album", 2, "Trip one   2")
 
-  dt.gui.selection({ all[3] })          -- a different selection must not matter
+  t.open("date") wait(700) shot("dates")
+  check("By Date opens darktable's list", t.state() == "date" and dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool") and #dt.collection == #all, #dt.collection)
+  t.open("folders") wait(700) shot("folders")
+  check("Folders too", t.state() == "folders" and dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool"))
+  t.open("all") wait(300) check("it goes away again", not dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool") and marked() == everything, marked())
+
+  -- a photo in Deleted isn't shown or counted anywhere else
+  local d = plugin("deleted").test
+  dt.gui.selection({ all[2] }) d.move() wait(900)
+  check("one photo in Deleted", row("Deleted   1") ~= nil and row("All Photos   " .. #all - 1) ~= nil and row("Trip one   1") ~= nil)
+  t.open_album("Trip one") check("an album doesn't show it", #dt.collection == 1, #dt.collection)
+  t.open("date") wait(500) shot("dates-deleted") check("nor does By Date", #dt.collection == #all - 1, #dt.collection)
+  t.open("deleted") wait(300) shows("Deleted shows it", "deleted", 1, "Deleted   1")
+  dt.gui.selection({ all[2] }) d.restore() wait(700)
+  t.open("all") check("restored", row("Deleted   0") ~= nil and #dt.collection == #all and row("Trip one   2") ~= nil, #dt.collection)
+
+  -- changed without us
+  local r = dt.gui.libs.collect.new_rule()
+  r.mode, r.item, r.data = "DT_LIB_COLLECT_MODE_AND", "DT_COLLECTION_PROP_TAG", "Collections|Trip one"
+  dt.gui.libs.collect.filter({ r }) wait(1500)
+  check("the mark follows darktable", marked() == "Trip one   2", marked())
+
   t.export_all()
-  check("visible after export", #dt.collection == 2, #dt.collection)
-
   -- wait until both JPGs are there (at most 45 s)
   local n, dir = 0, all[1].path .. "/darktable_exported/"
   for _ = 1, 90 do
@@ -35,22 +81,20 @@ function parts.collections()
     if n == 2 then break end
     wait(500)
   end
-  check("2 jpgs exported", n == 2, n)
+  check("Export all to JPG: 2 photos", n == 2, n)
   wait(1500)
-  t.back()
-  wait(1000)
-  check("Back shows all photos again", #dt.collection == #all, #dt.collection)
 
-  dt.gui.selection({ all[1] })
-  t.remove_selected()
-  check("remove leaves 1 in collection", #dt.tags.find("Collections|Trip one") == 1, #dt.tags.find("Collections|Trip one"))
-
-  -- from Edit: add the open photo, then export (switches to the Library by itself)
+  -- from Edit
   T.edit(all[3].filename) wait(1500)
   t.entry.text = "From edit" t.create() wait(500)
-  check("new collection from Edit", t.combo.value == "From edit" and #dt.tags.find("Collections|From edit") == 1 and dt.gui.current_view().id == "darkroom", t.combo.value)
+  check("new album from Edit", row("From edit   1") ~= nil and dt.gui.current_view().id == "darkroom")
+  for i = 1, #t.target_combo do if t.target_combo[i] == "From edit" then t.target_combo.selected = i end end wait(1500)
+  check("another target album", dt.preferences.read("lightroom_collections", "target", "string") == "From edit")
+  t.toggle_target() wait(500) check("T works on the open photo", row("From edit   0") ~= nil and dt.gui.current_view().id == "darkroom")
+  t.toggle_target() wait(500)
+  t.open_album("From edit")
+  check("a click in Edit opens the Library with it", dt.gui.current_view().id == "lighttable" and #dt.collection == 1, #dt.collection)
   t.export_all()
-  check("export from Edit switches to Library", dt.gui.current_view().id == "lighttable" and #dt.collection == 1, dt.gui.current_view().id .. " " .. #dt.collection)
   local f
   for _ = 1, 40 do
     f = io.open(dir .. all[3].filename:gsub("%.%w+$", ".jpg"), "rb")
@@ -58,7 +102,7 @@ function parts.collections()
     if f then f:close() f = nil end
     wait(500)
   end
-  check("jpg exported from Edit", f ~= nil)
+  check("and exports it", f ~= nil)
   dt.gui.selection({})
   shot("collections")
 end

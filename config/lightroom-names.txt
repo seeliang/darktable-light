@@ -21,7 +21,7 @@ tagging = Keywords
 neural restore = Denoise
 styles = Presets
 import = Add photos
-collections = All photos
+collections = Dates and folders
 
 # modules
 haze removal = Dehaze

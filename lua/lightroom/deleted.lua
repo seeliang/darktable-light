@@ -10,6 +10,7 @@
 local dt = require "darktable"
 local turns = require "lightroom/lib/turns"
 local photos = require "lightroom/lib/photos"
+local window = require "lightroom/lib/window"
 
 local MODULE = "lightroom_deleted"
 local PREFIX = "Deleted|"
@@ -54,6 +55,13 @@ local function refresh()
   return old
 end
 
+-- after a change: the Photos panel shows numbers too (collections.lua)
+local function changed()
+  refresh()
+  local albums = window.plugin("collections")
+  if albums then albums.refresh() end
+end
+
 local function in_view(id)
   local v = turns.view()
   return v ~= nil and v.id == id
@@ -84,7 +92,7 @@ local function hide_deleted()
   local rules = dt.gui.libs.collect.filter()
   for _, r in ipairs(rules) do if is_ours(r) then return end end
   if #rules == 0 or #rules >= 10 then return end
-  rules[#rules + 1] = rule("DT_LIB_COLLECT_MODE_AND_NOT")
+  table.insert(rules, 1, rule("DT_LIB_COLLECT_MODE_AND_NOT"))    -- darktable shows a list for the last one
   dt.gui.libs.collect.filter(rules)
 end
 
@@ -159,7 +167,7 @@ local function move()
   end
   if not editing then dt.gui.selection({}) end
   hide_deleted()
-  refresh()
+  changed()
   say("%d photo(s) moved to Deleted. restore them within %d days", n, days())
 end
 
@@ -173,7 +181,7 @@ local function restore(list)
       n = n + 1
     end
   end
-  refresh()
+  changed()
   say(n > 0 and "%d photo(s) restored" or "click Show, then select the photos to restore", n)
 end
 
@@ -230,7 +238,7 @@ local function delete_expired()
   dt.gui.action("lib/image/delete", 0, "", "", 1.0)
   turns.nap(1500)
   if previous_rules then back() turns.nap(500) end   -- don't stay in an empty view
-  refresh()
+  changed()
 end
 
 local function button(label, tooltip, fn)
@@ -294,6 +302,7 @@ script_data.restart = function()
   if not dt.gui.libs[MODULE].visible then dt.gui.libs[MODULE].visible = true end
 end
 script_data.show = script_data.restart
+script_data.open = show                    -- for the Photos panel
 -- for tests/probe_panels.lua
 script_data.test = { undo = undo, move = move, restore = restore, show = show, back = back, info = info,
                      delete_expired = delete_expired, would_delete_only = would_delete_only }

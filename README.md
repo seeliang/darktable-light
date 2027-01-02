@@ -7,7 +7,7 @@ Makes [darktable](https://www.darktable.org) look and work like Adobe Lightroom.
 - **Lightroom's window:** dark, with the tool icons at the right edge, and views, filter, stars, labels and copy settings under the photo.
 - **Edit panel:** Light, Color, Effects, Detail, Optics and Geometry, with Lightroom's slider names, order and neutral positions.
 - **Masking:** brush, linear and radial gradients, color and luminance range, each with its own sliders.
-- **Albums**, with *Export all to JPG*. **Deleted** keeps photos until you empty it.
+- **Photos panel**: recently added, by date, by folder, and albums with *Export all to JPG*. One click opens any of them. **Deleted** keeps photos until you empty it.
 - **Lightroom's keys**, such as E, G, C, H, M, F and Shift+A, and one click to open a photo.
 - **Everything else in darktable is hidden, not removed.** *Show all darktable panels* brings it back.
 
@@ -91,7 +91,7 @@ What is missing and what comes next: [the roadmap](docs/lightroom-roadmap.md). S
 | Topic | Page |
 |---|---|
 | The Edit panel and masking | [docs/basic-plus.md](docs/basic-plus.md) |
-| Albums, export | [docs/collections-export.md](docs/collections-export.md) |
+| Photos panel, albums, export | [docs/collections-export.md](docs/collections-export.md) |
 | Deleted photos | [docs/deleted-group.md](docs/deleted-group.md) |
 | The window, keys, names, what is hidden | [docs/lightroom-interface.md](docs/lightroom-interface.md) |
 | Where each Lightroom slider is in darktable | [docs/lightroom-controls.md](docs/lightroom-controls.md) |

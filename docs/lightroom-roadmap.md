@@ -2,7 +2,7 @@
 
 What the newer Lightroom app has, what this setup has today, and what comes next. Compared with Lightroom 10.1 (December 2026) on 2027-01-01. Lightroom 10 changed the layout in November: its tools are now strips of icons at the left and right edge.
 
-**84 items: 33 work today, 36 are planned, 4 aren't planned, 11 aren't possible.** 6 of those that work also get an addition, such as a button. Of these 42 changes, 13 were already tried in a test copy of darktable and worked, at least their main part.
+**84 items: 47 work today, 22 are planned, 4 aren't planned, 11 aren't possible.** 1 of those that work also get an addition, such as a button.
 
 ![The goal for Edit](images/goal-edit.png)
 
@@ -54,10 +54,10 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Lightroom | Here today | Next | Note |
 |---|---|---|---|
 | Add Photos | Yes, with darktable's import window | – |  |
-| Photos panel: All Photos, Recently Added, Recent Edits, By Date | darktable's folder list | Step 4, tested | Date filters tested |
-| Local: the folders on this computer | Yes, as *Film roll* | Step 4 | Moves into the Photos panel |
-| Albums as a list with counts, and folders for albums | A drop-down and six buttons | Step 4 | One click would open an album |
-| Add to a chosen album with one key (T) | No | Step 4 |  |
+| Photos panel: All Photos, Recently Added, Recent Edits, By Date | Yes | – | The last 30 days. Dates open as a list below |
+| Local: the folders on this computer | Yes, *Folders* in the Photos panel | – |  |
+| Albums as a list with counts | Yes, one click opens an album | – | No folders for albums |
+| Add to a chosen album with one key (T) | Yes | – |  |
 | Album covers, dragging photos onto an album | No | Not possible | A plugin can't draw pictures in a list or receive dragged photos |
 | Deleted, emptied after a while | Yes, after 30 days | – |  |
 | Search | No | Step 4 | By name, title and keyword. Not "dog on a beach" |
@@ -147,7 +147,6 @@ What the newer Lightroom app has, what this setup has today, and what comes next
 | Key | Lightroom | Today | With |
 |---|---|---|---|
 | Z, U | pick, unflag | Z zooms | step 4 |
-| T | add to the target album | – | step 4 |
 | Ctrl+F, Ctrl+K | search, add a keyword | – | step 4 |
 | Ctrl+Shift+E | Edit in Photoshop | Export | step 6 |
 | Ctrl+H, Ctrl+M | HDR merge, panorama | Ctrl+H shows darktable's top bar | step 6 |

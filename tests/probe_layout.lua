@@ -40,19 +40,20 @@ local parts = {}
 function parts.panels()
   local layout, albums = plugin("layout"), plugin("collections").test
   local function rule() return (dt.gui.libs.collect.filter()[1] or {}).data or "" end
-  check("starting with an album doesn't switch to it", #dt.collection > 0 and not rule():find("^Collections|"), #dt.collection .. " photos, " .. rule())
-  local first = albums.combo.value
-  albums.combo.selected = albums.combo.selected + 1 wait(1500)
+  check("starting with albums doesn't open one", #dt.collection > 0 and not rule():find("^Collections|"), #dt.collection .. " photos, " .. rule())
+  local name
+  for _, r in ipairs(albums.rows()) do name = name or r.album end
+  albums.open_album(name) wait(500)
   check("picking an album shows it", rule():find("^Collections|") and #dt.collection == 0, rule())
-  albums.back() wait(1000)
-  check("Back shows all photos again", #dt.collection > 0, #dt.collection)
+  albums.open("all") wait(500)
+  check("All Photos shows all photos again", #dt.collection > 0, #dt.collection)
   check_panels("lighttable", false) shot("library")
   local t = os.time() layout.toggle() check("switch takes under 3 s", os.time() - t < 3) check_panels("lighttable", true)
   layout.toggle() check_panels("lighttable", false)
   open_edit()
   check_panels("darkroom", false) shot("edit")
   layout.toggle() check_panels("darkroom", true) layout.toggle() check_panels("darkroom", false)
-  check("showing and hiding panels keeps the photos and the album", #dt.collection > 0 and albums.combo.value ~= first, #dt.collection .. " " .. albums.combo.value)
+  check("showing and hiding panels keeps the photos and the album", #dt.collection > 0 and albums.state() == "all", #dt.collection .. " " .. tostring((albums.state())))
   -- one click: darktable sends a burst of 3 (clear, open photo, clicked photo)
   local a, b = dt.gui.views.darkroom.display_image(), nil
   for _, i in ipairs(dt.database) do if i.id ~= a.id then b = i break end end

@@ -6,7 +6,7 @@ What darktable looks like after `install.cmd`, which keys it has, and how to cha
 
 | Place | Library | Edit |
 |---|---|---|
-| **Left** | Add photos, All photos (also by folder and date), Albums, Deleted | Albums, Deleted, Denoise, Export. Versions, Keywords, Info and History open here when you press their icon |
+| **Left** | Add photos, [Photos](collections-export.md) (all, recent, by date and folder, albums), Deleted | Photos, Deleted, Denoise, Export. Versions, Keywords, Info and History open here when you press their icon |
 | **Right** | Presets, Info, Keywords, Export, Denoise, Actions on selection, Edit in another app | Histogram and sliders. At the right edge the icons: Edit, Versions, Crop, Remove, Masking, "…", Keywords, Info, History |
 | **Under the photos** | Grid, Compare, Detail; Filter, sort order; stars, color label, reject; Copy settings, Paste; smaller and larger photos; Edit, "…" | Grid, Compare, Detail; Filter; stars, color label, reject; Copy settings, Paste; Fit / 100%; filmstrip |
 
@@ -127,6 +127,7 @@ They work as in Lightroom, and never while you type in a text field. Many of the
 | 0 to 5 | Stars |
 | 6, 7, 8, 9 | Red, yellow, green, blue label. F1 to F5 also work |
 | X | Reject |
+| T | Add to the [target album](collections-export.md), or take out of it |
 | Delete | Move to [Deleted](deleted-group.md) |
 | Ctrl+A | Select all photos (Library) |
 | Ctrl+C, Ctrl+V | Copy and paste the edits |
@@ -214,7 +215,7 @@ This project's own plugins, in the folder *lightroom*:
 | lightroom bar | The buttons under the photos |
 | lightroom layout | Full screen, *Show all darktable panels*, one click in the filmstrip |
 | lightroom guard | Brings darktable's own bars back if one of the three above doesn't run |
-| lightroom collections | [Albums](collections-export.md) |
+| lightroom collections | [Photos and albums](collections-export.md) |
 | lightroom deleted | [Deleted](deleted-group.md) |
 
 Also worth a look:
@@ -238,7 +239,7 @@ darktable's labels come from language files. `scripts/lightroom-names.py` builds
 | denoise (profiled) | Noise reduction |
 | rgb primaries | Calibration |
 | import | Add photos |
-| collections | All photos |
+| collections | Dates and folders |
 | retouch | Remove (the deprecated old *spot removal* becomes *Spot removal (old)*) |
 | sharpen | Sharpening |
 | fall-off start / fall-off radius (vignetting) | Midpoint / Feather |

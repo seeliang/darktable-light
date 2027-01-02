@@ -1,17 +1,24 @@
-# Albums and group export to JPG
+# Photos, albums and group export to JPG
 
-Lightroom: put photos in an album, select all, export. In darktable the **Albums** panel (`lua/lightroom/collections.lua`) does the same. It's in the left column, in the Library and in Edit. In Edit it works on the open photo, and exporting switches to the Library by itself.
+The **Photos** panel (`lua/lightroom/collections.lua`) is at the left of the Library, like Lightroom's. One click shows:
+
+- **All Photos**, **Recently Added** and **Recent Edits** (the last 30 days). Stars and labels don't count as edits.
+- **By Date** and **Folders**: a list opens below, to pick from.
+- **Deleted**: see [Deleted](deleted-group.md). Photos in there don't show up in the other lists, and aren't counted.
+- **An album.** The number is how many photos are in it.
+
+What the grid shows is marked in the list. In Edit the panel is in the left column too; a click there opens the Library.
+
+## Albums
 
 1. Select photos, type a name, click **Create album**.
-2. Later: select more photos and click **Add photo** (or **Remove photo**; no files are deleted).
-3. **Export all to JPG** shows the album, selects every photo in it and starts darktable's export.
+2. Later: choose a **Target album** once. **T** adds the selected photos to it, and takes them out if they're all in there. In Edit it works on the open photo.
+3. Open an album to take photos out (**Remove photo**, no files are deleted) or to **Export all to JPG**.
 
-**Show** displays only the album; **Back** returns to what was there before.
-
-- **Where the JPGs go:** the folder set in the export module, by default `darktable_exported` next to the raws. Size, quality (95) and metadata also come from that module.
+- **Where the JPGs go:** the folder set in the export panel, by default `darktable_exported` next to the raws. Size, quality (95) and metadata also come from there.
 - **An album is a tag**, `Collections|<name>`. A photo can be in several, and the tag is saved in the `.xmp`.
-- **It refuses to export** if the export module isn't set to JPEG and *file on disk*, or if a filter hides part of the album (darktable would silently skip those photos).
+- **It refuses to export** if the export panel isn't set to JPEG and *file on disk*, or if a filter hides part of the album. darktable would silently skip those photos.
 
-Without the panel: Ctrl+A selects everything shown, Ctrl+Shift+E exports it. darktable's own *group* (Ctrl+G) is Lightroom's *stack*, not a collection.
+darktable's own *group* (Ctrl+G) is Lightroom's *stack*, not an album.
 
-Test: `tests/run.sh collections` (throwaway darktable; 2 photos collected, exactly those 2 exported).
+Tests: `tests/run.sh collections deleted` (throwaway darktable).

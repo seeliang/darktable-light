@@ -167,6 +167,20 @@ HIDDEN #modules-tabs entry
 {
   margin: 0 0.4em;
 }
+/* ---- the list in the Photos panel ---- */
+#lr_row,
+#lr_row_on
+{
+  min-height: 1.3em;
+  margin: 0;
+  padding: 0.15em 0.5em;
+  border: none;
+  border-radius: 0.25em;
+  box-shadow: none;
+  background-color: transparent;
+}
+#lr_row:hover { background-color: alpha(white, 0.08); }
+#lr_row_on { background-color: alpha(white, 0.16); }
 /* ---- Temp & Tint colour tracks ---- */
 #lr_temp,
 #lr_tint
