@@ -8,6 +8,8 @@ The **Photos** panel (`lua/lightroom/collections.lua`) is at the left of the Lib
 - **Deleted**: see [Deleted](deleted-group.md). Photos in there don't show up in the other lists, and aren't counted.
 - **An album.** The number is how many photos are in it.
 
+The arrows at the top go **back** to what the grid showed before, and **forward** again, like in Lightroom. They know the last 50 places since darktable was started.
+
 What the grid shows is marked in the list. In Edit the panel is in the left column too; a click there opens the Library.
 
 ## Albums

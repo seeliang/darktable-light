@@ -53,6 +53,13 @@ function parts.collections()
   check("Folders too", t.state() == "folders" and dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool"))
   t.open("all") wait(300) check("it goes away again", not dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool") and marked() == everything, marked())
 
+  local back, forward = t.arrows.back.widget, t.arrows.forward.widget
+  t.go(-1) wait(700) check("Back: Folders, with its list", t.state() == "folders" and dt.preferences.read("darktable", "plugins/lighttable/collect/expanded", "bool"), (t.state()))
+  t.go(-1) wait(300) t.go(-1) wait(700) local id, album = t.state()
+  check("and an album", album == "Trip one" and #dt.collection == 2 and forward.sensitive, album) shot("back")
+  t.go(1) wait(700) check("Forward", t.state() == "date", (t.state()))
+  t.open("all") wait(500) check("a new choice: nothing to go forward to", not forward.sensitive and back.sensitive)
+
   -- a photo in Deleted isn't shown or counted anywhere else
   local d = plugin("deleted").test
   dt.gui.selection({ all[2] }) d.move() wait(900)

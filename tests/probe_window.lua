@@ -342,7 +342,7 @@ function parts.keys()
   key("0x47", 1800) check("N, and G back to the grid", two and grid()) select("lake-1")
   for _, c in ipairs({ "0x48", "0x4D", "0x42", "0x4C", "0x52", "0x4F" }) do key(c, 300) end
   check("H M B L R O do nothing in the Library", dt.gui.current_view().id == "lighttable" and not T.photo("lake-1").is_altered)
-  T.tap("field", 136, 539) wait(300) key("0x46") key("0x4D")
+  T.tap("field", 136, 576) wait(300) key("0x46") key("0x4D")
   local entry = plugin("collections").test.entry
   check("typing in a text field", entry.text:lower() == "fm" and open(LEFT) and dt.gui.current_view().id == "lighttable", entry.text)
   return "AGAIN"

@@ -12,6 +12,7 @@
 local dt = require "darktable"
 local turns = require "lightroom/lib/turns"
 local photos = require "lightroom/lib/photos"
+local icon = require "lightroom/lib/icon"
 local window = require "lightroom/lib/window"
 
 local MODULE = "lightroom_collections"
@@ -21,6 +22,7 @@ local PICKED = "Flags|Picked"    -- set by bar.lua
 local RECENT_DAYS = 30
 local NONE = "none"
 
+local MAX_PAST = 50            -- how many steps Back can go
 local AND, AND_NOT = "DT_LIB_COLLECT_MODE_AND", "DT_LIB_COLLECT_MODE_AND_NOT"
 local P = "DT_COLLECTION_PROP_"
 -- what each entry asks darktable for. list = darktable shows a list to pick from
@@ -79,9 +81,9 @@ end
 -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 -- what the grid shows now, from darktable's own rules: they can be changed without us
-local function where()
+local function where(rules)
   local id, album
-  for _, r in ipairs(dt.gui.libs.collect.filter()) do
+  for _, r in ipairs(rules or dt.gui.libs.collect.filter()) do
     local item, data = tostring(r.item), r.data
     if item == P .. "TAG" then
       if data:sub(1, #DELETED) == DELETED then
@@ -108,8 +110,30 @@ local function light(row, on)
   end
 end
 
+-- Back and Forward, as in a browser: every choice, also one made in darktable's own list
+local past, here = {}, 0       -- here: the one in the grid
+local arrows                   -- below
+local function remember()
+  local now, key = {}, ""
+  for _, r in ipairs(dt.gui.libs.collect.filter()) do
+    if not (r.mode == AND_NOT and r.data:sub(1, #DELETED) == DELETED) then      -- show() adds this one
+      now[#now + 1] = { mode = r.mode, item = r.item, data = r.data }
+      key = key .. tostring(r.mode) .. tostring(r.item) .. r.data .. "\n"
+    end
+  end
+  if not past[here] or past[here].key ~= key then
+    for i = #past, here + 1, -1 do past[i] = nil end
+    past[here + 1] = { key = key, rules = now }
+    if #past > MAX_PAST then table.remove(past, 1) end
+    here = #past
+  end
+  arrows.back.widget.sensitive = here > 1
+  arrows.forward.widget.sensitive = here < #past
+end
+
 local function mark()
   open_id, open_album = where()
+  remember()
   for _, e in ipairs(ENTRIES) do light(entry_rows[e.id], e.id == open_id) end
   for _, row in ipairs(album_rows) do light(row, row.album ~= nil and row.album == open_album) end
 end
@@ -138,11 +162,12 @@ local function rule(mode, item, data)
 end
 
 -- darktable shows a list for its last rule, so the one that hides deleted photos comes first
-local function show(item, data, list)
+local function show(what, list, step)
   to_library()
   local rules = {}
   if deleted > 0 then rules[1] = rule(AND_NOT, P .. "TAG", DELETED .. "%") end
-  rules[#rules + 1] = rule(AND, item, data)
+  for _, r in ipairs(what) do rules[#rules + 1] = rule(r.mode, r.item, r.data) end
+  here = here + (step or 0)
   local collect = dt.gui.libs.collect
   collect.filter(rules)
   list = list or false
@@ -162,7 +187,8 @@ local function open_entry(id)
         mark()
         return
       end
-      show(e.item, e.days and ">=" .. os.date("%Y:%m:%d", os.time() - e.days * 86400) or e.data or "", e.list)
+      local data = e.days and ">=" .. os.date("%Y:%m:%d", os.time() - e.days * 86400) or e.data or ""
+      show({ { mode = AND, item = e.item, data = data } }, e.list)
       return
     end
   end
@@ -170,8 +196,17 @@ end
 
 local function show_album(name)
   if not dt.tags.find(PREFIX .. name) then say("'%s' no longer exists", name) return false end
-  show(P .. "TAG", PREFIX .. name)
+  show({ { mode = AND, item = P .. "TAG", data = PREFIX .. name } })
   return true
+end
+
+local function go(step)
+  local to = past[here + step]
+  if not to then return end
+  local id, list = where(to.rules), false
+  if id == "deleted" then here = here + step open_entry(id) return end
+  for _, e in ipairs(ENTRIES) do if e.id == id then list = e.list end end
+  show(to.rules, list, step)
 end
 
 local function count_picked()
@@ -367,7 +402,15 @@ local function button(label, tooltip, fn)
                                   clicked_callback = turns.callback(function() fn() end) }
 end
 
-local entries_box = dt.new_widget("box"){ orientation = "vertical" }
+arrows = { back = icon("back", "Back", "what the grid showed before", turns.callback(function() go(-1) end)),
+           forward = icon("forward", "Forward", "the next one again", turns.callback(function() go(1) end)) }
+local arrow_box = dt.new_widget("box"){ orientation = "horizontal" }
+arrow_box.name = "lr_icons"
+for _, name in ipairs({ "back", "forward" }) do
+  arrows[name].widget.sensitive = false
+  arrow_box[#arrow_box + 1] = arrows[name].widget
+end
+local entries_box = dt.new_widget("box"){ orientation = "vertical", dt.new_widget("box"){ orientation = "horizontal", arrow_box } }
 for _, e in ipairs(ENTRIES) do
   local row = new_row(e.tip, function() open_entry(e.id) end)
   set_label(row, e.label)
@@ -452,7 +495,7 @@ script_data.show = script_data.restart
 script_data.refresh = refresh              -- for deleted.lua
 script_data.picked = count_picked          -- for bar.lua
 -- for the tests
-script_data.test = { create = create, export_all = export_all, remove_selected = remove_selected, entry = entry,
+script_data.test = { go = go, arrows = arrows, create = create, export_all = export_all, remove_selected = remove_selected, entry = entry,
                      target_combo = target_combo, toggle_target = toggle_target, open = open_entry, open_album = show_album,
                      state = function() return open_id, open_album end,
                      rows = function()

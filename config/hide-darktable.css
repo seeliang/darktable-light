@@ -155,6 +155,7 @@ HIDDEN #modules-tabs entry
   background-size: 1.35em 1.35em;
 }
 #lr_icons button label { font-size: 0; }
+#lr_icons button:disabled { opacity: 0.35; }
 #lr_texts button { padding: 0.3em 0.4em; }
 #lr_icons button:hover,
 #lr_texts button:hover
